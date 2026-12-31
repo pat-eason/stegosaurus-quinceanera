@@ -87,7 +87,7 @@ func _ready() -> void:
 	_tile = Felt.add(self, Felt.box(Vector3(0.94, 0.02, 0.94)), _tile_paint())
 	_tile.visible = false
 	_hoop = make_hoop(0.46)
-	_build_confetti()
+	_confetti = make_confetti(room.center(rules.mark) + Vector3(0.8, 1.9, 1.0), Vector3(2.6, 0.2, 2.2))
 	for spot in rules.spots:
 		_stops.append(_flat(room.center(spot)))
 	for i in rules.pieces.size():
@@ -362,7 +362,7 @@ func _process(delta: float) -> void:
 
 func main_button() -> Array:
 	match state:
-		State.PLAYING: return ["Stop", "undo", true]
+		State.PLAYING: return ["Skip", "play", not stage().film.hurrying] if stage().film.rolling else ["Stop", "undo", true]
 		State.TROUBLE: return ["Fix it", "undo", true]
 		State.PARTY: return ["Next" if _more() else "Finish", "done", true]
 	return ["Play", "play", _full()]
@@ -372,7 +372,18 @@ func main() -> void:
 	match state:
 		State.PLANNING: _perform()
 		State.PARTY: _next()
+		State.PLAYING when stage().film.rolling:
+			stage().film.hurry()
+			changed.emit()
 		_: stop()
+
+
+func progress() -> String:
+	return "puzzle %d of %d, %s" % [rules.puzzle.number, RUN, "solved" if state == State.PARTY else "not solved yet"]
+
+
+func job() -> String:
+	return "placing" if state == State.PLANNING else "watching"
 
 
 func _more() -> bool:
@@ -695,33 +706,3 @@ func _lay_tape() -> void:
 		for strip: Node3D in _tape.get_children():
 			strip.scale = Vector3.ONE * 0.01
 			_tween(strip).tween_property(strip, "scale", Vector3.ONE, 0.3).set_delay(strip.get_index() * 0.03).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _build_confetti() -> void:
-	_confetti = CPUParticles3D.new()
-	_confetti.emitting = false
-	_confetti.one_shot = true
-	_confetti.amount = 220
-	_confetti.lifetime = 3.2
-	_confetti.explosiveness = 0.9
-	_confetti.position = room.center(rules.mark) + Vector3(0.8, 1.9, 1.0)
-	_confetti.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_confetti.emission_box_extents = Vector3(2.6, 0.2, 2.2)
-	_confetti.spread = 60.0
-	_confetti.initial_velocity_min = 1.0
-	_confetti.initial_velocity_max = 2.6
-	_confetti.gravity = Vector3(0, -2.6, 0)
-	_confetti.angular_velocity_min = -300.0
-	_confetti.angular_velocity_max = 300.0
-	var paper := BoxMesh.new()
-	paper.size = Vector3(0.10, 0.014, 0.07)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	paper.material = mat
-	_confetti.mesh = paper
-	var colors := Gradient.new()
-	colors.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
-	colors.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75])
-	colors.colors = PackedColorArray([PlaySet.CORAL, PlaySet.GOLD, PlaySet.TEAL, PlaySet.LILAC])
-	_confetti.color_initial_ramp = colors
-	add_child(_confetti)

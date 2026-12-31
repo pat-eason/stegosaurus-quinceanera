@@ -9,6 +9,7 @@ const MANGO := Color("ffb941")
 
 var flung := false
 var soaked := false
+var hanging := false # In mid-air, and just starting to notice.
 var sneeze := 0.0
 
 var _blink_until := 0.0
@@ -121,7 +122,15 @@ func act(delta: float) -> void:
 			offset = Vector3(0, 0.12, -0.16)
 			aim(foot, Vector3(1.32, 0, side * 0.26))
 		skeleton.set_bone_pose_position(skeleton.find_bone(foot), _rest[foot] - _rest["hips"] + offset)
-	if flung:
+	if flung and hanging:
+		lids = 1.0 if clock < _blink_until else 0.0
+		aim("cap", Vector3(-0.1, 0.0, 0.0))
+		aim("jaw", Vector3(-0.12, 0, 0))
+		aim("neck", Vector3.ZERO)
+		for side: int in [-1, 1]:
+			aim_arm(side, 0.1, 1.55, 0.1)
+			aim("foot%d" % side, Vector3(sin(clock * 9.0 + side) * 0.5, 0, side * 0.3))
+	elif flung:
 		aim("jaw", Vector3(-1.03, 0, 0))
 		aim("neck", Vector3(0.34, 0.72, 0))
 		for side: int in [-1, 1]:

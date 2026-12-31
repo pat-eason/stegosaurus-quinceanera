@@ -104,6 +104,14 @@ func _dress() -> void:
 	refresh()
 
 
+## Changes into another cloth, for a button that is used in several places.
+func wear(new_cloth: StringName, new_lift: float) -> void:
+	_ready_cloth = new_cloth
+	_ready_lift = new_lift
+	cloth = new_cloth
+	_dress()
+
+
 func set_lift(value: float) -> FeltButton:
 	_ready_lift = value
 	lift = value

@@ -8,8 +8,8 @@ var _clock := 0.0
 
 func _init() -> void:
 	wide = true
-	middle = Vector3(-0.1, 0.45, 0.1)
-	reach = Vector2(6.4, 5.6)
+	middle = Vector3(-0.1, 0.45, -0.75)
+	reach = Vector2(6.4, 6.6)
 	pitch = -34.0
 	turned = -14.0
 
@@ -26,7 +26,7 @@ func _ready() -> void:
 		guest.rotation.y = PI
 		guest.dancing = Party.made.partied or spec[0] == &"cousins"
 		guest.look_at_point(_estela.position + Vector3(0, 0.9, 0))
-	_sign = Cloth.picture(preload("res://assets/art/title.svg"), Vector2(1400, 420) * (0.34 if Cloth.compact else 0.5))
+	_sign = Cloth.picture(preload("res://assets/brand/logo.png"), Vector2(1757, 677) * (0.21 if Cloth.compact else 0.31))
 	_sign.size = _sign.custom_minimum_size
 	stage().add_child(_sign)
 	tree_exiting.connect(_sign.queue_free)
@@ -42,11 +42,20 @@ func _process(delta: float) -> void:
 
 
 func main_button() -> Array:
-	return ["Play", "play", true]
+	return ["Seat the family", "guests", true]
 
 
 func main() -> void:
 	game.go(&"puzzle")
+
+
+## The other half of the comparison, in a button of the same size and color.
+func side_button() -> Array:
+	return ["Fix up the hall", "location", true]
+
+
+func side() -> void:
+	game.go(&"hall")
 
 
 func confirm() -> void:

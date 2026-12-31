@@ -23,6 +23,9 @@ const WINS := [
 	"That one goes over the fireplace. Nobody blinked. Nobody popped.",
 ]
 
+## Where the camera's height sits on somebody's face.
+const FACE := Vector3(0, 0.82, 0)
+
 ## Bits stuck to somebody, to be picked off afterwards.
 var _stuck: Array[Node] = []
 
@@ -53,8 +56,16 @@ func _perform() -> void:
 	if first == &"clash":
 		await _clash(take)
 		return
+	stage().film.roll(room.bounds().position.y)
+	game.watching = stage().film.rolling
+	_thought.visible = not stage().film.rolling
+	if stage().film.rolling and _nodes.has(&"flowers"): # No pollen across the lens.
+		var none: Array[Vector3] = []
+		(_nodes[&"flowers"] as FlowerVase).puffing = none
 	if not await _entrance(take):
 		return
+	if first != &"bonk": # Only this one is a whole film so far.
+		_wrap()
 	if first in [&"bonk", &"petals", &"pop"]:
 		await _twirl(_found[0][1], take)
 		return
@@ -65,6 +76,36 @@ func _perform() -> void:
 		&"tripped": await _trip(take)
 		&"missing_stripes": await _float_away(take)
 		_: await _party(take)
+
+
+func _wrap() -> void:
+	_thought.visible = true
+	stage().film.finish()
+	game.watching = false
+	stage().frame(0.0)
+
+
+## Everything that could stand between the camera and somebody.
+func _in_the_way(except: Array) -> Array:
+	var list := []
+	for node: Node3D in _nodes.values() + [_estela, _bowl]:
+		if node in except:
+			continue
+		if node == _bowl:
+			list.append([node.position, 0.85, 0.6])
+		elif node == _estela:
+			list.append([node.position, 0.6, 1.3])
+		else:
+			list.append([node.position, 0.65 if node == _nodes.get(&"tia") else 0.45, 1.3]) # All that hair.
+	return list
+
+
+## A close-up that creeps in on somebody's face.
+func _close_up(who: Node3D, wanted: Vector3, far := Vector2(2.1, 1.7), lens := Vector2(28, 28), seconds := 1.2, height := 0.82) -> void:
+	var face := who.position + Vector3(0, height, 0)
+	var eye := stage().film.stand(face, far.x, face.y + 0.12, wanted, [face], _in_the_way([who]), 3.0)
+	stage().film.shot(func(t: float) -> Vector3: return face + (eye - face) * lerpf(1.0, far.y / far.x, t),
+		func(_t: float) -> Vector3: return face, lens, seconds)
 
 
 ## Shows the final picture, with a thread from cause to victim, until the
@@ -107,6 +148,7 @@ func stop() -> void:
 		if tween.is_valid():
 			tween.kill()
 	_tweens.clear()
+	_wrap()
 	Sounds.play(&"fold", 0.8)
 	game.quiet()
 	state = State.PLANNING
@@ -127,6 +169,7 @@ func stop() -> void:
 				var primo: Primo = node.puppet()
 				primo.flung = false
 				primo.soaked = false
+				primo.hanging = false
 				primo.sneeze = 0.0
 		else:
 			node.regrow()
@@ -148,6 +191,14 @@ func stop() -> void:
 
 func _entrance(take: int) -> bool:
 	var path := room.carpet()
+	var filmed := stage().film.rolling
+	var stroll := 0.55 if filmed else 0.42
+	if filmed: # Over her shoulder, as the party opens up ahead of her.
+		var ahead := (path[-1] - path[0]).normalized() if path.size() > 1 else Vector3.FORWARD
+		var side := Vector3(-ahead.z, 0, ahead.x)
+		stage().film.shot(func(t: float) -> Vector3: return _estela.position - ahead * lerpf(3.4, 2.7, t) + side * lerpf(1.5, 0.7, t) + Vector3(0, lerpf(0.75, 1.5, t), 0),
+			func(_t: float) -> Vector3: return _estela.position + ahead * 0.9 + Vector3(0, 0.65, 0), Vector2(36, 32), 3.0,
+			{"loose": 0.22, "focus": func(_t: float) -> Vector3: return _estela.position + Vector3(0, 0.7, 0)})
 	hop(_estela, path[0], _secs(0.6), 0.35)
 	_tween(_estela).tween_property(_estela, "rotation:y", 0.0, _secs(0.5))
 	if not await _beat(0.75, take):
@@ -155,16 +206,18 @@ func _entrance(take: int) -> bool:
 	for i in range(1, path.size()):
 		var way := path[i] - path[i - 1]
 		var walk := _tween(_estela).set_parallel()
-		walk.tween_property(_estela, "position", path[i], _secs(0.42 * way.length()))
+		walk.tween_property(_estela, "position", path[i], _secs(stroll * way.length()))
 		var angle := _estela.rotation.y + angle_difference(_estela.rotation.y, atan2(-way.x, -way.z))
 		walk.tween_property(_estela, "rotation:y", angle, _secs(0.25))
-		if not await _beat(0.42 * way.length(), take):
+		if not await _beat(stroll * way.length(), take):
 			return false
 	# Turns to beam at everyone.
 	_tween(_estela).tween_property(_estela, "rotation:y", PI, _secs(0.45)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_estela.cheering = true
 	Sounds.play(&"chime")
-	return await _beat(0.8, take)
+	if filmed:
+		_close_up(_estela, Vector3(0.35, 0, 1), Vector2(3.4, 2.6), Vector2(30, 27), 1.4, 0.95)
+	return await _beat(1.35 if filmed else 0.8, take)
 
 
 ## One turn on her mark. Her tail points along (sin, cos) of her angle.
@@ -193,7 +246,12 @@ func _twirl(victim: StringName, take: int) -> void:
 		contact += TAU
 	var over := struck.position.lerp(_bowl.position, 0.5)
 	var points: Array[Vector3] = [_estela.position, struck.position, _bowl.position, Vector3(over.x, 1.85, over.z)]
-	if struck is Guest:
+	var film := stage().film
+	var filmed := film.rolling
+	var toward := (struck.position - _estela.position).normalized()
+	if filmed:
+		pass
+	elif struck is Guest:
 		_frame_on(points, 0.75, 0.9, -34.0)
 	else: # Nothing here goes in the punch, so come closer and look over her.
 		_frame_on([_estela.position, struck.position, struck.position + Vector3(0, 0.9, 0)] as Array[Vector3], 0.75, 1.7, -46.0)
@@ -205,18 +263,37 @@ func _twirl(victim: StringName, take: int) -> void:
 		drift.tween_property(_estela, "tail_swing", way, _secs(0.45)).set_trans(Tween.TRANS_SINE)
 	drift.parallel().tween_property(_estela, "rotation:y", PI - 0.95, _secs(0.45)).set_trans(Tween.TRANS_SINE)
 	var tail := _estela.skeleton.find_bone("tail4")
+	var tip := func(_t := 0.0) -> Vector3: return _estela.skeleton.global_transform * _estela.skeleton.get_bone_global_pose(tail).origin
+	if filmed: # Over the shoulder of the one who has noticed.
+		var head := struck.position + FACE + Vector3(0, 0.14, 0)
+		var back := struck.position - _estela.position - Vector3(0, 0, 0.35)
+		var eye := head + back.normalized() * 1.55 + Vector3(0, 0.12, 0)
+		if eye.z < film.wall + 0.6: # No room behind them, so see both from the front.
+			head = struck.position.lerp(_estela.position, 0.4) + Vector3(0, 0.7, 0)
+			eye = film.stand(head, 3.3, 1.0, Vector3(-toward.z, 0, 1), [struck.position + FACE, tip.call()], _in_the_way([struck]))
+		film.shot(func(t: float) -> Vector3: return eye.lerp(head, 0.18 * t), func(t: float) -> Vector3: return head.lerp(tip.call() + Vector3(0, 0.25, 0), 0.62),
+			Vector2(40, 36), 1.0, {"loose": 0.25, "focus": func(_t: float) -> Vector3: return tip.call()})
 	for i in 11:
-		_watched = _estela.skeleton.global_transform * _estela.skeleton.get_bone_global_pose(tail).origin
+		_watched = tip.call()
 		if not await _beat(0.09, take):
+			return
+	if filmed: # The camera comes closer as the lens opens, so the room falls away.
+		_close_up(struck, _estela.position - struck.position + Vector3(0, 0, 2.4), Vector2(3.4, 1.35), Vector2(17, 42), 0.75)
+		if not await _beat(0.3, take):
 			return
 	struck.boing(-3.0) # Oh. Oh no.
 	Sounds.play(&"gasp")
-	if not await _beat(0.34, take):
+	if not await _beat(0.62 if filmed else 0.34, take):
 		return
 	# Hit: the tail comes all the way round, and holds on contact.
 	_estela.cheering = false
 	Sounds.play(&"whoosh")
 	var strike := maxf(0.32, 0.12 * (contact - PI + 0.95))
+	if filmed: # Low and from the side, so the gap between them is the picture.
+		var between := (_estela.position + struck.position) / 2.0 + Vector3(0, 0.62, 0)
+		var side := Vector3(-toward.z, 0, toward.x)
+		var eye := film.stand(between, 4.3, 0.42, side if side.z > 0.0 else -side, [_estela.position + FACE, struck.position + FACE, struck.position], _in_the_way([struck, _estela]))
+		film.shot(func(t: float) -> Vector3: return eye.lerp(between, 0.12 * t), func(_t: float) -> Vector3: return between, Vector2(33, 31), strike)
 	_estela.striking = true # A straight tail, so it plainly touches him.
 	_tween(_estela).tween_property(_estela, "tail_swing", 0.0, _secs(0.12)).set_delay(_secs(strike - 0.12))
 	_tween(_estela).tween_property(_estela, "rotation:y", contact, _secs(strike)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -232,6 +309,8 @@ func _twirl(victim: StringName, take: int) -> void:
 			break
 	Sounds.play(&"bonk")
 	Controls.buzz(1.0, 0.25)
+	film.hit()
+	film.speed(0.35)
 	if struck is FlowerVase:
 		await _petals(struck, take)
 		return
@@ -249,10 +328,15 @@ func _twirl(victim: StringName, take: int) -> void:
 	if not await _beat(0.23, take):
 		return
 	guest.scale = Vector3.ONE
+	film.speed(1.0)
 	# Anyone hit on the far side rides her tail round until it points at the punch.
 	var letting_go := _angle_of(_bowl.position - _estela.position)
 	var ride := fposmod(letting_go - contact, TAU)
 	if ride > 0.7 and ride < TAU - 0.7:
+		if filmed: # From above, for the full circle.
+			var center := _estela.position + Vector3(0, 0.4, 0)
+			film.shot(func(t: float) -> Vector3: return center + Vector3(0.0, 5.2, 3.0) * lerpf(1.0, 0.88, t), func(_t: float) -> Vector3: return center,
+				Vector2(34, 34), 0.8, {"roll": -5.0})
 		guest.carried = false # On the same beat as her tail.
 		var facing := guest.rotation.y
 		Sounds.play(&"whoosh", 1.2)
@@ -283,11 +367,38 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	var facing := Basis(Vector3.UP, PI)
 	var to := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.25, 0)
 	var way := Vector3(to.x - from.x, 0, to.z - from.z).normalized()
-	_tween(guest).tween_method(func(t: float) -> void:
-		var here := from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.10, 0)
-		guest.transform = _tumble(here, facing, way, 0.35 + t * (TAU + PI - 0.35)), 0.0, 1.0, _secs(0.88))
-	if not await _beat(0.88, take):
+	var film := stage().film
+	var filmed := film.rolling
+	if filmed: # Alongside him, in slow motion.
+		var side := Vector3(-way.z, 0, way.x) * (1.0 if way.x < 0.0 else -1.0)
+		if side.z < 0.0:
+			side = -side
+		film.speed(0.34)
+		film.smear_along(way)
+		film.shot(func(t: float) -> Vector3: return guest.global_transform * HIPS + side * lerpf(3.3, 2.7, t) + way * 0.5 + Vector3(0, 0.1, 0),
+			func(_t: float) -> Vector3: return guest.global_transform * HIPS + way * 0.12, Vector2(30, 30), 0.5, {"smear": 0.035, "roll": 4.0})
+	var arc := func(t: float) -> Vector3: return from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.10, 0)
+	if filmed:
+		if not await _hang(guest, facing, way, arc, take):
+			return
+		_tween(guest).tween_method(func(t: float) -> void:
+			guest.transform = _tumble(arc.call(t), facing, way, TAU + PI * (t * 2.0 - 1.0)), 0.5, 1.0, _secs(0.38)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		var under := _bowl.position + way * 1.15 + Vector3(0, 0.62, 0)
+		film.shot(func(_t: float) -> Vector3: return under, func(t: float) -> Vector3: return (guest.global_transform * HIPS).lerp(to + Vector3(0, 0.5, 0), t * 0.5),
+			Vector2(50, 58), 0.38, {"roll": -6.0})
+	else:
+		_tween(guest).tween_method(func(t: float) -> void:
+			guest.transform = _tumble(arc.call(t), facing, way, 0.35 + t * (TAU + PI - 0.35)), 0.0, 1.0, _secs(0.88))
+	if not await _beat(0.38 if filmed else 0.88, take):
 		return
+	if filmed:
+		var rim := _bowl.position + Vector3(0, 0.75, 0)
+		var eye := film.stand(rim, 4.4, 0.95, Vector3(-0.35, 0, 1), [rim], _in_the_way([_bowl, guest]))
+		film.shot(func(t: float) -> Vector3: return eye.lerp(rim, 0.25 * t), func(_t: float) -> Vector3: return rim, Vector2(32, 30), 1.6)
+		film.speed(0.4)
+		film.hit(0.8)
+		film.splash_lens()
+		Sounds.hush()
 	Sounds.play(&"splash")
 	Controls.buzz(1.0, 0.4)
 	_bowl.splash(1.0)
@@ -302,17 +413,31 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	var above := _bowl.position + Vector3(0, PunchBowl.SURFACE + 0.55, 0.1)
 	for i in 11:
 		guest.transform = Transform3D(Basis(Vector3.BACK, sin(i * 2.4) * 0.30) * dive, above - Vector3(0, maxf(i - 4, 0) * 0.14, 0))
+		if i == 5:
+			film.speed(1.0)
 		if not await _beat(0.085, take):
 			return
 	guest.visible = false
-	if not await _beat(0.55, take): # Nothing at all.
+	if filmed: # Everybody holds their breath, and so does she.
+		_bowl.screen_off(true)
+		_close_up(_estela, -_estela.global_basis.z + Vector3(0, 0, 0.35), Vector2(2.7, 2.35), Vector2(28, 27), 1.1, 0.74)
+	if not await _beat(1.3 if filmed else 0.55, take): # Nothing at all.
 		return
+	if filmed:
+		_bowl.screen_off(false)
+		var top := _bowl.position + Vector3(0, 0.78, 0)
+		var eye := film.stand(top, 3.3, 1.12, Vector3(0.1, 0, 1), [top], _in_the_way([_bowl, guest]))
+		film.shot(func(t: float) -> Vector3: return eye.lerp(top, 0.22 * t), func(t: float) -> Vector3: return top + Vector3(0, 0.22 * smoothstep(0.45, 0.6, t), 0), Vector2(27, 33), 4.4)
 	_bowl.bubble()
 	Sounds.play(&"blub")
-	if not await _beat(0.65, take):
+	if not await _beat(0.95 if filmed else 0.65, take):
 		return
-	# And up he comes.
+	var duck := _duck()
+	if not await _beat(1.25 if filmed else 0.5, take):
+		return
+	# And up he comes, underneath it.
 	guest.visible = true
+	duck.perch = func() -> Vector3: return _crown_of(guest)
 	var seat := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.50, 0.22)
 	guest.transform = Transform3D(Basis(Vector3.RIGHT, -0.32) * Basis(Vector3.UP, PI * 0.96), seat - Vector3(0, 0.9, 0))
 	if guest.puppet() is Primo:
@@ -323,12 +448,15 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	_bowl.splash(0.12)
 	Sounds.play(&"pop", 0.7)
 	_tween(guest).tween_property(guest, "position", seat, _secs(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if not await _beat(0.64, take):
+	if not await _beat(1.0 if filmed else 0.64, take):
 		return
 	if guest.puppet() is Primo:
 		(guest.puppet() as Primo).blink()
-	if not await _beat(0.35, take):
+	if not await _beat(0.9 if filmed else 0.35, take):
 		return
+	if filmed:
+		_wrap()
+		Sounds.party(false)
 	_react_nearest(guest)
 	var points: Array[Vector3] = [_bowl.position, _estela.position + Vector3(0, 1.0, 0)]
 	_frame_on(points, 0.65, 1.7, -35.0)
@@ -339,6 +467,64 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	_loose_thread(home, _estela.position)
 	_tape_it()
 	_trouble(&"bonk", take)
+
+
+## Up to the top of the arc, where falling is only a matter of noticing.
+func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) -> bool:
+	var film := stage().film
+	_tween(guest).tween_method(func(t: float) -> void:
+		guest.transform = _tumble(arc.call(t * 0.5), facing, way, lerpf(0.35, TAU, t)), 0.0, 1.0, _secs(0.42)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	if not await _beat(0.42, take):
+		return false
+	var top: Vector3 = arc.call(0.5)
+	var side := Vector3(way.z, 0, -way.x)
+	if side.z < 0.0:
+		side = -side
+	var middle := top + HIPS + Vector3(0, 0.1, 0)
+	var eye := middle + (side + way * 0.25).normalized() * 3.0
+	guest.transform = Transform3D(Basis.looking_at(Vector3(eye.x - top.x, 0, eye.z - top.z).normalized()), top)
+	film.speed(1.0)
+	Sounds.hush()
+	film.shot(func(t: float) -> Vector3: return eye.lerp(middle, 0.16 * t), func(_t: float) -> Vector3: return middle, Vector2(27, 27), 1.7)
+	var primo := guest.puppet() as Primo
+	if primo:
+		primo.hanging = true
+	# At us. Down. At us again.
+	for look: Array in [[eye, 0.55], [top - Vector3(0, 2.0, 0) + (eye - top).normalized() * 0.6, 0.5], [eye, 0.6]]:
+		guest.look_at_point(look[0])
+		if not await _beat(look[1], take):
+			return false
+		if primo and look[0] != eye:
+			primo.blink()
+	if primo:
+		primo.hanging = false
+	Sounds.play(&"whistle")
+	film.speed(0.6)
+	return true
+
+
+## Surfaces first, as if this happens all the time.
+func _duck() -> RubberDuck:
+	var duck := RubberDuck.new()
+	_leftovers.add_child(duck)
+	var afloat := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.03, 0.22)
+	duck.position = afloat - Vector3(0, 0.5, 0)
+	duck.rotation.y = PI + 0.5
+	var rise := _tween(duck)
+	rise.tween_property(duck, "position", afloat, _secs(0.28)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	rise.tween_property(duck, "rotation:y", PI - 0.25, _secs(0.5)).set_trans(Tween.TRANS_SINE)
+	Sounds.play(&"quack")
+	return duck
+
+
+## The top of somebody's head, hat and all.
+func _crown_of(guest: Guest) -> Vector3:
+	var bones := guest.puppet().skeleton
+	for bone_name: String in ["cap", "bun", "head"]:
+		var bone := bones.find_bone(bone_name)
+		if bone >= 0:
+			return bones.global_transform * bones.get_bone_global_pose(bone).origin + Vector3(0, 0.1, 0)
+	return guest.global_position + FACE + Vector3(0, 0.25, 0)
 
 
 func _react_nearest(guest: Node3D) -> void:

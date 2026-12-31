@@ -13,6 +13,7 @@ const FRESH := {
 	"banner": "garland", "paper": 0, "snips": [],
 	"seats": {},
 	"puzzle": 1, "places": {}, "taped": false, "solved": [],
+	"hall": {},
 }
 const SETTINGS := {
 	"tilt": true, "fuzz": 0, "poses": Pace.ON_TWOS, "clear": false, "calm": false, "sound": true, "prompts": -1, "fps": false,

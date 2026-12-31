@@ -74,6 +74,22 @@ func steers() -> bool:
 	return family == Family.KEYS or uses_pad()
 
 
+## Which way the player is leaning on the stick, arrows or D-pad right now, for
+## things that glide instead of stepping.
+func leaning() -> Vector2:
+	var way := Vector2.ZERO
+	if uses_pad():
+		way = Vector2(Input.get_joy_axis(_pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(_pad, JOY_AXIS_LEFT_Y))
+		way = Vector2.ZERO if way.length() < 0.2 else way
+		way += Vector2(int(Input.is_joy_button_pressed(_pad, JOY_BUTTON_DPAD_RIGHT)) - int(Input.is_joy_button_pressed(_pad, JOY_BUTTON_DPAD_LEFT)),
+			int(Input.is_joy_button_pressed(_pad, JOY_BUTTON_DPAD_DOWN)) - int(Input.is_joy_button_pressed(_pad, JOY_BUTTON_DPAD_UP)))
+	else:
+		for key: Key in KEYS:
+			if DIRECTIONS.has(KEYS[key]) and Input.is_physical_key_pressed(key):
+				way += Vector2(DIRECTIONS[KEYS[key]])
+	return way.limit_length()
+
+
 func family_of(pad: int) -> Family:
 	if forced >= 0:
 		return forced as Family

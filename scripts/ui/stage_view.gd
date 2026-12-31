@@ -8,6 +8,7 @@ const LENS := 17.0 # A long lens from far away flattens the set like a photo of 
 
 var camera := Camera3D.new()
 var world := Node3D.new()
+var film: Film
 var _glide: Tween
 var activity: Activity
 
@@ -22,6 +23,18 @@ var _frame := Control.new()
 var framed := true
 ## Room to keep clear for notches and floating buttons: left, top, right, bottom.
 var inset := Vector4.ZERO
+## Leans in on part of the picture without moving the camera, like cropping a
+## photo, so nothing slides behind anything else. Pan is in pictures, from -0.5
+## to 0.5 across and up.
+var zoom := 1.0:
+	set(value):
+		zoom = value
+		_crop()
+var pan := Vector2.ZERO:
+	set(value):
+		var most := (1.0 - 1.0 / maxf(zoom, 1.0)) / 2.0
+		pan = value.clamp(-Vector2.ONE * most, Vector2.ONE * most)
+		_crop()
 
 
 func _init() -> void:
@@ -44,6 +57,8 @@ func _init() -> void:
 	_tilt.mouse_filter = MOUSE_FILTER_IGNORE
 	_tilt.set_anchors_preset(PRESET_FULL_RECT)
 	layer.add_child(_tilt)
+	film = Film.new(camera, _tilt)
+	world.add_child(film)
 	_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	_frame.texture_repeat = TEXTURE_REPEAT_ENABLED
 	_frame.z_index = 1
@@ -57,7 +72,7 @@ func _init() -> void:
 
 
 func refresh() -> void:
-	_tilt.visible = Party.settings.tilt
+	_tilt.visible = Party.settings.tilt or film.rolling
 	_fit()
 	queue_redraw()
 	_frame.queue_redraw()
@@ -74,6 +89,15 @@ func _fit() -> void:
 	_frame.queue_redraw()
 
 
+func _crop() -> void:
+	if zoom <= 1.001:
+		camera.set_perspective(LENS, 0.05, 90.0)
+		return
+	const NEAR := 1.0
+	var tall := 2.0 * NEAR * tan(deg_to_rad(LENS / 2.0))
+	camera.set_frustum(tall / zoom, Vector2(pan.x * tall * size.x / maxf(size.y, 1.0), pan.y * tall), NEAR, 90.0)
+
+
 ## The picture as it is now, for the scrapbook.
 func photo() -> Image:
 	if DisplayServer.get_name() == "headless":
@@ -88,7 +112,7 @@ func _process(delta: float) -> void:
 	_focus = _focus.lerp(activity.focus_point(), 1.0 - exp(-4.0 * delta))
 	_tilt_look.set_shader_parameter(&"focus", camera.unproject_position(_focus).y / _port.size.y)
 	_sharp = lerpf(_sharp, activity.sharp, 1.0 - exp(-4.0 * delta))
-	_tilt_look.set_shader_parameter(&"sharp_half_height", _sharp)
+	_tilt_look.set_shader_parameter(&"sharp_half_height", _sharp + (zoom - 1.0) * 0.5) # Up close, work anywhere on screen.
 	for tag: FeltPatch in _tags:
 		var spot := to_screen(_tags[tag])
 		tag.position = (spot - Vector2(tag.size.x / 2.0, tag.size.y)).round()
@@ -96,7 +120,7 @@ func _process(delta: float) -> void:
 
 ## Points the camera so the activity's area fills the window on any screen shape.
 func frame(seconds := 0.6) -> void:
-	if not activity or size.y < 1.0:
+	if not activity or size.y < 1.0 or film.rolling:
 		return
 	var area := activity.area()
 	var half := tan(deg_to_rad(LENS / 2.0))
@@ -121,10 +145,19 @@ func to_screen(point: Vector3) -> Vector2:
 
 ## Where a screen point touches a level surface, in the world.
 func to_table(point: Vector2, height := 0.0) -> Vector3:
-	var inside := point * _port.size.y / size.y
-	var from := camera.project_ray_origin(inside)
-	var along := camera.project_ray_normal(inside)
+	var sight := ray(point)
+	var from: Vector3 = sight[0]
+	var along: Vector3 = sight[1]
 	return from - along * ((from.y - height) / along.y)
+
+
+## The line of sight through a screen point, as [where it starts, its direction].
+func ray(point: Vector2) -> Array:
+	# Worked out here because the camera's own rays ignore zoom and pan.
+	var up := tan(deg_to_rad(LENS / 2.0))
+	var across := (point / size - Vector2(0.5, 0.5)) * 2.0 * Vector2(size.x / size.y, -1.0) * up / zoom
+	across += pan * 2.0 * Vector2(size.x / size.y, 1.0) * up
+	return [camera.global_position, (camera.global_basis * Vector3(across.x, across.y, -1.0)).normalized()]
 
 
 ## Hangs a small felt label over a point in the world.

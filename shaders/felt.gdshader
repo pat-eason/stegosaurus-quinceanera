@@ -138,7 +138,7 @@ void fragment() {
 		float around = abs(UV.x - 0.5);
 		float wobble = (coarse.r - 0.5) * 0.02;
 		base = mix(belly_color, base, smoothstep(0.17, 0.18, around + wobble));
-		float blobs = spots ? texture(fibers, UV * vec2(0.55, 0.33) + 0.37).b : 0.0;
+		float blobs = spots ? texture(fibers, UV * vec2(0.55, 0.33) + 0.37).b * step(UV.y, 1.15) : 0.0; // On a tail, a spot looks like a hole.
 		base = mix(base, spot_color, smoothstep(0.60, 0.62, blobs) * step(0.24, around));
 		if (band.y > band.x) {
 			float inside = min(UV.y - band.x, band.y - UV.y);

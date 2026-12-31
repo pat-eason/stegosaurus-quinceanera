@@ -6,6 +6,7 @@ const PINK := "ed164b"
 var _juice := Node3D.new()
 var _fruit: Array[Node3D] = []
 var _crest := Node3D.new()
+var _shower: MultiMeshInstance3D
 var _rain: MultiMesh
 var _foam := Node3D.new()
 var _time := 2.0
@@ -58,7 +59,8 @@ func _ready() -> void:
 	Felt.merge(_crest)
 	_crest.hide()
 	Pantry.batch(self,Felt.ball(.1),Pantry.plain(PINK),[])
-	_rain = (get_child(-1) as MultiMeshInstance3D).multimesh
+	_shower = get_child(-1) as MultiMeshInstance3D
+	_rain = _shower.multimesh
 	add_child(_foam)
 	for i in 3:
 		Felt.add(_foam,Felt.ball(.09),Felt.shiny(Color("ff97b8"),.12),Vector3(i*.22-.22,0,.14*sin(i*4)))
@@ -72,7 +74,13 @@ func splash(power := 1.0) -> void:
 	_pose()
 
 
+## Keeps falling punch out of a close-up. What has landed stays landed.
+func screen_off(hidden: bool) -> void:
+	_shower.visible = not hidden
+
+
 func dry() -> void:
+	_shower.show()
 	_time = 2
 	_rain.visible_instance_count = -1
 	_rain.instance_count = 0
