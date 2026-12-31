@@ -147,8 +147,33 @@ func _refresh() -> void:
 			var tween := guest.create_tween()
 			tween.tween_property(guest, "position", spot, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 			tween.tween_callback(guest.boing)
+	_show_moods()
 	hud.mark({})
 	hud.set_playing(state == State.PLAYING, plan.size() == RoomRules.PIECES.size(), not _history.is_empty())
+
+
+## Guests react to where they stand as soon as anything moves.
+func _show_moods() -> void:
+	for piece: StringName in guests:
+		var guest: Guest = guests[piece]
+		if not plan.has(piece):
+			guest.feel(Puppet.Mood.WAITING)
+			continue
+		var trouble := &""
+		match piece:
+			&"abuela":
+				if not RoomRules.can_see(plan[piece], RoomRules.TWIRL, plan):
+					trouble = &"twirl"
+			&"cousins":
+				if plan.has(&"cake") and RoomRules.can_see(plan[piece], plan[&"cake"], plan):
+					trouble = &"cake"
+			&"tio":
+				if plan.has(&"abuela") and RoomRules.beside(plan[piece], plan[&"abuela"]):
+					trouble = &"abuela"
+		if trouble == &"":
+			guest.feel(Puppet.Mood.MET)
+		else:
+			guest.feel(Puppet.Mood.UNMET, PlaySet.tile_center(plan.get(trouble, RoomRules.TWIRL)))
 
 
 func _spot(piece: StringName) -> Vector3:
@@ -356,10 +381,13 @@ func _bonk(piece: StringName) -> void:
 		guest.boing(3.0)
 		return
 	guest.running = false
+	guest.feel(Puppet.Mood.LIMP)
 	var home := guest.position
 	var tumble := guest.create_tween()
 	tumble.tween_property(guest, "rotation:x", -TAU, 0.9)
-	tumble.tween_callback(func() -> void: guest.rotation.x = 0.0)
+	tumble.tween_callback(func() -> void:
+		guest.rotation.x = 0.0
+		_show_moods())
 	_hop(guest, home, 1.5, 0.9)
 
 
