@@ -51,6 +51,8 @@ func _ready() -> void:
 	stage.world.add_child(CraftTable.new())
 	for child: Control in [_quilt, stage, _tray, _wishes, _side, _main, _back, _heading, _undo, _hint, _settings, _prompts, _note]:
 		add_child(child)
+	for button: FeltButton in [_back, _undo, _hint, _settings, _main, _side]:
+		button.z_index = 2 # Above the stage's felt frame.
 	_tray.stitch = &"none"
 	_prompts.lift = 2.0
 	_prompts.corner = 15.0
@@ -315,6 +317,9 @@ func _layout_buttons() -> void:
 	if part == &"title": # The frame fills the screen, so tuck the button inside it.
 		right -= 30.0
 		top += 30.0
+	elif stage.activity.wide and Cloth.compact:
+		right -= 24.0
+		top += 22.0
 	for button: FeltButton in [_settings, _hint, _undo]:
 		button.size = button.get_combined_minimum_size()
 		if button.visible:
@@ -322,7 +327,7 @@ func _layout_buttons() -> void:
 			button.position = Vector2(right, top)
 			right -= 14.0
 	_back.size = _back.get_combined_minimum_size()
-	_back.position = Vector2(edge.x, top) + (Vector2(26, 24) if Cloth.compact else Vector2.ZERO)
+	_back.position = Vector2(edge.x, top) + (Vector2(26, 0 if stage.activity.wide else 24) if Cloth.compact else Vector2.ZERO)
 	_heading.padding = Vector4(18, 8, 18, 10) if Cloth.compact else Vector4(26, 11, 26, 14)
 	_heading.visible = part != &"title" and not Cloth.compact
 	_heading.size = _heading.get_combined_minimum_size()
@@ -440,7 +445,7 @@ func _beside(from: Control, way: Vector2i) -> Control:
 		if not tray.is_empty():
 			return tray[0]
 	if stage.activity.wide and not _modal and from == stage:
-		return _hint if way.y < 0 else _main
+		return _hint if way.y < 0 or _main.disabled else _main
 	var here := from.get_global_rect()
 	var best: Control
 	var least := INF

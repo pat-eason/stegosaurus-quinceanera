@@ -33,7 +33,7 @@ func waiting_columns() -> int:
 func waiting(index: int) -> Vector3:
 	var column := index / DEEP
 	var here := mini(rules.pieces.size() - column * DEEP, DEEP)
-	return Vector3(rules.size.x / 2.0 + 0.85 + column * 0.95, 0.0, (index % DEEP - (here - 1) / 2.0) * 1.05 + 0.2)
+	return Vector3(rules.size.x / 2.0 + 0.85 + column * 0.95, 0.0, (index % DEEP - (here - 1) / 2.0) * 1.05 + 0.5)
 
 
 ## The whole stage, on the ground: x and z.
@@ -51,7 +51,7 @@ func bowl_spot() -> Vector3:
 
 func estela_spot() -> Vector3:
 	var room := bounds()
-	return Vector3(room.position.x + 1.35, BOARD, room.end.y - 0.55)
+	return Vector3(room.position.x + 1.45, BOARD, room.end.y - 1.15)
 
 
 ## The carpet from its far end to her mark, one point for each tile.
@@ -125,7 +125,7 @@ func _build_floor() -> void:
 	var columns := waiting_columns()
 	var rows := mini(rules.pieces.size(), DEEP)
 	var mat_size := Vector2(columns * 0.95, rows * 1.05)
-	var mat_middle := Vector3(rules.size.x / 2.0 + 0.85 + (columns - 1) * 0.475, BOARD, 0.2)
+	var mat_middle := Vector3(rules.size.x / 2.0 + 0.85 + (columns - 1) * 0.475, BOARD, 0.5)
 	Felt.add(self, _cushion(1.0, 0.03), Felt.material(Color("e8d3af"), false), mat_middle, Vector3(mat_size.x, 1, mat_size.y))
 	var ring: Array[Transform3D] = []
 	for side: int in [-1, 1]:

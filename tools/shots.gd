@@ -1,7 +1,7 @@
 extends Node
 ## Takes screenshots of the game. Run with:
 ## godot --path . --resolution 1280x720 res://tools/shots.tscn -- --no-save --out=<folder> --open=dress [steps...]
-## Each step is an action name to press (such as confirm), "shot:name", or
+## Each step is an action name to press (such as confirm), "shot:name", "plan:piece=column,row;…", or
 ## "wait:seconds". --pad=xbox, playstation or nintendo shows that pad's prompts.
 
 var _game: Game
@@ -31,6 +31,13 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, step.trim_prefix("shot:")])
 		elif step.begins_with("wait:"):
 			await get_tree().create_timer(float(step.trim_prefix("wait:"))).timeout
+		elif step.begins_with("plan:"): # plan:primo=2,3;flowers=3,3 as column,row
+			var plan := {}
+			for pair in step.trim_prefix("plan:").split(";"):
+				var cell := pair.get_slice("=", 1).split(",")
+				plan[StringName(pair.get_slice("=", 0))] = Vector2i(int(cell[0]), int(cell[1]))
+			_game.stage.activity.plan = plan
+			_game.stage.activity._arrange()
 		else:
 			Controls.acted.emit(StringName(step))
 			await get_tree().create_timer(0.12).timeout

@@ -58,12 +58,10 @@ var _steering := false
 var _stops: Array[Vector2] = []
 var _at := 0
 var _hoop: Node3D
-var _clock := 0.0
 
 
 func _init() -> void:
 	wide = true
-	pitch = -42.0
 	turned = -5.0
 	sharp = 0.46
 
@@ -126,16 +124,18 @@ func heading() -> String:
 # --- The camera -------------------------------------------------------------
 
 func _frame_room(seconds := 0.8) -> void:
+	pitch = -53.0 # High enough to see past a tall guest to the row behind.
 	var all := room.bounds()
 	var slope := deg_to_rad(-pitch)
-	middle = Vector3(all.get_center().x, 0.25, all.get_center().y - 0.05)
-	reach = Vector2(all.size.x + 0.5, all.size.y * sin(slope) + 1.25 * cos(slope))
+	middle = Vector3(all.get_center().x, 0.25, all.get_center().y + 0.05)
+	reach = Vector2(all.size.x + 0.3, all.size.y * sin(slope) + 0.95 * cos(slope))
 	if stage() and seconds > 0.0:
 		stage().frame(seconds)
 
 
 ## Eases toward cause and victim together, never the victim alone.
 func _frame_on(points: Array[Vector3], seconds := 0.9, margin := 2.3) -> void:
+	pitch = -39.0 # Down to puppet height for the show.
 	var box := AABB(points[0], Vector3.ZERO)
 	for point in points:
 		box = box.expand(point)
@@ -292,18 +292,18 @@ func _loose_thread(from: Vector3, to: Vector3) -> void:
 	var start := from + along * 0.30
 	var length := from.distance_to(to) - 0.52
 	var last := start
-	var steps := int(length / 0.045)
+	var steps := int(length / 0.036)
 	for i in range(1, steps + 1):
 		var t := i / float(steps)
 		var here := start + along * length * t + aside * sin(t * PI * 3.0) * 0.13 * sin(t * PI) + Vector3(0, 0.03 + sin(t * PI) * 0.05, 0)
-		if i % 4 != 0:
+		if i % 4 < 2:
 			places.append(Transform3D(Basis(Vector3.UP, -_flat(here - last).angle()), (here + last) / 2.0))
 		last = here
 	# A curl at the far end, pointing at the trouble.
 	for i in 9:
 		var angle := TAU * i / 9.0
-		places.append(Transform3D(Basis(Vector3.UP, -angle - PI / 2), last + along * 0.09 + Vector3(cos(angle), 0, sin(angle)) * 0.09))
-	Felt.stitches(_threads, places, Vector3(0.062, 0.034, 0.034), Cloth.color(&"tomato"))
+		places.append(Transform3D(Basis(Vector3.UP, -angle - PI / 2), last + along * 0.09 + Vector3(cos(angle), 0, sin(angle)) * 0.10))
+	Felt.stitches(_threads, places, Vector3(0.10, 0.052, 0.052), Cloth.color(&"tomato"))
 
 
 func _clear(node: Node) -> void:
@@ -323,7 +323,6 @@ func _think(piece: StringName, seconds := 2.0) -> void:
 
 
 func _process(delta: float) -> void:
-	_clock += delta
 	if _thinking > 0.0:
 		_thinking -= delta
 		if _thinking <= 0.0:
@@ -346,16 +345,7 @@ func _process(delta: float) -> void:
 			guest.look_at_point(_nodes[_held].position + Vector3(0, 0.5, 0))
 		else:
 			guest.look_at_point(her)
-		if piece == &"abuela" and state in [State.PLANNING, State.PLAYING] and guest != _flying:
-			_abuela_peers(guest)
 	_estela.look_at_point(_watched if _watched != Vector3.INF else stage().camera.global_position)
-
-
-## Until her own puppet can act: she leans out from behind whoever is in the way.
-func _abuela_peers(abuela: Guest) -> void:
-	var blocked: bool = _moods[&"abuela"][0] == Puppet.Mood.UNMET and _held != &"abuela"
-	var way := signf(sin(_clock * 1.6))
-	abuela.rotation.z = lerp_angle(abuela.rotation.z, way * 0.42 if blocked else 0.0, 0.12)
 
 
 # --- What the frame shows ---------------------------------------------------
@@ -859,9 +849,9 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 			_nodes[piece].boing(-3.5)
 	# Only his feet show, kicking.
 	var dive := Basis(Vector3.RIGHT, PI) * facing
-	var above := _bowl.position + Vector3(0, PunchBowl.SURFACE + 0.42, 0)
-	for i in 9:
-		guest.transform = Transform3D(Basis(Vector3.BACK, sin(i * 2.4) * 0.28) * dive, above - Vector3(0, i * 0.045, 0))
+	var above := _bowl.position + Vector3(0, PunchBowl.SURFACE + 0.55, 0.1)
+	for i in 15:
+		guest.transform = Transform3D(Basis(Vector3.BACK, sin(i * 2.4) * 0.30) * dive, above - Vector3(0, maxf(i - 8, 0) * 0.12, 0))
 		if not await _beat(0.085, take):
 			return
 	guest.visible = false
@@ -874,23 +864,27 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 			return
 	# And up he comes.
 	guest.visible = true
-	var seat := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.60, 0.05)
-	guest.transform = Transform3D(Basis(Vector3.UP, PI * 0.94), seat - Vector3(0, 0.9, 0))
+	var seat := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.50, 0.22)
+	guest.transform = Transform3D(Basis(Vector3.RIGHT, -0.32) * Basis(Vector3.UP, PI * 0.96), seat - Vector3(0, 0.9, 0))
 	if guest.puppet() is Primo:
 		(guest.puppet() as Primo).flung = false
 		(guest.puppet() as Primo).soaked = true
-	_bowl.splash(0.35)
+	_bowl.splash(0.12)
 	Sounds.play(&"pop", 0.7)
 	_tween(guest).tween_property(guest, "position", seat, _secs(0.45)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if not await _beat(0.5, take):
 		return
 	guest.boing(2.0)
-	_react_nearest(guest)
+	var witness := _react_nearest(guest)
+	var points: Array[Vector3] = [_bowl.position, _estela.position + Vector3(0, 1.0, 0)]
+	if witness:
+		points.append(witness.position)
+	_frame_on(points, 0.9, 2.0)
 	if not await _beat(0.9, take):
 		return
 	var home := room.center(plan[_found[0][1]])
 	_leave_mark(home)
-	_loose_thread_between(home, _estela.position)
+	_loose_thread(home, _estela.position)
 	if not Party.made.taped:
 		Party.made.taped = true
 		Party.save()
@@ -899,7 +893,7 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	_trouble(&"bonk", take)
 
 
-func _react_nearest(guest: Node3D) -> void:
+func _react_nearest(guest: Node3D) -> Node3D:
 	var best: Node3D
 	for piece: StringName in _nodes:
 		var other: Node3D = _nodes[piece]
@@ -909,10 +903,7 @@ func _react_nearest(guest: Node3D) -> void:
 		var way := guest.position - best.position
 		_tween(best).tween_property(best, "rotation:y", lerp_angle(PI, atan2(-way.x, -way.z), 0.6), 0.25)
 		best.boing(3.0)
-
-
-func _loose_thread_between(from: Vector3, to: Vector3) -> void:
-	_loose_thread(from, to)
+	return best
 
 
 ## A faded cut-out of felt where somebody used to stand.
