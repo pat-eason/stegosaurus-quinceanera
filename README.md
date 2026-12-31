@@ -101,3 +101,20 @@ godot --path . --script res://tests/playthrough.gd -- /tmp
 # Saves a close-up of every asset, for art reviews.
 godot --path . --script res://tools/review_shots.gd -- /tmp
 ```
+
+## Big parties
+
+`scripts/crowd.gd` draws hundreds of background guests. Each shape is a real puppet that is built once, recorded at 12 poses a second and thrown away; `shaders/crowd.gdshader` plays the recordings back. Use `fill(places)`, `watch(point)`, `startle(point)` and `calm()`.
+
+Try it with `godot --path . res://scenes/crowd_test.tscn`: keys 1 to 5 change the size of the party, Space starts the twirl, S switches the crowd's shadows. Add `-- --measure` to time every size.
+
+Average frame on an M1 Pro at 2532×1170, over three runs while other apps were open (60 fps allows 16.7 ms):
+
+| Crowd | Main guests | Frame |
+| --- | --- | --- |
+| 0 | 7 | 3.7 to 4.0 ms |
+| 0 | 96 | 6.5 to 7.5 ms |
+| 300 | 7 | 3.8 to 4.3 ms |
+| 1,000, no crowd shadows | 7 | 5.3 to 5.7 ms |
+
+No iPhone has been timed yet.
