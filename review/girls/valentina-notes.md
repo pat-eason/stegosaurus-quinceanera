@@ -1,22 +1,29 @@
-# Valentina sculpt notes
+# Valentina · gown shape
 
-Use the round 1 turnaround for shape and the outfit close-up for expression. Names below are in `art/valentina.py`.
+Approximate pixel ratios below compare the outfit sheet and crops with the matching game views. Tier 1 is the peplum. Make these cuts for Valentina only. Find `t` calls in `art/valentina_dress.py` and `Tailor` methods in `art/tailor.py`.
 
-1. **Soften the grin.** In the two `w.teeth` calls, cut the upper list from ten pegs per side to seven. Cut the lower list from six to three. Shorten the uppers by 20% and the lowers by 35%. Keep their widths. Increase upper `spread` from 1.35 to 1.55. Warm `TOOTH` from #fff6e2 to #f3e2be.
-2. **Close the gap at the cheeks.** The background shows through the back of the smile. In `jaw_shape`, raise the top at z = −0.25 and −0.17 from 0.988 and 1.022 m to 1.006 and 1.040 m. Raise `gum` there by 0.018 m too. Keep the chin low at the front. Round the corner into the dimple in `head_shape`.
-3. **Give the tongue room.** The red paint spills down the chin. In the `jaw_scoop` part’s paint mask, change the cutoff from `gum(z) - 0.05` to `gum(z) - 0.008`. Change the `MOUTH` base from #c9473f to #8e4238. Bring the `TONGUE` ball forward from z = −0.285 to −0.305 m. Leave a cream lip around it.
-4. **Give her a worried arch.** In the brow `Chain`, lift the inner tips from 1.172 to 1.184 m. Lift one peak from 1.181 to 1.192 m. Slim both peak radii from 0.014 to 0.011 m. Keep the outer tips down. Seat the inner ends in the forehead. Leave the `EYE` centres and radii alone. They match the separate googly eyes.
-5. **Round the nose.** In `snout`, increase the first two half widths from 0.060/0.066 to 0.071/0.076 m. In `head_shape`, lower the nostril bumps from 1.030 to 1.025 m and shrink their height radius from 0.0155 to 0.011 m. Keep the small holes.
-6. **Sweep the crest back.** The nine spikes stand apart. In the crest loop, start `a` at 0.05 rad instead of −0.25 and reduce its span from 2.30 to 2.05 rad. Shorten the tallest feathers from 0.215 to about 0.175 m. Scale the other lengths down by 18% too. Widen them from 0.060 to 0.078 m so the edges overlap.
-7. **Fill out the tail fan.** In the tail rows, take the longest feathers from 0.225 to 0.285 m and their width from 0.058 to 0.075 m. Increase the upward bias from 0.10 to 0.22. Drop the underside direction from −0.22 to −0.34. Aim for a rounded fan in profile.
-8. **Show the wings from the front.** In the forearm `w.feather` calls, increase the outward component from 0.42 to 0.68 times the side sign. Widen the pink and gold layers from 0.052/0.046 to 0.064/0.056 m. Keep the fingertips clear.
-9. **Broaden her stance.** In `lg`, move the ankle centres out from ±0.123 to ±0.147 m. Move the heels, toes, `nail`, `spur`, `hook` and their lower bone anchors out with them. Increase the hook’s tip radius from 0.011 to 0.014 m. Keep the curl blunt.
-10. **Let the repairs read at toy size.** Enlarge the side `CHECK` patch on `body` from 0.070 × 0.082 to 0.084 × 0.094 m. Increase the gingham check size from 0.0115 to 0.016 m. Leave the shoulder button clear. On the cream panel’s `w.seam`, increase thread radius from 0.002 to 0.0025 m and spacing from 0.0175 to 0.021 m.
-11. **Quiet the pale marks in the wool bake.** The light strands join into long white cracks on the flank. In `TEAL`, bring the strand dye from #8fc0b8 to #68938c and the base from #2f7376 to #386968. Keep the deep shade. Check the flank beside the gingham after baking.
-12. **Keep the stitching out of her mouth.** A cream stitch pokes through the red cheek in profile. Start the two belly seams on `sock` at 0.145 m along the chain instead of 0.10 m. The first stitches should sit just below the jaw.
+1. **Shorten the peplum over the knees.** Just left of the bow, the first gold edge falls 15% of the knot-to-floor distance in the art (117/805). Ours falls 33% (247/755). In `Tailor.skirt`, raise `drops[1]` from 13.3% to 7.5% of `long.max()`. Bring tier 2 up with it.
 
-## Could she scare a child?
+2. **Deepen the folds.** On tier 2 in back, the gold dips half a wave width in the art (82/165). Ours dips a third (45/145). In `Tailor.skirt.ruffle`, increase the satin `sin(lean)` multiplier along `N` from 0.95 to 1.25 on tiers 2–6. Keep the sideways tuck unchanged.
 
-**Up close — yes.** Two rows of little points and red gums make her grin look like a bite. Shorten the teeth and wrap the cream lip around the tongue.
+3. **Round the overlapping tiers.** Below the bow, the art shows 1.3 peplum drops of tier 2 (150/117). Ours shows 0.6 (145/247). In `Tailor.skirt`, raise `drops[2:6]` from 28, 44, 61.3 and 80% to 22, 39, 58 and 78% of the longest drop. Tuck tiers 2–6 farther under the preceding lip. Start satin 0.035 m above `d0`, up from 0.020 m. Increase their outward `belly` sine term from 0.030 to 0.042 m.
 
-**In dim light — yes.** The dark brows blend into the forehead. The bright eyes and lower teeth stand out together. Lift one brow clear of the eye and hide most of the lower row.
+4. **Show bunches of net.** Left of the short ribbon, net below tier 3 fills two thirds of the next gap in the art (140/210). Ours fills a sixth (18/110). In `ruffle`, extend the net past the satin from 0.035 to 0.075 m in patches on tiers 2–6, before clipping. Add `0.040 × v × smooth(sin(7 × full), 0, 1)` to the numerator of `k`. Keep the 0.008 m ripple. Blend the tulle cap from 1.06 at `b = 0.55` to 1.12 at the rear.
+
+5. **Lengthen and spread the train.** In profile, the train beyond the planted heel spans 1.27 sash-to-floor drops in the art (348/275). Ours spans 1.02 (530/520). In `t.skirt`, increase the `b ** 2.2` coefficient in `reach` from 0.74 to 0.90 m. This adds 0.16 m behind her. In back, the lower third spans 2.2 peplum widths in the art (1050/480). Ours spans 2.0 (990/505). Raise the `b` coefficient in `width` from 0.17 to 0.22 m. Each side moves 0.033 m outward at `b = 0.75`.
+
+6. **Lift the floor curls.** The centre arch of the last back hem rises 31% of its span in the art (50/160). Ours rises 23% (32/140). In the `ruffle` floor clamp, increase the satin multiplier of `(sin(lean) + 1) × v` from 0.010 to 0.020 m. This raises the minimum crest height by 0.020 m. Leave valleys and net down.
+
+7. **Clear the knee opening.** In profile, plain lining fills almost none of the gap from front frill to floor in the art. Ours fills about two thirds (225/350). In `Tailor.skirt`, shorten the lining from 92% to 60% of the drop at each flank (`b = 0.50`). Blend back to 92% at 0.25 and 0.75. Use the same drop for `flare`.
+
+8. **Sharpen the lapels.** The near notch cuts about 35% into the line between collar tips in the art (90/262). Ours cuts 12% (7/59). In `t.collar`, pull the 0.98 rad notch inward from 0.075 to 0.058 m. Keep both peaks.
+
+9. **Cut a V at the nape.** The lower collar edge dips a third of the back neck width in the art (26/75). Ours dips 6% (7/115). In `t.bodice`, blend the rear offset from −0.015 m at 2.55 rad to +0.020 m at π on both sides. Raise the `t.collar` height at 3.15 rad from 0.042 to 0.077 m to keep the top standing.
+
+10. **Shorten the bodice front.** Brooch centre to sash top measures half the rise from brooch to highest collar tip in the art (40/80). Ours measures two thirds (95/140). In `t.bodice`, deepen the front dip from 0.090 to 0.103 m. The V and brooch move 0.013 m down the chest.
+
+11. **Flatten the loops and fill out the sash.** In back, the band is half a loop high in the art (37/80). Ours is a third (25/82). Increase `t.sash` half-width from 0.022 to 0.025 m. In `Tailor.bow`, reduce the sine coefficient in loop `wide` from 0.030 to 0.023 m. Keep the span.
+
+12. **Separate the ribbon ends.** The short fork falls 29% of the knot-to-floor drop in the art (235/805). Ours falls 46% (350/755) and crosses the tail. In `Tailor.bow`, change the endpoint of `k` from `0.41 + 0.07 × side` to `0.32 + 0.14 × side`. Shorten the ends from 34% and 48% of the drape to 18% and 46%.
+
+**Triangle cost** — 0 added if you keep the row counts and reuse each strip’s original `m = int(L[-1] / step)` for the recut and its cord.
