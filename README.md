@@ -2,7 +2,7 @@
 
 A cozy, silly puzzle game about planning quinceañeras for dinosaurs. You plan the party, press play, and watch felt puppets act out exactly what you planned.
 
-This is the first test build: one room, Estela's twirl, with everything made in code. Estela, the guests and the controls are stand-ins. It is here to answer two questions: is the puzzle fun, and does the felt, tilt-shift look run well on an iPhone?
+This is the first test build: one room, Estela's twirl, with everything made in code. The controls are stand-ins. It is here to answer two questions: is the puzzle fun, and does the felt, tilt-shift look run well on an iPhone?
 
 ## Run it on a Mac
 
@@ -10,7 +10,7 @@ This is the first test build: one room, Estela's twirl, with everything made in 
 2. Open Godot, choose **Import**, and pick `project.godot` in this folder.
 3. Press **Cmd+B** to play.
 
-Drag guests from the table into the room, then press **Rehearse the party**. The buttons in the top left switch the tilt-shift and the fuzz, next to the frame rate.
+Drag guests from the table into the room, then press **Rehearse the party**. The buttons in the top left switch the tilt-shift, the fuzz, and whether puppets move smoothly or on twos, next to the frame rate.
 
 ## Run it on an iPhone
 
@@ -31,8 +31,11 @@ On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt
 | --- | --- |
 | `scripts/room_rules.gd` | The puzzle rules, with no visuals |
 | `scripts/rehearsal_room.gd` | Dragging, undo, and acting out the plan |
-| `scripts/estela.gd` | Estela's skeleton, felt body and spring bones |
-| `scripts/guest.gd` | The cake, cousins, Abuela and Tío |
+| `scripts/puppet.gd` | The skeleton, stuffed felt tubes and floppy bones every puppet shares |
+| `scripts/estela.gd`, `abuela.gd`, `tio.gd`, `cousin.gd`, `cake.gd` | One file per puppet |
+| `scripts/guest.gd` | Moves and bounces the guests, and holds their moods |
+| `scripts/pace.gd` | The clock that makes puppets move smoothly or on twos |
+| `scripts/felt.gd` | Felt materials, patterns, buttons and stitches |
 | `scripts/play_set.gd` | The toy room and the craft table around it |
 | `scripts/hud.gd` | Plain controls, to be replaced by the felt UI |
 | `shaders/felt.gdshader` | Felt, stitches and fuzz |
@@ -46,4 +49,7 @@ godot --headless --path . --script res://tests/test_rules.gd
 
 # Plays a bad plan and a good plan with real drags, saving screenshots.
 godot --path . --script res://tests/playthrough.gd -- /tmp
+
+# Saves a close-up of every asset, for art reviews.
+godot --path . --script res://tools/review_shots.gd -- /tmp
 ```
