@@ -14,6 +14,7 @@ def felt(base, deep, strand, dot=None):
 def cotton(ground, *tints): return dict(kind="floral", ground=hexa(ground), tints=[hexa(t) for t in tints])
 def gingham(ground, check, size=0.0115): return dict(kind="gingham", ground=hexa(ground), check=hexa(check), size=size)
 def spotted(ground, dot, size=0.0140): return dict(kind="spotted", ground=hexa(ground), dot=hexa(dot), size=size)
+def stripes(ground, dot, size=0.030, along=0): return dict(kind="stripes", ground=hexa(ground), dot=hexa(dot), size=size, along=along)
 def wool(tone): return dict(kind="wool", base=hexa(tone))
 def wood(tone): return dict(kind="wood", base=hexa(tone))
 def plain(tone, strand=None): return dict(kind="plain", base=hexa(tone), strand=hexa(strand or tone))
@@ -86,6 +87,7 @@ class Part:
         self.shape, self.box, self.tris, self.skin, self.fabric = shape, box, tris, skin, fabric
         self.voxel, self.soft, self.folds, self.lumps = voxel, soft, folds, lumps
         self.seams, self.patches, self.tree, self.local = [], [], None, None
+        self.wrap = None  # Lays printed cloth flat: places to meters across and down.
 
     def ready(self):
         if self.seams:
@@ -294,6 +296,7 @@ class Workshop:
             if isinstance(p, Part):
                 P[w] = settle(p, P[w], 2); Ns[w] = unit(gradient(p, P[w], 0.0006))
                 if p.tree is not None: near[w] = np.minimum(p.tree.query(P[w], workers=-1, distance_upper_bound=0.03)[0], 0.03)
+                if p.wrap: flat[w] = p.wrap(P[w])
                 for q in p.patches:
                     d, u, v, _ = q["inside"](P[w]); k = d < 0.004; flat[w[k]] = np.stack([u[k], v[k]], 1)
             kind[w] = p.fabrics(P[w], Nm[w])
@@ -314,8 +317,8 @@ class Workshop:
                 for a, way in ((0, tx), (1, ty)):
                     Q = P[i] + way[i] * e
                     slope[i, a] = (print_(Q, Nm[i], flat[i], True) + pinch(Q) - h0) / e
-            rough[w] = {"wood": 0.36, "floral": 0.88, "gingham": 0.88, "spotted": 0.88}.get(cloth["kind"], 0.96)
-            fuzz[w] = {"wood": 0.0, "floral": 0.3, "gingham": 0.3, "spotted": 0.3, "wool": 0.45}.get(cloth["kind"], 1.0)
+            rough[w] = {"wood": 0.36, "floral": 0.88, "gingham": 0.88, "spotted": 0.88, "stripes": 0.88}.get(cloth["kind"], 0.96)
+            fuzz[w] = {"wood": 0.0, "floral": 0.3, "gingham": 0.3, "spotted": 0.3, "stripes": 0.3, "wool": 0.45}.get(cloth["kind"], 1.0)
         for i, p in enumerate(parts):  # Buttons: a pressed rim, grain and four holes.
             if p.local is None: continue
             w = np.flatnonzero(who == i); m, c, r = p.local; q = (P[w] - c) @ m / r; R = np.hypot(q[:, 0], q[:, 1])
@@ -330,7 +333,7 @@ class Workshop:
         allv, allt = np.concatenate([V, TV]), np.concatenate([T, TT + len(V)])
         some = np.random.default_rng(5).choice(len(P), max(len(P) // 4, 1), replace=False)  # Shade changes slowly, so measure a quarter and blend.
         d_, i_ = cKDTree(P[some]).query(P, k=4, workers=-1); d_ = 1 / (d_ + 1e-4); open_ = (shade(P[some], unit(Nm * 0.5 + Ns)[some], allv, allt, rays=56)[i_] * d_).sum(1) / d_.sum(1)
-        felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "plain", "floral", "gingham", "spotted")])
+        felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "plain", "floral", "gingham", "spotted", "stripes")])
         wear = np.exp(-((near - 0.0062) / 0.0028) ** 2) * np.clip(0.35 + 0.8 * noise(P, 120, 80), 0, 1) * felted
         color = mix(color, color * 1.25 + 0.02, wear * 0.35) * (1 - 0.40 * felted * np.exp(-(near / 0.0021) ** 2))[:, None]
         bt = np.cross(Nm, Tm) * hand[:, None]
@@ -419,7 +422,7 @@ class Print:
         c, k = self.c, self.c["kind"]; soft = 0.0011
         if k == "wood":
             return np.zeros(len(P)) if only_height else (np.tile(c["base"], (len(P), 1)), np.zeros(len(P)))
-        cotton_ = k in ("floral", "gingham", "spotted")
+        cotton_ = k in ("floral", "gingham", "spotted", "stripes")
         h = (0.00020 * noise(P, 700, 70) + 0.00026 * noise(P, 330, 71) + 0.00032 * noise(P, 150, 72)) * (0.4 if cotton_ else 1.0)
         s = None
         if k in ("felt", "plain"): s, dip = self.strands(P); h += 0.00055 * s - 0.00012 * dip
@@ -443,6 +446,8 @@ class Print:
         elif k == "gingham":
             u = lambda q: edge(np.abs(((q / c["size"]) % 1) - 0.5) - 0.25, 0.10)
             C = mix(one * c["ground"], c["check"], (u(flat[:, 0]) + u(flat[:, 1])) * 0.46)
+        elif k == "stripes":
+            C = mix(one * c["ground"], c["dot"], edge(np.abs((flat[:, c["along"]] / c["size"]) % 1 - 0.5) - 0.25, 0.05))
         elif k == "spotted":
             q = flat / c["size"]; q = q + np.stack([0.5 * (np.floor(q[:, 1]) % 2), q[:, 1] * 0], 1)
             C = mix(one * c["ground"], c["dot"], edge(np.linalg.norm(q % 1 - 0.5, axis=1) - 0.25, 0.08))
