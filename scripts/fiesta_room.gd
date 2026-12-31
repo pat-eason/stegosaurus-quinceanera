@@ -123,6 +123,8 @@ func _build_floor() -> void:
 
 	# A crocheted mat for everyone who hasn't been placed yet.
 	var columns := waiting_columns()
+	if columns == 0:
+		return
 	var rows := mini(rules.pieces.size(), DEEP)
 	var mat_size := Vector2(columns * 0.95, rows * 1.05)
 	var mat_middle := Vector3(rules.size.x / 2.0 + 0.85 + (columns - 1) * 0.475, BOARD, 0.5)
