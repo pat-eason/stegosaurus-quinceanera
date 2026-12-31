@@ -7,7 +7,8 @@ extends RefCounted
 const SMOOTH := 0
 const ON_TWOS := 12
 
-static var poses_per_second := SMOOTH
+## Players can switch this in the settings.
+static var poses_per_second := ON_TWOS
 ## Time since the last pose, on frames that take a new one.
 static var delta := 0.0
 

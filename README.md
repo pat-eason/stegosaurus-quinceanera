@@ -10,7 +10,7 @@ This is the first test build: one room, Estela's twirl, with everything made in 
 2. Open Godot, choose **Import**, and pick `project.godot` in this folder.
 3. Press **Cmd+B** to play.
 
-Drag guests from the table into the room, then press **Rehearse the party**. The buttons in the top left switch the tilt-shift, the fuzz, and whether puppets move smoothly or on twos, next to the frame rate.
+Drag guests from the table into the room, then press **Rehearse the party**. The buttons in the top left switch the tilt-shift, the fuzz, and whether puppets move on twos (the default) or smoothly, next to the frame rate.
 
 ## Run it on an iPhone
 
