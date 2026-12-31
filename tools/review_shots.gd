@@ -5,10 +5,10 @@ extends SceneTree
 const VIEWS := {
 	"room": [],
 	"estela": [Vector3(1.9, 1.7, 3.0), Vector3(-0.5, 0.5, -0.5)],
-	"abuela": [Vector3(-0.4, 1.2, 2.2), Vector3(0.5, 0.45, 0.5)],
+	"abuela": [Vector3(-0.6, 1.4, 2.8), Vector3(0.5, 0.48, 0.5)],
 	"tio": [Vector3(-0.4, 1.2, 2.2), Vector3(0.5, 0.35, 0.5)],
 	"cousins": [Vector3(-0.2, 1.0, 1.9), Vector3(0.5, 0.25, 0.5)],
-	"cake": [Vector3(-0.4, 1.4, 2.4), Vector3(0.5, 0.45, 0.5)],
+	"cake": [Vector3(-0.5, 1.5, 2.8), Vector3(0.5, 0.45, 0.5)],
 	"set": [Vector3(-3.4, 3.2, 6.0), Vector3(0.1, 0.3, -0.6)],
 	"props": [Vector3(-1.5, 2.8, 4.0), Vector3(-3.2, 0.3, -4.2)],
 }

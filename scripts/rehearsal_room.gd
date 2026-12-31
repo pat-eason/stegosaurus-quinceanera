@@ -64,12 +64,14 @@ func _ready() -> void:
 	hud.reset_pressed.connect(reset)
 	hud.tilt_toggled.connect(set_tilt_shift)
 	hud.fuzz_changed.connect(Felt.set_fuzz)
+	hud.pace_changed.connect(func(poses: int) -> void: Pace.poses_per_second = poses)
 	get_viewport().size_changed.connect(frame_room)
 	frame_room()
 	_refresh()
 
 
 func _process(delta: float) -> void:
+	Pace.advance(delta)
 	# Keep the sharp band on whatever matters most right now.
 	var want := Vector3(0, 0.3, 0.45)
 	if state == State.PLAYING:
@@ -167,6 +169,7 @@ func _pick_up(screen: Vector2) -> void:
 		return
 	_drag_from = plan.get(_dragging, Vector2i(-1, -1))
 	guests[_dragging].boing(2.5)
+	guests[_dragging].carried = true
 	hud.say("")
 	hud.mark({})
 	_drag(screen)
@@ -185,6 +188,7 @@ func _drag(screen: Vector2) -> void:
 func _put_down(screen: Vector2) -> void:
 	var piece := _dragging
 	var cell := PlaySet.tile_at(_floor_point(screen))
+	guests[piece].carried = false
 	_dragging = &""
 	_highlight.visible = false
 	if cell == _drag_from:
@@ -395,7 +399,7 @@ func _build_light() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -38, 0)
 	sun.light_color = Color("fff0d8")
-	sun.light_energy = 0.95
+	sun.light_energy = 0.82
 	sun.shadow_enabled = true
 	sun.shadow_blur = 2.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -405,8 +409,8 @@ func _build_light() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("caa27c")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("e6dcf0")
-	environment.ambient_light_energy = 0.42
+	environment.ambient_light_color = Color("e3d3ea")
+	environment.ambient_light_energy = 0.36
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var world := WorldEnvironment.new()
 	world.environment = environment

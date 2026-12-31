@@ -7,6 +7,7 @@ signal undo_pressed
 signal reset_pressed
 signal tilt_toggled(on: bool)
 signal fuzz_changed(layers: int)
+signal pace_changed(poses_per_second: int)
 
 const INK := Color("4a3038")
 const CREAM := Color("fdf4e3")
@@ -156,6 +157,12 @@ func _build_corner() -> void:
 		fuzz.text = names[_fuzz_level]
 		fuzz_changed.emit(Felt.FUZZ_LEVELS[_fuzz_level]))
 	row.add_child(fuzz)
+	var pace := _button("Motion: smooth", PINK, 16)
+	pace.toggle_mode = true
+	pace.toggled.connect(func(on: bool) -> void:
+		pace.text = "Motion: on twos" if on else "Motion: smooth"
+		pace_changed.emit(Pace.ON_TWOS if on else Pace.SMOOTH))
+	row.add_child(pace)
 	_speed = _label("", 16)
 	_speed.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_speed.add_theme_color_override("font_color", CREAM)

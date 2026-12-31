@@ -1,0 +1,201 @@
+class_name Puppet
+extends Node3D
+## Shared puppet building: a real skeleton, soft felt tubes skinned to it, loose
+## parts hung from bones, and spring bones for the flop. Everything faces -Z.
+
+var eyes: Array[GooglyEye] = []
+
+var skeleton := Skeleton3D.new()
+
+var _rest := {}
+var _springs := SpringBoneSimulator3D.new()
+
+
+func _init() -> void:
+	add_child(skeleton)
+
+
+func _process(_delta: float) -> void:
+	if not Pace.ticked or Pace.delta <= 0.0:
+		return
+	pose(Pace.delta)
+	# Springs move in small steps so a held pose doesn't make them jumpy.
+	var steps := ceili(Pace.delta / 0.034)
+	for i in steps:
+		skeleton.advance(Pace.delta / steps)
+
+
+## Moves the bones. Each puppet has its own.
+func pose(_delta: float) -> void:
+	pass
+
+
+func look_at_point(point: Vector3) -> void:
+	for eye in eyes:
+		eye.target = point
+
+
+## Adds a bone at a place given in puppet space.
+func bone(bone_name: String, parent: String, at: Vector3) -> void:
+	var id := skeleton.add_bone(bone_name)
+	var origin := at
+	if parent != "":
+		skeleton.set_bone_parent(id, skeleton.find_bone(parent))
+		origin -= _rest[parent]
+	_rest[bone_name] = at
+	skeleton.set_bone_rest(id, Transform3D(Basis.IDENTITY, origin))
+
+
+## Adds a chain of bones named prefix1, prefix2… and returns their names.
+func chain(prefix: String, parent: String, points: Array[Vector3]) -> Array[String]:
+	var names: Array[String] = []
+	for i in points.size():
+		var bone_name := "%s%d" % [prefix, i + 1]
+		bone(bone_name, parent if i == 0 else names[i - 1], points[i])
+		names.append(bone_name)
+	return names
+
+
+## Call once, after every bone is added and before anything is hung on them.
+func finish_bones() -> void:
+	skeleton.reset_bone_poses()
+	skeleton.add_child(_springs)
+	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+
+
+func turn(bone_name: String, euler: Vector3) -> void:
+	skeleton.set_bone_pose_rotation(skeleton.find_bone(bone_name), Quaternion.from_euler(euler))
+
+
+## A node that follows a bone, for hanging rigid parts on.
+func holder(bone_name: String) -> BoneAttachment3D:
+	var node := BoneAttachment3D.new()
+	skeleton.add_child(node)
+	node.bone_name = bone_name
+	return node
+
+
+## Adds a holder whose children can be placed in puppet space.
+func holder_at_origin(bone_name: String) -> Node3D:
+	var node := Node3D.new()
+	node.position = -_rest[bone_name]
+	holder(bone_name).add_child(node)
+	return node
+
+
+## Makes a chain of bones floppy, from its first bone to its last.
+func flop(from: String, to: String, tip: float, stiffness: float, drag: float, gravity: float,
+		direction := SkeletonModifier3D.BONE_DIRECTION_FROM_PARENT) -> void:
+	var i := _springs.setting_count
+	_springs.setting_count = i + 1
+	_springs.set_root_bone_name(i, from)
+	_springs.set_end_bone_name(i, to)
+	_springs.set_extend_end_bone(i, true)
+	_springs.set_end_bone_direction(i, direction)
+	_springs.set_end_bone_length(i, tip)
+	_springs.set_stiffness(i, stiffness)
+	_springs.set_drag(i, drag)
+	_springs.set_gravity(i, gravity)
+
+
+## A soft tube through rings of [center, half width, half height], skinned to a
+## run of bones. UV.x goes around it (0.5 is the underside), UV.y along it.
+func tube(rings: Array, spine: Array[String], mat: Material, around := 20, steps := 4) -> MeshInstance3D:
+	var count := (rings.size() - 1) * steps + 1
+	var centers: Array[Vector3] = []
+	var lengths: Array[float] = []
+	for r in count:
+		var center := _ring_center(rings, float(r) / steps)
+		lengths.append(0.0 if r == 0 else lengths[r - 1] + center.distance_to(centers[r - 1]))
+		centers.append(center)
+	# How far along the tube each bone sits.
+	var marks: Array[float] = []
+	for bone_name in spine:
+		var best := 0
+		for r in count:
+			if centers[r].distance_squared_to(_rest[bone_name]) < centers[best].distance_squared_to(_rest[bone_name]):
+				best = r
+		marks.append(lengths[best])
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in count:
+		var at := float(r) / steps
+		var ahead := (_ring_center(rings, at + 0.1) - _ring_center(rings, at - 0.1)).normalized()
+		var up := ahead.cross(Vector3.RIGHT).normalized()
+		var side := up.cross(ahead)
+		var wide := _ring_size(rings, at, 1)
+		var tall := _ring_size(rings, at, 2)
+		var skin := _weights(spine, marks, lengths[r])
+		for a in around + 1:
+			var angle := TAU * a / around
+			tool.set_uv(Vector2(float(a) / around, lengths[r]))
+			tool.set_bones(skin[0])
+			tool.set_weights(skin[1])
+			tool.set_smooth_group(0)
+			tool.add_vertex(centers[r] + side * sin(angle) * wide + up * cos(angle) * tall)
+	for r in count - 1:
+		for a in around:
+			var i := r * (around + 1) + a
+			for corner: int in [i, i + 1, i + around + 1, i + 1, i + around + 2, i + around + 1]:
+				tool.add_index(corner)
+	tool.generate_normals()
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = mat
+	skeleton.add_child(node)
+	node.skin = skeleton.create_skin_from_rest_transforms()
+	node.skeleton = NodePath("..")
+	return node
+
+
+## A noodle limb: a tube of even width along a chain, gathered at its joints.
+func noodle(names: Array[String], tip: Vector3, radius: float, mat: Material) -> void:
+	var rings: Array = []
+	for i in names.size():
+		var here: Vector3 = _rest[names[i]]
+		var next: Vector3 = _rest[names[i + 1]] if i + 1 < names.size() else tip
+		rings.append([here, radius * 0.86, radius * 0.86])
+		rings.append([here.lerp(next, 0.5), radius * 1.12, radius * 1.12])
+	rings.append([tip, radius * 0.86, radius * 0.86])
+	tube(rings, names, mat, 12, 3)
+
+
+func add_eye(parent: Node3D, at: Vector3, radius: float, turned := Vector3.ZERO) -> GooglyEye:
+	var eye := GooglyEye.create(radius)
+	eye.position = at
+	eye.rotation = turned
+	parent.add_child(eye)
+	eyes.append(eye)
+	return eye
+
+
+func _ring_center(rings: Array, at: float) -> Vector3:
+	at = clampf(at, 0.0, rings.size() - 1.0)
+	var i := mini(int(at), rings.size() - 2)
+	var points: Array[Vector3] = []
+	for k in [i - 1, i, i + 1, i + 2]:
+		points.append(rings[clampi(k, 0, rings.size() - 1)][0])
+	return points[1].cubic_interpolate(points[2], points[0], points[3], at - i)
+
+
+func _ring_size(rings: Array, at: float, field: int) -> float:
+	at = clampf(at, 0.0, rings.size() - 1.0)
+	var i := mini(int(at), rings.size() - 2)
+	var sizes: Array[float] = []
+	for k in [i - 1, i, i + 1, i + 2]:
+		sizes.append(rings[clampi(k, 0, rings.size() - 1)][field])
+	return maxf(cubic_interpolate(sizes[1], sizes[2], sizes[0], sizes[3], at - i), 0.001)
+
+
+## Blends a point between the two bones on either side of it.
+func _weights(spine: Array[String], marks: Array[float], along: float) -> Array:
+	if spine.size() == 1:
+		return [PackedInt32Array([skeleton.find_bone(spine[0]), 0, 0, 0]), PackedFloat32Array([1, 0, 0, 0])]
+	var first := 0
+	while first < spine.size() - 2 and along > marks[first + 1]:
+		first += 1
+	var t := clampf((along - marks[first]) / maxf(marks[first + 1] - marks[first], 0.001), 0.0, 1.0)
+	return [
+		PackedInt32Array([skeleton.find_bone(spine[first]), skeleton.find_bone(spine[first + 1]), 0, 0]),
+		PackedFloat32Array([1.0 - t, t, 0, 0]),
+	]

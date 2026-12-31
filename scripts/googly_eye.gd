@@ -10,7 +10,11 @@ var radius := 0.1
 ## World position to look at. Vector3.INF means nothing in particular.
 var target := Vector3.INF
 
+## How far a sleepy felt lid is pulled down, from 0 to 1. Needs add_lid first.
+var droop := 0.0
+
 var _pupil: MeshInstance3D
+var _lid: MeshInstance3D
 var _offset := Vector2.ZERO
 var _velocity := Vector2.ZERO
 var _last_position := Vector3.INF
@@ -28,7 +32,7 @@ func _ready() -> void:
 	white.albedo_color = Color(0.98, 0.97, 0.94)
 	white.roughness = 0.15
 	white.emission_enabled = true
-	white.emission = Color(0.5, 0.5, 0.48)
+	white.emission = Color(0.62, 0.62, 0.6)
 	var black := StandardMaterial3D.new()
 	black.albedo_color = Color(0.03, 0.03, 0.04)
 	black.roughness = 0.2
@@ -36,10 +40,22 @@ func _ready() -> void:
 	_pupil = Felt.add(self, Felt.ball(radius * 0.52), black, Vector3.ZERO, Vector3(1, 1, 0.35))
 
 
-func _process(delta: float) -> void:
-	delta = minf(delta, 0.033)
-	if delta <= 0.0:
+## A roll lowers the outer corner, for a kinder or sadder face.
+func add_lid(mat: Material, lowered: float, roll := 0.0) -> void:
+	var dome := Felt.ball(radius * 1.1)
+	dome.is_hemisphere = true
+	dome.height = radius * 1.1
+	_lid = Felt.add(self, dome, mat, Vector3.ZERO, Vector3(1, 1, 0.9))
+	_lid.rotation.z = roll
+	droop = lowered
+
+
+func _process(_delta: float) -> void:
+	if not Pace.ticked or Pace.delta <= 0.0:
 		return
+	var delta := minf(Pace.delta, 0.05)
+	if _lid:
+		_lid.rotation.x = lerp_angle(_lid.rotation.x, lerpf(1.0, -1.65, droop), 1.0 - exp(-8.0 * delta))
 	var here := global_position
 	if _last_position == Vector3.INF:
 		_last_position = here

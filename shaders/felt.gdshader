@@ -8,11 +8,22 @@ uniform vec3 belly_color : source_color = vec3(0.85, 0.8, 0.62);
 uniform vec3 spot_color : source_color = vec3(0.2, 0.32, 0.22);
 uniform vec3 thread_color : source_color = vec3(0.95, 0.9, 0.75);
 uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
-uniform float fiber_scale = 2.6;
+uniform float fiber_scale = 1.7;
 uniform float layer : hint_range(0.0, 1.0) = 0.0;
 uniform float fuzz_length = 0.03;
 // Body pattern: UV.x runs around the body (0.5 is the belly), UV.y along it.
 uniform bool body_pattern = false;
+uniform bool spots = false;
+uniform float stitch_rate = 11.0;
+// A band of patterned scrap sewn across the body, as distances along UV.y.
+uniform vec2 band = vec2(0.0);
+uniform vec3 band_color : source_color = vec3(1.0);
+// 1 gingham, 2 dots, 3 floral, 4 quilt, 5 wound thread, 6 yarn, 7 stripes.
+uniform int pattern = 0;
+uniform vec3 accent : source_color = vec3(1.0);
+uniform vec3 accent_2 : source_color = vec3(1.0, 0.7, 0.2);
+uniform float pattern_scale = 8.0;
+uniform bool pattern_on_uv = false;
 
 varying vec3 local_pos;
 varying vec3 local_normal;
@@ -21,6 +32,58 @@ void vertex() {
 	local_pos = VERTEX;
 	local_normal = NORMAL;
 	VERTEX += NORMAL * layer * fuzz_length;
+}
+
+vec3 flowers(vec2 p, vec3 ground) {
+	vec2 cell = floor(p);
+	vec2 q = fract(p) - 0.5;
+	float turn = fract(sin(dot(cell, vec2(12.9, 78.2))) * 43758.5);
+	q += (vec2(turn, fract(turn * 7.0)) - 0.5) * 0.25;
+	float r = length(q);
+	float petals = 0.26 + 0.09 * cos(atan(q.y, q.x) * 5.0 + turn * 6.28);
+	vec3 petal = mix(accent, accent_2, step(0.6, turn));
+	vec3 c = mix(ground, petal, smoothstep(petals + 0.03, petals - 0.03, r));
+	return mix(c, mix(accent_2, vec3(1.0), step(0.6, turn)), smoothstep(0.12, 0.08, r));
+}
+
+vec3 gingham(vec2 p, vec3 ground) {
+	vec2 g = step(0.5, fract(p));
+	return mix(ground, accent, (g.x + g.y) * 0.45);
+}
+
+vec3 dots(vec2 p, vec3 ground) {
+	p.x += 0.5 * mod(floor(p.y), 2.0);
+	return mix(ground, accent, smoothstep(0.24, 0.19, length(fract(p) - 0.5)));
+}
+
+vec3 decorate(vec2 p, vec3 ground) {
+	if (pattern == 1) return gingham(p, ground);
+	if (pattern == 2) return dots(p, ground);
+	if (pattern == 3) return flowers(p, ground);
+	if (pattern == 4) { // Quilt squares in three fabrics, sewn together.
+		vec2 cell = floor(p);
+		vec2 q = fract(p);
+		float pick = mod(cell.x + cell.y * 2.0, 3.0);
+		vec3 c = ground;
+		if (pick > 1.5) c = gingham(p * 4.0, mix(ground, vec3(1.0), 0.55));
+		else if (pick > 0.5) c = dots(p * 3.0, accent_2);
+		vec2 edge = min(q, 1.0 - q);
+		float seam = step(min(edge.x, edge.y), 0.07);
+		float along = edge.x < edge.y ? p.y : p.x;
+		return mix(c, thread_color, seam * step(0.45, fract(along * 5.0)));
+	}
+	if (pattern == 5) { // Thread wound around a spool.
+		float wind = fract(p.y + p.x * 0.04);
+		return ground * (0.62 + 0.5 * sin(wind * 3.14159));
+	}
+	if (pattern == 6) { // Yarn wound in crossing bundles.
+		vec3 d = normalize(local_pos);
+		float bundle = floor(fract(sin(floor(d.x * 2.0 + 9.0) * 3.0 + floor(d.y * 2.0 + 9.0) * 7.0) * 9.7) * 3.0);
+		float line = bundle < 1.0 ? d.x + d.y * 0.6 : (bundle < 2.0 ? d.z - d.y * 0.7 : d.y + d.x * 0.3 - d.z * 0.4);
+		return ground * (0.6 + 0.55 * abs(sin(line * pattern_scale)));
+	}
+	if (pattern == 7) return mix(ground, accent, step(0.5, fract(p.x)));
+	return ground;
 }
 
 vec4 sample_fibers(vec2 uv, float scale) {
@@ -41,11 +104,23 @@ void fragment() {
 		float around = abs(UV.x - 0.5);
 		float wobble = (coarse.r - 0.5) * 0.02;
 		base = mix(belly_color, base, smoothstep(0.17, 0.18, around + wobble));
-		float spots = texture(fibers, UV * vec2(0.55, 0.33) + 0.37).b;
-		base = mix(base, spot_color, smoothstep(0.60, 0.62, spots) * step(0.24, around));
+		float blobs = spots ? texture(fibers, UV * vec2(0.55, 0.33) + 0.37).b : 0.0;
+		base = mix(base, spot_color, smoothstep(0.60, 0.62, blobs) * step(0.24, around));
 		float seam = smoothstep(0.022, 0.014, abs(around - 0.185));
-		float stitch = step(0.5, fract(UV.y * 11.0));
+		float stitch = step(0.5, fract(UV.y * stitch_rate));
+		if (band.y > band.x) {
+			float inside = min(UV.y - band.x, band.y - UV.y);
+			vec2 cloth = vec2(UV.x * floor(pattern_scale), UV.y * pattern_scale);
+			base = mix(base, decorate(cloth, band_color), step(0.0, inside));
+			float edge = smoothstep(0.014, 0.008, abs(inside));
+			base = mix(base, thread_color, edge * step(0.45, fract(UV.x * 24.0)));
+		}
 		base = mix(base, thread_color, seam * stitch);
+	} else if (pattern > 0) {
+		vec3 n = abs(local_normal);
+		vec2 flat_pos = n.y > max(n.x, n.z) ? local_pos.xz : (n.x > n.z ? local_pos.zy : local_pos.xy);
+		if (pattern_on_uv) flat_pos = UV;
+		base = decorate(flat_pos * pattern_scale, base);
 	}
 	if (layer > 0.0) {
 		// Each shell keeps only the longer hairs, so the outline looks fuzzy.
@@ -55,6 +130,6 @@ void fragment() {
 		}
 	}
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = base * (0.5 + 0.95 * coarse.r) * (1.0 + 0.25 * layer) + base * rim * 0.35;
+	ALBEDO = base * (0.42 + 1.1 * coarse.r) * (1.0 + 0.25 * layer) + base * rim * 0.35;
 	ROUGHNESS = 1.0;
 }

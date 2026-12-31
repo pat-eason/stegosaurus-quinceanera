@@ -9,39 +9,57 @@ const FUZZ_LEVELS: Array[int] = [0, 3, 6]
 static var _fibers: ImageTexture
 static var _materials: Array[ShaderMaterial] = []
 static var _fuzz_layers := 3
+static var _shadow: StandardMaterial3D
 
 
+## Red is wool strands for color, green is stray hairs for the fuzz shells, and
+## blue is big soft blobs for spots.
 static func fibers() -> ImageTexture:
 	if _fibers:
 		return _fibers
-	var channels: Array[Image] = []
-	for i in 3:
-		var noise := FastNoiseLite.new()
-		noise.seed = 15 + i
-		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		noise.frequency = [0.035, 0.11, 0.012][i]
-		noise.fractal_octaves = [4, 2, 1][i]
-		if i == 0: # Bend the noise into strands.
-			noise.domain_warp_enabled = true
-			noise.domain_warp_amplitude = 45.0
-			noise.domain_warp_frequency = 0.03
-		channels.append(noise.get_seamless_image(256, 256))
-	var image := Image.create(256, 256, false, Image.FORMAT_RGB8)
-	for y in 256:
-		for x in 256:
-			image.set_pixel(x, y, Color(channels[0].get_pixel(x, y).r,
-				channels[1].get_pixel(x, y).r, channels[2].get_pixel(x, y).r))
+	const SIZE := 256
+	var random := RandomNumberGenerator.new()
+	random.seed = 15
+	var wool := PackedFloat32Array()
+	wool.resize(SIZE * SIZE)
+	wool.fill(0.5)
+	for strand in 5200:
+		var at := Vector2(random.randf(), random.randf()) * SIZE
+		var angle := random.randf() * TAU
+		var bend := random.randf_range(-0.12, 0.12)
+		var shade := random.randf_range(0.2, 0.85)
+		for step in random.randi_range(10, 30):
+			var i := posmod(int(at.y), SIZE) * SIZE + posmod(int(at.x), SIZE)
+			wool[i] = lerpf(wool[i], shade, 0.55)
+			at += Vector2.from_angle(angle)
+			angle += bend
+	var hairs := _noise(0.11, 2, SIZE)
+	var blobs := _noise(0.012, 1, SIZE)
+	var image := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
+	for y in SIZE:
+		for x in SIZE:
+			image.set_pixel(x, y, Color(wool[y * SIZE + x], hairs.get_pixel(x, y).r, blobs.get_pixel(x, y).r))
 	image.generate_mipmaps()
 	_fibers = ImageTexture.create_from_image(image)
 	return _fibers
 
 
-static func material(color: Color, fuzzy := true, body_pattern := false) -> ShaderMaterial:
+static func _noise(frequency: float, octaves: int, size: int) -> Image:
+	var noise := FastNoiseLite.new()
+	noise.seed = 16
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = frequency
+	noise.fractal_octaves = octaves
+	return noise.get_seamless_image(size, size)
+
+
+static func material(color: Color, fuzzy := true, body_pattern := false, fuzz_length := 0.02) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter(&"color", color)
 	mat.set_shader_parameter(&"fibers", fibers())
 	mat.set_shader_parameter(&"body_pattern", body_pattern)
+	mat.set_shader_parameter(&"fuzz_length", fuzz_length)
 	if fuzzy:
 		_materials.append(mat)
 		_apply_fuzz(mat)
@@ -114,3 +132,165 @@ static func pill(radius: float, height: float) -> CapsuleMesh:
 	mesh.radial_segments = 16
 	mesh.rings = 6
 	return mesh
+
+
+enum Pattern { PLAIN, GINGHAM, DOTS, FLORAL, QUILT, THREAD, YARN, STRIPES }
+
+const THREAD_COLOR := Color("fff3d6")
+
+
+## Felt or cotton with a woven or sewn pattern on it.
+static func patterned(pattern: Pattern, color: Color, accent: Color, scale := 8.0,
+		fuzzy := false, accent_2 := Color("f3b63f")) -> ShaderMaterial:
+	var mat := material(color, fuzzy)
+	set_pattern(mat, pattern, accent, scale, accent_2)
+	return mat
+
+
+static func set_pattern(mat: ShaderMaterial, pattern: Pattern, accent: Color, scale := 8.0,
+		accent_2 := Color("f3b63f")) -> void:
+	var pass_material := mat
+	while pass_material:
+		pass_material.set_shader_parameter(&"pattern", pattern)
+		pass_material.set_shader_parameter(&"accent", accent)
+		pass_material.set_shader_parameter(&"accent_2", accent_2)
+		pass_material.set_shader_parameter(&"pattern_scale", scale)
+		pass_material = pass_material.next_pass as ShaderMaterial
+
+
+## Felt for a puppet's body tube: a contrasting tummy, and one sewn-on band of
+## patterned scrap between two distances along the tube.
+static func scrap_body(color: Color, belly: Color, band: Vector2, pattern: Pattern,
+		band_color: Color, accent: Color, fuzz_length := 0.02) -> ShaderMaterial:
+	var mat := material(color, false, true, fuzz_length)
+	mat.set_shader_parameter(&"belly_color", belly)
+	mat.set_shader_parameter(&"band", band)
+	mat.set_shader_parameter(&"band_color", band_color)
+	set_pattern(mat, pattern, accent, 16.0)
+	_materials.append(mat)
+	_apply_fuzz(mat)
+	return mat
+
+
+## A flat, pointed felt leaf in the YZ plane, slightly puffed in the middle.
+static func leaf(half_width: float, tall: float, puff: float) -> ArrayMesh:
+	var outline: Array[Vector3] = []
+	const POINTS := 20
+	for i in POINTS:
+		var t := float(i) / POINTS
+		var up := 0.5 - 0.5 * cos(TAU * t)
+		var wide := pow(sin(PI * clampf(up * 0.88 + 0.12, 0.0, 1.0)), 0.8) * half_width
+		outline.append(Vector3(0, up * tall, wide * signf(sin(TAU * t))))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: int in [-1, 1]:
+		var middle := Vector3(puff * side, tall * 0.42, 0)
+		for i in POINTS:
+			var a := outline[i]
+			var b := outline[(i + 1) % POINTS]
+			for point: Vector3 in ([middle, a, b] if side > 0 else [middle, b, a]):
+				tool.add_vertex(point)
+	tool.generate_normals()
+	return tool.commit()
+
+
+## Spins a profile of (radius, height) points, top first, around the Y axis.
+## Waves make it a ruffle: they grow from nothing at the top to full at the hem.
+static func lathe(profile: Array[Vector2], waves := 0, depth := 0.0, segments := 0) -> ArrayMesh:
+	var around := segments if segments > 0 else maxi(24, waves * 6)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var along := 0.0
+	for r in profile.size():
+		if r > 0:
+			along += profile[r].distance_to(profile[r - 1])
+		var grow := float(r) / (profile.size() - 1)
+		for a in around + 1:
+			var angle := TAU * a / around
+			var radius := profile[r].x + cos(angle * waves) * depth * grow
+			tool.set_uv(Vector2(float(a) / around, along))
+			tool.set_smooth_group(0)
+			tool.add_vertex(Vector3(sin(angle) * radius, profile[r].y, cos(angle) * radius))
+	for r in profile.size() - 1:
+		for a in around:
+			var i := r * (around + 1) + a
+			for corner: int in [i, i + 1, i + around + 1, i + 1, i + around + 2, i + around + 1]:
+				tool.add_index(corner)
+	tool.generate_normals()
+	return tool.commit()
+
+
+## A sewn-on coat button. It faces +Y before turning.
+static func button(parent: Node, at: Vector3, turned: Vector3, radius: float, color: Color) -> Node3D:
+	var node := Node3D.new()
+	node.position = at
+	node.rotation_degrees = turned
+	node.scale = Vector3.ONE * radius
+	parent.add_child(node)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.35
+	add(node, lathe([Vector2(0, 0.16), Vector2(0.62, 0.16), Vector2(0.74, 0.3), Vector2(0.9, 0.32),
+		Vector2(1.0, 0.18), Vector2(1.0, -0.1)], 0, 0.0, 20), mat)
+	var thread := StandardMaterial3D.new()
+	thread.albedo_color = color.darkened(0.7)
+	for side: int in [-1, 1]:
+		add(node, box(Vector3(0.62, 0.1, 0.14)), thread, Vector3(0, 0.2, 0), Vector3.ONE, Vector3(0, 45 * side, 0))
+	return node
+
+
+## Many short thread stitches drawn at once.
+static func stitches(parent: Node, places: Array[Transform3D], size: Vector3, color := THREAD_COLOR) -> void:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	var thread := pill(0.5, 2.0)
+	thread.radial_segments = 6
+	thread.rings = 2
+	many.mesh = thread
+	many.instance_count = places.size()
+	for i in places.size():
+		# The pill stands along Y; lay it along the stitch's X.
+		var lie := Basis(Vector3.BACK, PI / 2) * Basis.from_scale(Vector3(size.y, size.x / 2.0, size.z))
+		many.set_instance_transform(i, places[i] * Transform3D(lie, Vector3.ZERO))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 1.0
+	node.material_override = mat
+	parent.add_child(node)
+
+
+## A ring of stitches lying around the Y axis. Upright ones are blanket stitch.
+static func stitch_ring(parent: Node, at: Vector3, radius: float, count: int, size: Vector3,
+		upright := false, color := THREAD_COLOR) -> void:
+	var places: Array[Transform3D] = []
+	for i in count:
+		var angle := TAU * i / count
+		var basis := Basis(Vector3.UP, angle)
+		if upright:
+			basis = basis * Basis(Vector3.BACK, PI / 2)
+		places.append(Transform3D(basis, at + Vector3(sin(angle), 0, cos(angle)) * radius))
+	stitches(parent, places, size, color)
+
+
+## A soft dark patch on the floor, so things sit on it instead of floating.
+static func contact_shadow(parent: Node, radius: float, at := Vector3.ZERO) -> void:
+	if not _shadow:
+		var fade := Gradient.new()
+		fade.colors = PackedColorArray([Color(0.25, 0.1, 0.12, 0.55), Color(0.25, 0.1, 0.12, 0.35), Color(0.25, 0.1, 0.12, 0.0)])
+		fade.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		var picture := GradientTexture2D.new()
+		picture.gradient = fade
+		picture.width = 64
+		picture.height = 64
+		picture.fill = GradientTexture2D.FILL_RADIAL
+		picture.fill_from = Vector2(0.5, 0.5)
+		picture.fill_to = Vector2(1.0, 0.5)
+		_shadow = StandardMaterial3D.new()
+		_shadow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shadow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shadow.albedo_texture = picture
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * radius * 2.0
+	add(parent, plane, _shadow, at + Vector3(0, 0.014, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

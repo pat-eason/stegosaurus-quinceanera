@@ -5,8 +5,8 @@ render_mode unshaded;
 
 uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform float focus = 0.5;
-uniform float sharp_half_height = 0.16;
-uniform float falloff = 0.34;
+uniform float sharp_half_height = 0.21;
+uniform float falloff = 0.32;
 uniform float max_blur = 0.020; // As a fraction of screen height.
 uniform float saturation = 1.18;
 uniform int taps = 20;
