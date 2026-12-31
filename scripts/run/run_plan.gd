@@ -16,6 +16,7 @@ var _studio: SubViewport
 var _lens: Camera3D
 var _album: Array[String] = []
 var _stack: Control
+var _filming := false # The whole evening is one film, so nothing on the way ends it.
 var _borrowed: Node3D # The flowers that were sneezed on, hidden for the vase.
 
 
@@ -129,6 +130,8 @@ func hint() -> String:
 
 func stop() -> void:
 	_put_flowers_back()
+	_estela.visible = true
+	_filming = false
 	if _crowd:
 		_crowd.queue_free()
 		_crowd = null
@@ -139,11 +142,22 @@ func stop() -> void:
 
 func _in_the_way(except: Array) -> Array:
 	var list := super(except)
+	if _crowd:
+		for seat in (room as HallRoom).seats():
+			list.append([seat.origin, 0.42, 1.0])
 	for cell in _hall()._high:
 		list.append([room.center(cell), 0.42, 1.35])
 	for cell: Vector2i in _hall().chairs:
 		list.append([Vector3(room.center(cell).x, 0, room.center(cell).z), 0.45, 0.95])
+	for node: Node in _hall_node().get_children(): # Whatever hangs or stands tall, wherever it was put.
+		for tall: String in ["pinata", "balloon", "jukebox", "lamp", "arch"]:
+			if String(node.name).begins_with(tall):
+				list.append([Vector3(node.position.x, 0, node.position.z), 0.55, 2.0])
 	return list
+
+
+func _hall_node() -> Node3D:
+	return (room as HallRoom).hall
 
 
 # --- The camera that goes around --------------------------------------------
@@ -169,7 +183,7 @@ func _shoot(photo_name: String, eye: Vector3, aim: Vector3, lens := 32.0) -> voi
 
 ## A spot to photograph somebody from, with nothing in between.
 func _portrait_eye(face: Vector3, far: float, wanted := Vector3(0.3, 0, 1)) -> Vector3:
-	return stage().film.stand(face, far, face.y + 0.25, wanted, [face], _in_the_way([]), 3.0)
+	return stage().film.stand(face, far, face.y + 0.25, wanted, [face], _in_the_way([]), 1.6)
 
 
 func _caught(moment: StringName) -> void:
@@ -210,13 +224,12 @@ func _perform() -> void:
 	_crowd.fill((room as HallRoom).seats())
 	var film := stage().film
 	film.roll(room.bounds().position.y)
+	_filming = film.rolling
 	game.watching = film.rolling
 	_thought.visible = not film.rolling
 	rebuild.emit()
-	if film.rolling: # The whole hall first, the way it was decorated.
-		film.shot(func(t: float) -> Vector3: return Vector3(lerpf(-2.6, 0.4, t), lerpf(3.4, 2.7, t), 9.4), func(_t: float) -> Vector3: return Vector3(0.2, 0.7, 0), Vector2(46, 42), 2.6)
-		if not await _beat(2.4, take):
-			return
+	if film.rolling and not await _opening(take):
+		return
 	if not await _entrance(take):
 		return
 	var first: StringName = _found[0][0] if not _found.is_empty() else &""
@@ -245,21 +258,147 @@ static func _rank(disaster: StringName) -> int:
 	return at if at >= 0 else 9
 
 
+func _wrap() -> void:
+	if not _filming:
+		super()
+
+
+## While it's a film, looking at something means going there with the camera:
+## low, a little to one side, and creeping in.
+func _frame_on(points: Array[Vector3], seconds := 0.9, margin := 2.3, tilt := -39.0) -> void:
+	super(points, seconds, margin, tilt)
+	var film := stage().film
+	if not film.rolling:
+		return
+	var box := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		box = box.expand(point)
+	var heart := box.get_center()
+	heart.y = clampf(heart.y, 0.55, 1.2)
+	var far := maxf(Vector2(box.size.x, box.size.z).length() * 1.15 + 1.9, 3.4)
+	var see: Array = points.map(func(point: Vector3) -> Vector3: return Vector3(point.x, maxf(point.y, 0.7), point.z))
+	var eye := film.stand(heart, far, 1.05, Vector3(0.35, 0, 1), see, _in_the_way(_nodes.values().filter(func(node: Node3D) -> bool: return points.any(func(point: Vector3) -> bool: return _flat(point).distance_to(_flat(node.position)) < 0.5)) + [_estela]), 0.9)
+	film.shot(func(t: float) -> Vector3: return eye.lerp(heart, 0.16 * t), func(_t: float) -> Vector3: return heart, Vector2(38, 34), 3.2)
+
+
+## Something they made for tonight, up close. Then who is waiting. Then the
+## whole hall, the way it was decorated.
+func _opening(take: int) -> bool:
+	var film := stage().film
+	_estela.visible = false # Nobody has seen the dress yet.
+	var made := _hall_piece(["cake", "feast_table", "guest_table"])
+	if made:
+		var top := made.global_position + Vector3(0, 0.30, 0)
+		var eye := film.stand(top, 2.3, top.y + 0.42, Vector3(0.5, 0, 1), [top], _in_the_way([]), 0.6)
+		var across := (eye - top).cross(Vector3.UP).normalized()
+		film.shot(func(t: float) -> Vector3: return eye + across * lerpf(0.35, -0.25, t), func(_t: float) -> Vector3: return top, Vector2(26, 23), 1.7)
+		if not await _beat(1.5, take):
+			return false
+	var early: Node3D = _nodes.get(&"cousins", _nodes.values()[0])
+	_close_up(early, Vector3(0.5, 0, 1), Vector2(3.0, 2.5), Vector2(27, 25), 1.4, 0.5)
+	if not await _beat(1.2, take):
+		return false
+	film.shot(func(t: float) -> Vector3: return Vector3(lerpf(-4.4, 0.6, t), lerpf(0.9, 3.0, t), lerpf(6.6, 8.6, t)),
+		func(t: float) -> Vector3: return Vector3(lerpf(0.9, 0.2, t), 0.75, -0.6), Vector2(44, 40), 3.0)
+	return await _beat(2.7, take)
+
+
+## Something standing in the hall, by the first of these names there is.
+func _hall_piece(names: Array) -> Node3D:
+	for named: String in names:
+		for node: Node in _hall_node().find_children(named + "*", "Node3D", true, false):
+			return node
+	return null
+
+
+## Everybody has gone quiet. First her hem and her shoes, then what she sees,
+## then the one who has waited longest, then her face.
+func _entrance(take: int) -> bool:
+	var film := stage().film
+	_estela.visible = true
+	if not film.rolling:
+		return await super(take)
+	var path := room.carpet()
+	var ahead := (path[-1] - path[0]).normalized() if path.size() > 1 else Vector3.FORWARD
+	var side := Vector3(-ahead.z, 0, ahead.x)
+	film.light.spotlight(_estela)
+	# Beside whoever is standing along her way, not inside them.
+	var aside := 0.9
+	var room_there := -INF
+	for try_: float in [-0.9, 0.9, -1.7, 1.7]:
+		var gap := INF
+		for node: Node3D in _nodes.values():
+			gap = minf(gap, _flat(node.position).distance_to(_flat(path[0] + ahead * 3.4 + side * try_)))
+		if minf(gap, 1.1) > room_there + 0.05:
+			room_there = minf(gap, 1.1)
+			aside = try_
+	film.shot(func(t: float) -> Vector3: return _estela.position + ahead * lerpf(3.1, 2.5, t) + side * aside + Vector3(0, 0.26, 0),
+		func(t: float) -> Vector3: return _estela.position + Vector3(0, lerpf(0.24, 0.92, t), 0), Vector2(34, 38), 2.0, {"loose": 0.12})
+	hop(_estela, path[0], _secs(0.6), 0.35)
+	_tween(_estela).tween_property(_estela, "rotation:y", 0.0, _secs(0.5))
+	if not await _beat(0.9, take):
+		return false
+	var walked := 0.0
+	var behind := false
+	const STROLL := 0.62
+	for i in range(1, path.size()):
+		var way := path[i] - path[i - 1]
+		if not behind and walked >= 1.5:
+			behind = true
+			film.shot(func(t: float) -> Vector3: return _estela.position - ahead * lerpf(3.2, 2.5, t) + side * lerpf(1.6, 0.8, t) + Vector3(0, lerpf(0.7, 1.7, t), 0),
+				func(_t: float) -> Vector3: return _estela.position + ahead * 1.2 + Vector3(0, 0.6, 0), Vector2(40, 34), 2.6,
+				{"loose": 0.22, "focus": func(_t: float) -> Vector3: return _estela.position + Vector3(0, 0.7, 0)})
+		walked += way.length()
+		var walk := _tween(_estela).set_parallel()
+		walk.tween_property(_estela, "position", path[i], _secs(STROLL * way.length()))
+		var angle := _estela.rotation.y + angle_difference(_estela.rotation.y, atan2(-way.x, -way.z))
+		walk.tween_property(_estela, "rotation:y", angle, _secs(0.25))
+		if not await _beat(STROLL * way.length(), take):
+			return false
+	_tween(_estela).tween_property(_estela, "rotation:y", PI, _secs(0.45)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not await _watching(&"abuela", 1.0, take):
+		return false
+	_estela.cheering = true
+	Sounds.play(&"chime")
+	_close_up(_estela, Vector3(0.35, 0, 1), Vector2(3.0, 2.1), Vector2(27, 25), 1.6, 0.95)
+	return await _beat(1.5, take)
+
+
+## Cuts to somebody's face while something happens to somebody else.
+func _watching(piece: StringName, seconds: float, take: int) -> bool:
+	if _nodes.has(piece):
+		var who: Node3D = _nodes[piece]
+		who.boing(1.5)
+		_close_up(who, Vector3(0.4, 0, 1), Vector2(2.3, 1.95), Vector2(26, 25), seconds + 0.2, 0.45 if piece == &"cousins" else 0.86)
+	return await _beat(seconds, take)
+
+
 ## The turn she has practiced for a year, all the way round and filmed.
 func _her_twirl(take: int) -> bool:
 	var film := stage().film
-	if film.rolling:
-		var heart := _estela.position + Vector3(0, 0.72, 0)
-		film.shot(func(t: float) -> Vector3: return heart + Vector3(sin(t * 1.1 - 0.35) * 3.9, lerpf(0.35, 1.1, t), cos(t * 1.1 - 0.35) * 3.9),
-			func(_t: float) -> Vector3: return heart, Vector2(32, 36), 2.6, {"loose": 0.1})
+	var filmed := film.rolling
+	var heart := _estela.position + Vector3(0, 0.66, 0)
 	_catch_twirl(take)
-	if not await _spin(PI, PI + TAU, 2.3, take):
+	if filmed: # Down where the skirt flies, going round against her.
+		film.shot(func(t: float) -> Vector3: return heart + Vector3(sin(0.75 - t * 1.5) * 3.3, lerpf(-0.30, 0.15, t), cos(0.75 - t * 1.5) * 3.3),
+			func(_t: float) -> Vector3: return heart, Vector2(34, 38), 1.5, {"loose": 0.08})
+		_from_above(heart, take)
+	if not await _spin(PI, PI + TAU, 2.9 if filmed else 2.3, take):
 		return false
 	_estela.cheering = true
 	Sounds.play(&"chime", 1.25)
-	if film.rolling:
-		_close_up(_estela, Vector3(0.2, 0, 1), Vector2(3.0, 2.3), Vector2(30, 27), 1.3, 0.95)
-	return await _beat(1.2, take)
+	if filmed:
+		if not await _watching(&"papa", 0.95, take):
+			return false
+		_close_up(_estela, Vector3(0.2, 0, 1), Vector2(2.7, 1.95), Vector2(27, 25), 1.5, 0.95)
+	return await _beat(1.3, take)
+
+
+## Halfway round, straight down on the skirt as it opens like a flower.
+func _from_above(heart: Vector3, take: int) -> void:
+	if await _beat(1.35, take) and stage().film.rolling:
+		stage().film.shot(func(t: float) -> Vector3: return heart + Vector3(0.0, lerpf(4.2, 5.4, t), 1.5), func(_t: float) -> Vector3: return heart,
+			Vector2(36, 36), 1.7, {"roll": -7.0})
 
 
 func _catch_twirl(take: int) -> void:
@@ -311,7 +450,9 @@ func _trouble(disaster: StringName, take: int) -> void:
 # --- The rest of the evening, a photo at a time -----------------------------
 
 func _album_time(take: int) -> void:
-	_wrap()
+	var film := stage().film
+	if not film.rolling:
+		film.roll(room.bounds().position.y)
 	game.watching = true # Still nothing to press but Skip.
 	_watched = Vector3.INF
 	_flying = null
@@ -335,6 +476,9 @@ func _album_time(take: int) -> void:
 		if piece == &"tio":
 			guest.asleep = true
 	_frame_on([Vector3(-3, 0, -2), Vector3(3.4, 1.4, 2.4)] as Array[Vector3], 0.9, 1.0, -30.0)
+	if film.rolling: # The floor fills up.
+		film.shot(func(t: float) -> Vector3: return Vector3(lerpf(4.2, 2.6, t), lerpf(1.5, 1.1, t), 5.6), func(_t: float) -> Vector3: return Vector3(-0.3, 0.6, -0.4),
+			Vector2(40, 36), 2.2)
 	if "the_twirl" not in _album:
 		_catch_twirl(take)
 		_spin(PI, PI + TAU, 2.0, take)
@@ -362,13 +506,42 @@ func _album_time(take: int) -> void:
 	if not await _beat(0.4, take):
 		return
 	var all := Vector3(0, 0.55, -0.4)
+	if film.rolling:
+		film.light.spotlight(null)
+		film.shot(func(t: float) -> Vector3: return Vector3(lerpf(-1.6, 0.0, t), lerpf(1.3, 2.3, t), lerpf(6.6, 8.0, t)), func(_t: float) -> Vector3: return all, Vector2(42, 42), 1.6)
+		if not await _beat(1.1, take):
+			return
+		film.flash()
 	await _shoot("group_photo_messy" if sorry else "group_photo", all + Vector3(0, 4.6, 7.2), all, 48.0)
 	if take != _take:
 		return
 	_polaroid(Run.photo("group_photo_messy" if sorry else "group_photo"), true)
 	if not await _beat(1.4, take):
 		return
+	_filming = false
+	_wrap()
+	_frame_on([Vector3(-3, 0, -2), Vector3(3.4, 1.4, 2.4)] as Array[Vector3], 0.0, 1.0, -30.0)
 	_finish_up(down)
+
+
+## Down at the height of the shoes, then on the two faces that matter.
+func _shoes(take: int) -> bool:
+	var film := stage().film
+	if film.rolling:
+		_cut_to_faces(1.05 + 0.52 * (rules.way_to_her(plan, plan[&"papa"]).size() - 1), take)
+	return await super(take)
+
+
+func _cut_to_faces(after: float, take: int) -> void:
+	var film := stage().film
+	var papa: Node3D = _nodes[&"papa"]
+	if not await _beat(after, take) or not film.rolling:
+		return
+	var feet := _estela.position + Vector3(0, 0.28, 0)
+	var eye := film.stand(feet, 2.7, 0.42, Vector3(0.2, 0, 1), [feet], _in_the_way([papa, _estela]), 1.0)
+	film.shot(func(t: float) -> Vector3: return eye.lerp(feet, 0.12 * t), func(_t: float) -> Vector3: return feet, Vector2(32, 30), 1.2)
+	if await _beat(1.0, take) and film.rolling:
+		_close_up(_estela, Vector3(0.2, 0, 1) - _estela.global_basis.z, Vector2(2.7, 2.2), Vector2(28, 26), 1.6, 0.92)
 
 
 ## The photo the feed asks for by name.
@@ -381,7 +554,14 @@ static func _photo_of(piece: StringName, why: Array) -> String:
 
 
 func _snap(named: StringName, face: Vector3, far: float, take: int) -> bool:
-	await _shoot(String(named), _portrait_eye(face, far), face, 34.0)
+	var eye := _portrait_eye(face, far)
+	var film := stage().film
+	if film.rolling: # We see what the camera saw, a moment before the flash.
+		film.shot(func(t: float) -> Vector3: return face + (eye - face) * lerpf(1.12, 0.94, t), func(_t: float) -> Vector3: return face, Vector2(30, 28), 1.4)
+		if not await _beat(0.75, take):
+			return false
+		film.flash()
+	await _shoot(String(named), eye, face, 34.0)
 	if take != _take or not is_inside_tree():
 		return false
 	_polaroid(Run.photo(String(named)))

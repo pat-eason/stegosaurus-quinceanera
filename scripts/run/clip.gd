@@ -98,18 +98,10 @@ func _ready() -> void:
 
 
 func _set_up(who: StringName) -> void:
-	var lamp := DirectionalLight3D.new()
-	lamp.rotation_degrees = Vector3(-40, -28, 0)
-	lamp.shadow_enabled = true
-	_studio.add_child(lamp)
-	var air := WorldEnvironment.new()
-	air.environment = Environment.new()
-	air.environment.background_mode = Environment.BG_COLOR
-	air.environment.background_color = Color("7a4a8e")
-	air.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	air.environment.ambient_light_color = Color("e6e0ee")
-	air.environment.ambient_light_energy = 0.5
-	_studio.add_child(air)
+	var light := StageLight.new(Color("4a2a45"))
+	light.lamp.directional_shadow_max_distance = 14.0
+	_studio.add_child(light)
+	light.evening(true)
 	var hall := RunHall.open(Run.made().get("decor", {}))
 	_studio.add_child(hall)
 	if who == &"estela":
@@ -131,11 +123,17 @@ func _set_up(who: StringName) -> void:
 	_studio.add_child(_spoon)
 	var high: float = {&"cousins": 0.38, &"tio": 0.62, &"estela": 0.98}.get(who, 0.72)
 	_camera.fov = 30.0
+	var lens := CameraAttributesPractical.new()
+	lens.dof_blur_far_enabled = true
+	lens.dof_blur_far_distance = 3.7 if who == &"estela" else 3.1
+	lens.dof_blur_far_transition = 1.8
+	lens.dof_blur_amount = 0.12
+	_camera.attributes = lens
 	_studio.add_child(_camera)
-	_camera.position = _who.position + Vector3(0.15, high + 0.12, 3.5 if who == &"estela" else 2.9)
-	_camera.look_at_from_position(_camera.position, _who.position + Vector3(0, high - 0.24, 0))
-	_spoon.position = _who.position + Vector3(0.27, high - 0.27, 0.62)
-	_spoon.rotation_degrees = Vector3(-10, 0, 20)
+	_camera.position = _who.position + Vector3(0.15, high + 0.12, 2.9 if who == &"estela" else 2.35)
+	_camera.look_at_from_position(_camera.position, _who.position + Vector3(0.06, high - (0.24 if who == &"estela" else 0.02 if who != &"cousins" else 0.12), 0))
+	_spoon.position = _who.position + Vector3(-0.27, high - 0.25, 0.62) # The app's buttons are on the right.
+	_spoon.rotation_degrees = Vector3(-10, 0, -20)
 
 
 func play(on: bool) -> void:

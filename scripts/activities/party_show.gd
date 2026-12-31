@@ -108,7 +108,7 @@ func _in_the_way(except: Array) -> Array:
 ## A close-up that creeps in on somebody's face.
 func _close_up(who: Node3D, wanted: Vector3, far := Vector2(2.1, 1.7), lens := Vector2(28, 28), seconds := 1.2, height := 0.82) -> void:
 	var face := who.position + Vector3(0, height, 0)
-	var eye := stage().film.stand(face, far.x, face.y + 0.12, wanted, [face], _in_the_way([who]), 3.0)
+	var eye := stage().film.stand(face, far.x, face.y + 0.12, wanted, [face], _in_the_way([who]), 1.6)
 	stage().film.shot(func(t: float) -> Vector3: return face + (eye - face) * lerpf(1.0, far.y / far.x, t),
 		func(_t: float) -> Vector3: return face, lens, seconds)
 
@@ -494,7 +494,7 @@ func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) 
 	var side := Vector3(way.z, 0, -way.x)
 	if side.z < 0.0:
 		side = -side
-	var middle := top + HIPS + Vector3(0, 0.18, 0)
+	var middle := top + HIPS + Vector3(0, 0.18 if guest != _nodes.get(&"cousins") else -0.2, 0)
 	var eye := middle + (side + way * 0.25).normalized() * 3.0
 	guest.transform = Transform3D(Basis.looking_at(Vector3(eye.x - top.x, 0, eye.z - top.z).normalized()), top)
 	film.speed(1.0)

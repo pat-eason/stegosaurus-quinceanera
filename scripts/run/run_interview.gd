@@ -23,6 +23,8 @@ var _estela: Estela
 var _props := Node3D.new()
 var _card := FeltPatch.new(&"milk")
 var _choices: Array[FeltButton] = []
+var _wide_in := 0.0 # Until the camera backs away from her face.
+var _talking := 0.0
 var _clock := 0.0
 var _true_side := 0
 
@@ -89,7 +91,7 @@ func job() -> String:
 
 
 func focus_point() -> Vector3:
-	return Vector3(0, 0.6, 0)
+	return Vector3(0, middle.y, 0.25)
 
 
 # --- One question at a time -------------------------------------------------
@@ -99,7 +101,9 @@ func _show() -> void:
 	var new_face: bool = _at == 0 or not _who or _who.get_meta(&"who") != step.who
 	if new_face:
 		_welcome(step.who)
+	if new_face or step.who == &"estela":
 		_look_closer(step.who)
+	_talking = float(String(step.words).length()) / 30.0
 	for old in _props.get_children():
 		old.queue_free()
 	_choices.clear()
@@ -119,13 +123,37 @@ func _show() -> void:
 	rebuild.emit()
 
 
-## Estela needs room for two dresses. Everybody else gets a proper close-up.
+## Close enough to read a face. Estela says her line in close-up too, and then
+## the camera backs away and shows what her tail thinks of it.
 func _look_closer(who: StringName) -> void:
-	var alone := who != &"estela"
-	middle = Vector3(0, 0.3 if who == &"cousins" else 0.5, 0) if alone else Vector3(0, 0.62, 0)
-	reach = Vector2(2.6, 1.35 if who == &"cousins" else 1.6) if alone else Vector2(4.6, 2.35)
-	pitch = -9.0 if alone else -13.0
+	var small := who == &"cousins"
+	depth = 1.0
+	if who == &"estela":
+		_wide_in = 0.0 if Party.settings.calm else 2.3
+		if _wide_in > 0.0:
+			middle = Vector3(0, 0.92, 0.3)
+			reach = Vector2(2.3, 1.25)
+			pitch = -5.0
+			turned = -7.0
+		else:
+			_back_away(0.0)
+			return
+	else:
+		_wide_in = 0.0
+		middle = Vector3(0, 0.5 if small else 0.88, 0)
+		reach = Vector2(1.5, 0.78) if small else Vector2(1.25, 0.78)
+		pitch = -5.0
+		turned = -8.0 if hash(who) % 2 else 8.0 # Nobody is filmed square on.
 	stage().frame(0.7)
+
+
+func _back_away(seconds := 1.1) -> void:
+	depth = 0.35
+	middle = Vector3(0, 0.62, 0)
+	reach = Vector2(4.6, 2.35)
+	pitch = -11.0
+	turned = 0.0
+	stage().frame(seconds)
 
 
 ## Hops in from the door, and whoever was there hops off.
@@ -184,6 +212,14 @@ func _process(delta: float) -> void:
 	_card.size = Vector2(wide_by, _card.get_combined_minimum_size().y)
 	_card.position = Vector2(area.position.x, area.end.y - _card.size.y)
 	var eye := stage().camera.global_position
+	if _wide_in > 0.0:
+		_wide_in -= delta
+		if _wide_in <= 0.0:
+			_back_away()
+	if _talking > 0.0:
+		_talking -= delta
+		if _who is Guest and int(_talking * 6.0) != int((_talking + delta) * 6.0):
+			_who.boing(1.1 if int(_talking * 6.0) % 2 else -0.9)
 	if _who is Guest:
 		_who.look_at_point(eye)
 	if not _estela:

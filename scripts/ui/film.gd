@@ -8,6 +8,7 @@ extends Node
 const LOWEST := 0.22
 
 var rolling := false
+var light: StageLight
 var hurrying := false # The player asked to skip ahead.
 ## The back wall, which the camera stays in front of.
 var wall := -INF
@@ -63,7 +64,8 @@ func _init(camera: Camera3D, picture: ColorRect) -> void:
 	add_child(_backdrop)
 	_depth.dof_blur_far_enabled = true
 	_depth.dof_blur_near_enabled = true
-	_depth.dof_blur_amount = 0.09
+	_depth.dof_blur_amount = 0.13
+	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE) # Lights in the distance become round.
 
 
 ## Starts filming. Nothing changes on screen until the first shot.
@@ -87,6 +89,8 @@ func roll(back_wall: float) -> void:
 	_backdrop.visible = true
 	_camera.attributes = _depth if Party.settings.tilt else null
 	_eye = Callable()
+	if light:
+		light.evening(true)
 
 
 ## Puts everything back the way the game had it.
@@ -95,6 +99,8 @@ func finish() -> void:
 		return
 	rolling = false
 	hurrying = false
+	if is_instance_valid(light):
+		light.evening(false)
 	Engine.time_scale = _usual_speed
 	Sounds.bend(1.0)
 	Pace.poses_per_second = _usual_poses
@@ -142,6 +148,11 @@ func _apply_speed() -> void:
 	Engine.time_scale = _usual_speed * (9.0 if hurrying else _speed)
 	Sounds.bend(1.0 if hurrying else lerpf(1.0, _speed, 0.55))
 	Pace.poses_per_second = _usual_poses if hurrying or _usual_poses == Pace.SMOOTH else roundi(_usual_poses / minf(_speed, 1.0))
+
+
+## Somebody's flash went off.
+func flash() -> void:
+	_jolt = 0.7
 
 
 func hit(amount := 1.0) -> void:

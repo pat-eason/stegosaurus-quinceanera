@@ -9,6 +9,7 @@ const LENS := 17.0 # A long lens from far away flattens the set like a photo of 
 var camera := Camera3D.new()
 var world := Node3D.new()
 var film: Film
+var _portrait := CameraAttributesPractical.new()
 var light := StageLight.new()
 var _glide: Tween
 var activity: Activity:
@@ -63,6 +64,7 @@ func _init() -> void:
 	_tilt.set_anchors_preset(PRESET_FULL_RECT)
 	layer.add_child(_tilt)
 	film = Film.new(camera, _tilt)
+	film.light = light
 	world.add_child(film)
 	_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	_frame.texture_repeat = TEXTURE_REPEAT_ENABLED
@@ -94,6 +96,21 @@ func _fit() -> void:
 	_frame.queue_redraw()
 
 
+## A portrait lens: whoever is talking is sharp and the room behind is not.
+func _open_lens() -> void:
+	if film.rolling:
+		return
+	var on: bool = activity.depth > 0.0 and Party.settings.tilt
+	camera.attributes = _portrait if on else null
+	if not on:
+		return
+	var away := (_focus - camera.position).dot(-camera.basis.z)
+	_portrait.dof_blur_far_enabled = true
+	_portrait.dof_blur_far_distance = away + 0.6
+	_portrait.dof_blur_far_transition = 1.6
+	_portrait.dof_blur_amount = 0.16 * activity.depth
+
+
 func _crop() -> void:
 	if zoom <= 1.001:
 		camera.set_perspective(LENS, 0.05, 90.0)
@@ -119,6 +136,7 @@ func _process(delta: float) -> void:
 	_tilt_look.set_shader_parameter(&"focus", camera.unproject_position(_focus).y / _port.size.y)
 	_sharp = lerpf(_sharp, activity.sharp, 1.0 - exp(-4.0 * delta))
 	_tilt_look.set_shader_parameter(&"sharp_half_height", _sharp + (zoom - 1.0) * 0.5) # Up close, work anywhere on screen.
+	_open_lens()
 	for tag: FeltPatch in _tags:
 		var spot := to_screen(_tags[tag])
 		tag.position = (spot - Vector2(tag.size.x / 2.0, tag.size.y)).round()
