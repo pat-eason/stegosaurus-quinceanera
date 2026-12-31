@@ -14,7 +14,7 @@ The four parts can be done in any order. The big day opens when all four are mad
 
 The title offers two versions of the game to compare. They share the same puppets, sounds and controls.
 
-- **Seat the family** is the puzzle version: four of Estela's placement puzzles in a row. Put guests and decorations where everyone is happy, then watch Estela twirl. Planning is in `scripts/activities/placement.gd`, the party in `party_show.gd`, the rules in `scripts/placement_rules.gd`, and all 16 layouts in `data/estela.json`. The first four are staged.
+- **Seat the family** is the puzzle version: four of Estela's placement puzzles in a row. Put guests and decorations where everyone is happy, then watch Estela twirl. Planning is in `scripts/activities/placement.gd`, the party in `party_show.gd`, the rules in `scripts/placement_rules.gd`, and all 16 layouts in `data/estela.json`. The first four are staged. When a guest goes into the punch, the party plays as a short film: `scripts/ui/film.gd` is the camera, and picks angles that suit wherever everyone is standing. The other mishaps are only filmed as far as the entrance. "Less motion" turns films off.
 - **Fix up the hall** is the cozy version: sweep a dusty hall, decorate it with whatever turns up, then invite the family. There are three halls. Sweeping and decorating are in `scripts/activities/fix_up.gd`, the party in `hall_party.gd`, the dust in `scripts/hall/dust.gd`, and the decorations in `scripts/props/decor.gd`.
 
 Each sitting adds a line to `play_log.txt` in the game's data folder: which version, how long, and where it stopped. It stays on the computer. "Start over" in Settings resets both versions for a new player.

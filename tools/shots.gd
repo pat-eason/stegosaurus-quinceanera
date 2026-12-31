@@ -4,9 +4,24 @@ extends Node
 ## Each step is an action name to press (such as confirm), "shot:name", "plan:piece=column,row;…",
 ## "sweep:x,y,x,y", "put:decoration=x,y", "clean", or
 ## "wait:seconds". --pad=xbox, playstation or nintendo shows that pad's prompts.
-## --puzzle=3 opens that puzzle.
+## --puzzle=3 opens that puzzle. --set=calm flips a setting.
 
 var _game: Game
+
+
+var _hidden := 0
+
+
+## macOS stops drawing a window that is covered up, which would freeze a film.
+func _process(_delta: float) -> void:
+	if OS.has_feature("movie") and not DisplayServer.window_can_draw():
+		_hidden += 1
+		RenderingServer.force_draw(false)
+
+
+func _exit_tree() -> void:
+	if _hidden:
+		print("Drew %d frames while the window was covered." % _hidden)
 
 
 func _ready() -> void:
@@ -21,6 +36,9 @@ func _ready() -> void:
 			Controls.family = family
 			if family != Controls.Family.KEYS:
 				Party.settings.prompts = family
+		elif argument.begins_with("--set="): # --set=calm or --set=tilt flips a setting.
+			var key := argument.trim_prefix("--set=")
+			Party.settings[key] = not Party.settings[key]
 		elif argument.begins_with("--puzzle="):
 			Party.made.puzzle = int(argument.trim_prefix("--puzzle="))
 		elif not argument.begins_with("--"):

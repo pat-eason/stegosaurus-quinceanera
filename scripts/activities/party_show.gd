@@ -59,6 +59,9 @@ func _perform() -> void:
 	stage().film.roll(room.bounds().position.y)
 	game.watching = stage().film.rolling
 	_thought.visible = not stage().film.rolling
+	if stage().film.rolling and _nodes.has(&"flowers"): # No pollen across the lens.
+		var none: Array[Vector3] = []
+		(_nodes[&"flowers"] as FlowerVase).puffing = none
 	if not await _entrance(take):
 		return
 	if first != &"bonk": # Only this one is a whole film so far.
@@ -412,16 +415,18 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 			return
 	guest.visible = false
 	if filmed: # Everybody holds their breath, and so does she.
+		_bowl.screen_off(true)
 		_close_up(_estela, -_estela.global_basis.z + Vector3(0, 0, 0.35), Vector2(2.7, 2.35), Vector2(28, 27), 1.1, 0.74)
-	if not await _beat(1.05 if filmed else 0.55, take): # Nothing at all.
+	if not await _beat(1.3 if filmed else 0.55, take): # Nothing at all.
 		return
 	if filmed:
+		_bowl.screen_off(false)
 		var top := _bowl.position + Vector3(0, 0.78, 0)
 		var eye := film.stand(top, 3.3, 1.12, Vector3(0.1, 0, 1), [top], _in_the_way([_bowl, guest]))
 		film.shot(func(t: float) -> Vector3: return eye.lerp(top, 0.22 * t), func(_t: float) -> Vector3: return top, Vector2(26, 26), 3.0)
 	_bowl.bubble()
 	Sounds.play(&"blub")
-	if not await _beat(0.65, take):
+	if not await _beat(0.95 if filmed else 0.65, take):
 		return
 	# And up he comes.
 	guest.visible = true

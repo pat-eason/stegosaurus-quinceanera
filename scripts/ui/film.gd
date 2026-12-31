@@ -182,7 +182,11 @@ func _process(delta: float) -> void:
 	_camera.look_at(_aim_now, Vector3.UP)
 	_camera.rotate_object_local(Vector3.BACK, deg_to_rad(_roll) + _shake * _shake * 0.03 * sin(_clock * 57.0))
 	_camera.position += _camera.basis * ((sway + rattle) * far * 0.35)
-	_camera.set_perspective(lerpf(_lens.x, _lens.y, t), 0.05, 90.0)
+	# Shots are framed for a wide screen. A squarer one sees taller, not narrower.
+	var screen := _camera.get_viewport().get_visible_rect().size
+	var squarer := clampf((16.0 / 9.0) * screen.y / maxf(screen.x, 1.0), 1.0, 1.6)
+	var lens := rad_to_deg(2.0 * atan(tan(deg_to_rad(lerpf(_lens.x, _lens.y, t)) / 2.0) * squarer))
+	_camera.set_perspective(lens, 0.05, 90.0)
 	var want := maxf((focus - _camera.position).dot(-_camera.basis.z), 0.2)
 	_focus_now = want if _cut else lerpf(_focus_now, want, 1.0 - exp(-real * 9.0))
 	_depth.dof_blur_far_distance = _focus_now * 1.16 + 0.35
