@@ -1,0 +1,21 @@
+{
+  "note": "Felt colors per app. text is the color to use for words on top of that cloth. Names in token match ui-design-language/project/tokens.json.",
+  "extinctagram": {
+    "ground": {"hex": "#5b3788", "token": "grape", "text": "#fff3dc"},
+    "main": {"hex": "#b91d62", "token": "rosa", "text": "#fff3dc"},
+    "accent": {"hex": "#ffb52b", "token": "marigold", "text": "#3a1733"},
+    "page": {"hex": "#fff3dc", "token": "milk", "text": "#3a1733"}
+  },
+  "facebones": {
+    "ground": {"hex": "#2b4d6b", "token": null, "text": "#fff3dc"},
+    "main": {"hex": "#3f6f95", "token": null, "text": "#fff3dc"},
+    "accent": {"hex": "#ad2a21", "token": "tomato", "text": "#fff3dc"},
+    "page": {"hex": "#fff3dc", "token": "milk", "text": "#3a1733"}
+  },
+  "triceratok": {
+    "ground": {"hex": "#3a1733", "token": "ink", "text": "#fff3dc"},
+    "main": {"hex": "#14625a", "token": "jade", "text": "#fff3dc"},
+    "accent": {"hex": "#ffb52b", "token": "marigold", "text": "#3a1733"},
+    "page": {"hex": "#fff3dc", "token": "milk", "text": "#3a1733"}
+  }
+}
