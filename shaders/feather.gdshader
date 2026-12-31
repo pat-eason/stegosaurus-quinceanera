@@ -23,7 +23,6 @@ void fragment() {
 	base = mix(base, base * 1.25 + 0.10, strand * 0.35);
 	base = mix(base, COLOR.rgb * 1.2 + 0.16, vein * 0.55 * (1.0 - smoothstep(0.75, 0.95, UV.y)));
 	ALBEDO = base * mix(0.62, 1.0, smoothstep(0.0, 0.30, UV.y));
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 	ROUGHNESS = 0.95;
 	BACKLIGHT = COLOR.rgb * 0.30;
 }

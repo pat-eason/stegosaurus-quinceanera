@@ -12,6 +12,8 @@ var cheering := false
 var sorry := false
 ## Photos can hold any joint: bone name to turn, added on top of the acting.
 var hold := {}
+## How she stands in her dress, under all the acting: bone name to turn.
+var stance := {}
 ## Turns the acting off, so only hold and the flop are left.
 var posing := false
 ## Opens the mouth, from 0 to 1, on top of whatever she is doing.
@@ -39,15 +41,18 @@ func merge_parts() -> void:
 
 ## Puts on a sculpted model from models/<who>/, made by art/<who>.py. Its bones
 ## become this puppet's bones. Add any others first, then call finish_bones().
-func wear(who: String) -> void:
+## With a piece, such as "dress", puts that on over the body and returns it.
+func wear(who: String, piece := "") -> MeshInstance3D:
 	var folder := "res://models/%s/%s" % [who, who]
-	var model: Node = (load(folder + ".glb") as PackedScene).instantiate()
+	var model: Node = (load(folder + ("_" + piece if piece else "") + ".glb") as PackedScene).instantiate()
+	var body: MeshInstance3D
 	var from: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	for i in from.get_bone_count():
 		var parent := from.get_bone_parent(i)
-		bone(from.get_bone_name(i), "" if parent < 0 else from.get_bone_name(parent), from.get_bone_global_rest(i).origin)
+		if skeleton.find_bone(from.get_bone_name(i)) < 0:
+			bone(from.get_bone_name(i), "" if parent < 0 else from.get_bone_name(parent), from.get_bone_global_rest(i).origin)
 	for source: MeshInstance3D in from.find_children("*", "MeshInstance3D", true, false):
-		var body := MeshInstance3D.new()
+		body = MeshInstance3D.new()
 		body.mesh = source.mesh
 		# Joints are numbered as in the file, so bind them by the file's own names.
 		var binds := Skin.new()
@@ -62,6 +67,7 @@ func wear(who: String) -> void:
 		body.skin = binds
 		body.skeleton = NodePath("..")
 	model.free()
+	return body
 
 
 ## A smooth, glossy eye with a smaller pupil than the guests have.
@@ -81,6 +87,10 @@ func _material(kind: String, folder: String) -> Material:
 	match kind:
 		"thread":
 			mat.shader = preload("res://shaders/thread.gdshader")
+		"satin", "tulle", "gilded":
+			mat.shader = load("res://shaders/%s.gdshader" % kind)
+			if kind == "satin":
+				mat.set_shader_parameter(&"fibers", Felt.fibers())
 		"feathers":
 			mat.shader = preload("res://shaders/feather.gdshader")
 			mat.set_shader_parameter(&"fibers", Felt.fibers())
@@ -187,6 +197,8 @@ func pose(delta: float) -> void:
 		act(delta)
 	for leg: String in gait:
 		aim(leg, _aims.get(leg, Vector3.ZERO) + Vector3(sin(_phase) * 0.55 * stride * gait[leg], 0, 0))
+	for bone_name: String in stance:
+		aim(bone_name, _aims.get(bone_name, Vector3.ZERO) + stance[bone_name])
 	for bone_name: String in hold:
 		aim(bone_name, _aims.get(bone_name, Vector3.ZERO) + hold[bone_name])
 	var blend := 1.0 - exp(-EAGERNESS * delta)

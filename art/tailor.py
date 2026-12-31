@@ -1,0 +1,230 @@
+"""Cuts dresses from sheets of satin, tulle and ribbon, on a puppet that stands
+as she will when she wears it, then hands them back in her resting shape."""
+from workshop import *
+
+
+def turn_x(a): return np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+smooth = lambda x, a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1))
+
+
+class Tailor:
+    def __init__(self, girl, name, stance, body, sock):
+        self.girl, self.name, self.stance, self.body, self.sock = girl, name, stance, body, sock
+        self.out = {k: [] for k in ("satin", "tulle", "gilded")}
+        self.luck = np.random.default_rng(12)
+        self.bones = list(girl.bones); self.turns, self.places = [], []
+        for n, parent, at in self.bones:
+            R = turn_x(stance.get(n, 0.0))
+            if parent < 0: self.turns.append(R); self.places.append(at)
+            else:
+                self.turns.append(self.turns[parent] @ R); self.places.append(self.places[parent] + self.turns[parent] @ (at - self.bones[parent][2]))
+        self.hip = girl.id("hips"); self.began = time.time()
+        # Flaring bones in the skirt, so that it swings.
+        self.flares = {}
+        for n, at in (("skirt_f", (0, 0.50, -0.14)), ("skirt_l", (-0.16, 0.50, 0.05)), ("skirt_r", (0.16, 0.50, 0.05)), ("skirt_b", (0, 0.42, 0.24)), ("train", (0, 0.10, 0.50))):
+            self.flares[n] = len(self.bones); self.bones.append([n, self.hip if n != "train" else self.flares["skirt_b"], self.unpose(A([at]))[0]])
+
+    def pose(self, P, J, W):
+        out = np.zeros_like(P)
+        for i in range(len(self.turns)):
+            w = np.where(J == i, W, 0).sum(1)
+            if w.any(): out += w[:, None] * ((P - self.bones[i][2]) @ self.turns[i].T + self.places[i])
+        return out
+    def unpose(self, P): return (P - self.places[self.hip]) @ self.turns[self.hip] + self.bones[self.hip][2]
+
+    def ring(self, s, a, off=0.0):
+        """A hoop round the body, in her resting shape: places and outward ways."""
+        s = np.broadcast_to(np.asarray(s, F), a.shape)
+        c, d = self.sock.ray(s, a); p = lay(self.sock, c, d, far=0.25, many=80)
+        n = unit(gradient(self.sock, p)); return p + n * off, n
+
+    def add(self, kind, v, n, t, uv, color, j=None, w=None, gloss=0.0):
+        color = np.broadcast_to(color, v.shape)
+        if j is None: j, w = skin_weights(v, self.body.skin, self.body.soft)
+        self.out[kind].append(dict(v=v, n=n, t=t, uv=uv, c=np.concatenate([color, np.ones((len(v), 1))], 1), j=j, w=w, uv2=np.tile([gloss, 1.0], (len(v), 1)).astype(F)))
+
+    @staticmethod
+    def grid(rows, cols, closed):
+        t = []; m = cols if closed else cols - 1
+        i, j = np.meshgrid(np.arange(rows - 1), np.arange(m), indexing="ij"); i, j = i.ravel(), j.ravel(); k = (j + 1) % cols
+        a, b, c, d = i * cols + j, i * cols + k, (i + 1) * cols + j, (i + 1) * cols + k
+        return np.concatenate([np.stack([a, c, b], 1), np.stack([b, c, d], 1)])
+
+    def sheet(self, kind, pts, color, closed, away=None, uv=None, **more):
+        """pts: rows by columns by 3."""
+        r, m = pts.shape[:2]; v = pts.reshape(-1, 3); t = self.grid(r, m, closed); n = mesh_normals(v, t)
+        if away is not None and ((v - away) * n).sum(1).mean() < 0: t, n = t[:, ::-1], -n
+        if uv is None:
+            across = np.concatenate([np.zeros((r, 1)), np.cumsum(np.linalg.norm(np.diff(pts, axis=1), axis=2), axis=1)], 1); down = np.linspace(0, 1, r)[:, None] + 0 * across
+            uv = np.stack([across, down], -1).reshape(-1, 2)
+        self.add(kind, v, n, t, uv, color, **more); return n.reshape(r, m, 3)
+
+    def cord(self, line, girth, color, closed=False, around=6, **more):
+        if closed: line = np.vstack([line, line[:1]])
+        tan = unit(np.gradient(line, axis=0))
+        if closed: tan[0] = tan[-1] = unit(tan[0] + tan[-1])
+        x, y, _ = frame(tan, (0.13, 0.97, 0.2)); a = np.linspace(0, 2 * np.pi, around, endpoint=False)
+        d = x[:, None] * np.cos(a)[None, :, None] + y[:, None] * np.sin(a)[None, :, None]; m = len(line)
+        g = np.broadcast_to(girth, m)[:, None, None]; v = (line[:, None] + d * g).reshape(-1, 3)
+        t = self.grid(m, around, True); n = d.reshape(-1, 3)
+        f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        if (f * n[t[:, 0]]).sum() < 0: t = t[:, ::-1]
+        if "j" in more: more = dict(more, j=np.repeat(more["j"], around, 0) if len(more["j"]) == m else np.repeat(np.vstack([more["j"], more["j"][:1]]), around, 0), w=np.repeat(more["w"], around, 0) if len(more["w"]) == m else np.repeat(np.vstack([more["w"], more["w"][:1]]), around, 0))
+        self.add("gilded", v, n, t, np.zeros((len(v), 2)), color, **more)
+
+    def bead(self, at, radii, color, basis=None, seg=8, **more):
+        import trimesh
+        u, k = np.meshgrid(np.linspace(0, np.pi, seg // 2 + 2), np.linspace(0, 2 * np.pi, seg, endpoint=False), indexing="ij")
+        d = np.stack([np.sin(u) * np.cos(k), np.sin(u) * np.sin(k), np.cos(u)], -1).reshape(-1, 3); r = np.broadcast_to(np.asarray(radii, F), 3)
+        b = np.eye(3) if basis is None else basis; t = self.grid(seg // 2 + 2, seg, True)
+        v, n = d * r @ b.T + at, unit(d / r) @ b.T
+        f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        if (f * n[t[:, 0]]).sum() < 0: t = t[:, ::-1]
+        if "j" in more: more = dict(more, j=np.tile(more["j"], (len(v), 1)), w=np.tile(more["w"], (len(v), 1)))
+        self.add("gilded", v, n, t, np.zeros((len(v), 2)), color, **more)
+
+    def on(self, bone): return dict(j=np.array([[self.girl.id(bone), 0, 0, 0]], np.uint16), w=np.array([[1, 0, 0, 0]], np.float32))
+    def all_on(self, bone, many): return {k: np.tile(v, (many, 1)) for k, v in self.on(bone).items()}
+
+    # ------------------------------------------------ pieces
+    def bodice(self, top, low, dip, color):
+        a = np.linspace(-np.pi, np.pi, 96, endpoint=False); start = top + dip(a); rows = []
+        for k in np.linspace(0, 1, 20):
+            p, n = self.ring(start + (low - start) * k, a, 0.0085); dart = np.minimum.reduce([np.abs(np.abs(a) - q) for q in (0.75, 1.9)])
+            pull = 0.0018 * np.sin(a * 9 + k * 7) * k ** 2 - 0.0022 * np.exp(-(dart / 0.035) ** 2)
+            rows.append(p + n * pull[:, None])
+        self.neckline = (a, start, rows[0]); self.sheet("satin", np.stack(rows), color, True, away=self.sock.c[len(self.sock.c) // 3])
+
+    def collar(self, tall, color, trim):
+        a, start, base = self.neckline
+        a2 = np.linspace(-np.pi, np.pi, 220); p, n = self.ring(np.interp(a2, np.append(a, np.pi), np.append(start, start[0])), a2, 0.009)
+        s = np.interp(a2, np.append(a, np.pi), np.append(start, start[0])); up = -np.stack([np.interp(s, self.sock.length, self.sock.t[:, k]) for k in range(3)], 1)
+        h = tall(a2)[:, None]; rows = []
+        for k in np.linspace(0, 1, 8): rows.append(p + n * h * (0.95 * k ** 0.85) + up * h * (0.62 * k - 0.15 * k * k) + n * 0.002)
+        j, w = skin_weights(p, self.body.skin, self.body.soft); grid = np.stack(rows)
+        self.sheet("satin", grid, color, False, away=p.mean(0), j=np.tile(j, (8, 1)), w=np.tile(w, (8, 1)))
+        self.cord(grid[-1], 0.0030, trim, j=j, w=w)
+        self.cord(grid[0] + n * 0.001, 0.0026, trim, j=j, w=w)
+        for i in range(4, 220, 5):
+            if abs(a2[i]) < 1.6: self.bead(grid[1, i] * 0.4 + grid[2, i] * 0.6 + (n[i] * 0.2 - up[i]) * 0.004, 0.0027, trim, seg=6, j=j[i:i + 1], w=w[i:i + 1])
+
+    def brooch(self, size, gold, stone):
+        a, start, base = self.neckline; i = int(np.argmin(np.abs(a))); p, n = self.ring(start[i:i + 1], a[i:i + 1], 0.013)
+        x, y, z = (k[0] for k in frame(n)); m = np.stack([x, y, z], 1); j, w = skin_weights(p, self.body.skin, self.body.soft)
+        k = np.linspace(0, 2 * np.pi, 32, endpoint=False); loop = p + (x * np.cos(k)[:, None] * 0.62 + y * np.sin(k)[:, None] * 0.82) * size * 0.72
+        self.bead(p[0], (size * 0.45, size * 0.60, size * 0.30), stone, m, seg=16, j=j, w=w, gloss=1.0)
+        self.cord(loop, size * 0.12, gold, True, j=np.tile(j, (32, 1)), w=np.tile(w, (32, 1)))
+        for q in k[::4]: self.bead(p[0] + (x * np.cos(q) * 0.62 + y * np.sin(q) * 0.82) * size * 0.90, size * 0.13, gold, seg=6, j=j, w=w)
+
+    def sash(self, s, half, color):
+        a = np.linspace(-np.pi, np.pi, 96, endpoint=False); rows = []
+        for k in np.linspace(-1, 1, 7):
+            p, n = self.ring(np.full(96, s + k * half), a, 0.0195 + 0.0022 * (1 - k * k)); rows.append(p + n * (0.0012 * np.sin(k * 5 + a * 3))[:, None])
+        self.sheet("satin", np.stack(rows), color, True, away=np.stack(rows).mean((0, 1)), gloss=1.0)
+
+    def drape(self, s, width, reach, hem):
+        """The hidden cone the ruffles hang on, as a function of angle and drop."""
+        a = np.linspace(-np.pi, np.pi, 361); p, n = self.ring(np.full(361, s), a, 0.006)
+        j, w = skin_weights(p, self.body.skin, self.body.soft); self.top = self.pose(p, j, w); mid = self.top.mean(0)
+        side = np.sign(self.top[270, 0])
+        def S(phi, k):
+            b = (1 - np.cos(phi)) / 2; W = np.stack([np.interp(phi, a, self.top[:, q]) for q in range(3)], -1)
+            sn, cs = np.sin(phi), np.cos(phi)
+            H = np.stack([side * np.sign(sn) * np.abs(sn) ** 0.80 * width(b), hem(b), mid[2] - cs * reach(b)], -1)
+            k = np.maximum(k, 0); fall = k ** (1.25 - 0.62 * smooth(b, 0.3, 1.0)); out = k ** 0.80
+            P = np.stack([W[..., 0] + (H[..., 0] - W[..., 0]) * out, W[..., 1] + (H[..., 1] - W[..., 1]) * fall, W[..., 2] + (H[..., 2] - W[..., 2]) * out], -1)
+            return P
+        return S
+
+    def flare(self, P, phi, k):
+        """Skirt bones by direction, stronger toward the hem."""
+        f, b = np.clip(np.cos(phi), 0, 1), np.clip(-np.cos(phi), 0, 1); side = np.sin(phi) * np.sign(self.top[270, 0])
+        far = smooth(P[:, 2], 0.30, 0.62) * b; g = np.stack([np.full(len(P), 0.0), f * k, np.clip(-side, 0, 1) * k, np.clip(side, 0, 1) * k, b * k * (1 - far), b * k * far], 1)
+        g[:, 0] = np.maximum(1 - k, 0.02)
+        return pack_weights(g / g.sum(1, keepdims=True), np.array([self.hip] + [self.flares[n] for n in ("skirt_f", "skirt_l", "skirt_r", "skirt_b", "train")]))
+
+    def skirt(self, s, width, reach, hem, tiers, satin, trim, tulle):
+        self.S = S = self.drape(s, width, reach, hem)
+        ring_ = np.linspace(-np.pi, np.pi, 721); long = np.array([np.linalg.norm(np.diff(S(np.full(60, q), np.linspace(0, 1, 60)), axis=0), axis=1).sum() for q in ring_])
+        def ruffle(kind, d0, d1, fold, amount, color, off, step, rows, first=False, edge_cord=None):
+            """Hangs between two distances below the waist, and stops where the hem does."""
+            D = lambda q: np.interp(q, ring_, long)
+            L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(S(ring_, np.clip(d1 / long, 0, 1.08)), axis=0), axis=1))])
+            m = int(L[-1] / step); phi = np.interp(np.linspace(0, L[-1], m, endpoint=False), L, ring_); run = np.interp(phi, ring_, L); full = run / L[-1] * 2 * np.pi
+            waves = max(5, round(L[-1] / fold)); lu = self.luck.uniform(0, 6.28, 5)
+            th = waves * full + 0.8 * np.sin(full * 5 + lu[0]) + 0.5 * np.sin(full * 9 + lu[1]); swell = 1 + 0.30 * np.sin(full * 7 + lu[2]) + 0.15 * np.sin(full * 13 + lu[3])
+            here = np.clip((D(phi) - d0) / (d1 - d0), 0, 1); here = here * here * (3 - 2 * here); b = (1 - np.cos(phi)) / 2; out = []
+            for v in np.linspace(0, 1, rows):
+                k = np.clip((d0 + (d1 - d0) * v) / D(phi), 0, 1.06); P = S(phi, k); e = 0.01; up_ = np.maximum(k, 0.03)
+                N = unit(np.cross(S(phi + e, up_) - S(phi - e, up_), S(phi, up_ + e) - S(phi, up_ - e)))
+                N = np.where(((P - A(0, 0.25, 0.12)) * N).sum(1, keepdims=True) < 0, -N, N)
+                T = unit(S(phi + e, up_) - S(phi - e, up_)); amp = amount * swell * v ** 1.1 * here; lean = th + 0.5 * v * np.sin(full * 11 + lu[4])
+                belly = (off * (min(v * 3, 1) if first else 1) + 0.030 * np.sin(np.pi * min(v * 0.60, 1))) * (0.25 + 0.75 * here)
+                P = P + N * (belly + amp * (0.70 + 0.95 * np.sin(lean)))[:, None] - T * (amp * 0.46 * np.sin(2 * lean))[:, None]
+                P[:, 1] = np.maximum(P[:, 1], 0.004 + (0.010 if kind == "satin" else 0) + 0.010 * (np.sin(lean) + 1) * v)
+                out.append(P)
+            G = np.stack(out); j, w = [], []
+            for P, v in zip(out, np.linspace(0, 1, rows)):
+                q = self.flare(P, phi, np.clip((d0 + (d1 - d0) * v) / D(phi), 0, 1) ** 0.7); j.append(q[0]); w.append(q[1])
+            rest = self.unpose(G.reshape(-1, 3)).reshape(G.shape); v_ = np.linspace(0, 1, rows)[:, None]
+            shade_ = 0.60 + 0.40 * v_ ** 0.6 * (0.80 + 0.20 * np.sin(th))[None]
+            uv = np.stack([np.tile(run, (rows, 1)), np.tile(v_ * (d1 - d0), (1, m))], -1).reshape(-1, 2)
+            self.sheet(kind, rest, (color * shade_[..., None]).reshape(-1, 3), True, away=self.unpose(A([[0, 0.45, 0.15]]))[0], uv=uv, j=np.concatenate(j), w=np.concatenate(w))
+            if edge_cord is not None: self.cord(rest[-1], np.append(0.0034 * np.clip(here * 4 - 0.4, 0, 1), 0.0034 * np.clip(here[0] * 4 - 0.4, 0, 1)), edge_cord, True, around=5, j=j[-1], w=w[-1])
+        a = np.linspace(-np.pi, np.pi, 160, endpoint=False); rows = np.linspace(0, 0.97, 22)  # A plain lining closes it.
+        G = np.stack([S(a, np.full(160, k)) for k in rows]); G[..., 1] = np.maximum(G[..., 1], 0.008)
+        q = [self.flare(P, a, np.full(160, k) ** 0.7) for P, k in zip(G, rows)]
+        self.sheet("satin", self.unpose(G.reshape(-1, 3)).reshape(G.shape), satin * 0.62, True, away=self.unpose(A([[0, 0.45, 0.15]]))[0], j=np.concatenate([i[0] for i in q]), w=np.concatenate([i[1] for i in q]), gloss=0.6)
+        drops = np.cumsum([0.0] + list(np.linspace(0.8, 1.2, tiers))); drops = drops / drops[-1] * long.max()
+        for i in range(tiers):
+            d0, d1 = drops[i], drops[i + 1]
+            ruffle("satin", max(d0 - 0.02, 0.0), d1 + 0.035, 0.150, 0.036 + 0.002 * i, satin, 0.016, 0.0088, 11, i == 0, trim)
+            ruffle("tulle", d0 + 0.03, d1 + 0.085, 0.085, 0.022 + 0.002 * i, tulle, 0.006, 0.0085, 6, i == 0)
+
+    def bow(self, s, color):
+        p, n = self.ring(np.array([s]), np.array([np.pi]), 0.030); j, w = skin_weights(p, self.body.skin, self.body.soft)
+        n, c = n[0], p[0]; x = A(1, 0, 0); up = unit(np.cross(x, n)); up = up if up[2] < 0 else -up
+        for side in (-1, 1):
+            rows = []; u = np.linspace(0, 1, 26)
+            for k in np.linspace(-1, 1, 8):
+                wide = 0.012 + 0.030 * np.sin(np.pi * u) ** 0.8
+                rows.append(c + x * (side * 0.100 * np.sin(np.pi * u) ** 0.85)[:, None] + n * (0.010 + 0.030 * np.sin(2 * np.pi * u) + 0.012 * np.sin(np.pi * u) + 0.003 * np.cos(k * 6 + u * 4))[:, None] + up * (k * wide - 0.008 * np.sin(np.pi * u))[:, None])
+            G = np.stack(rows); self.sheet("satin", G, color, False, away=c, j=np.tile(j, (208, 1)), w=np.tile(w, (208, 1)), gloss=1.0)
+            # The loose end trails over the ruffles.
+            k = np.linspace(0.0, 0.62 + 0.10 * side, 30); phi = np.pi - side * (0.10 + 0.55 * k); mid = self.S(phi, k); e = 0.02
+            N = unit(np.cross(self.S(phi + e, k) - self.S(phi - e, k), self.S(phi, k + e) - self.S(phi, np.maximum(k - e, 0)))); N = np.where(N[:, 1:2] < 0, -N, N)
+            T = unit(np.cross(N, np.gradient(mid, axis=0))); lift = 0.058 + 0.012 * np.sin(k * 26); lift[:4] = [0.03, 0.045, 0.052, 0.056]; rows, js, ws = [], [], []
+            for q in np.linspace(-1, 1, 7):
+                tip = np.zeros(30); wide = 0.013 + 0.024 * smooth(k, 0, 0.35)
+                line = mid + N * (lift + 0.004 * np.cos(q * 3))[:, None] + T * (q * wide)[:, None]; line[-1] += (line[-1] - line[-3]) * (np.abs(q) * 0.9 - 0.3); rows.append(line)
+                a, b = self.flare(line, phi, k ** 0.7); js.append(a); ws.append(b)
+            G = np.stack(rows); self.sheet("satin", self.unpose(G.reshape(-1, 3)).reshape(G.shape), color, False, away=self.unpose(A([[0, 0.2, 0.1]]))[0], j=np.concatenate(js), w=np.concatenate(ws), gloss=1.0)
+        m = np.stack([x, up, n], 1); before = len(self.out["gilded"]); self.bead(c + n * 0.022, (0.020, 0.023, 0.017), color, m, seg=14, j=j, w=w); knot = self.out["gilded"].pop(before); knot["uv2"][:, 0] = 1.0; self.out["satin"].append(knot)
+
+    def tiara(self, c, r, gold, stone, bone):
+        c = A(*c); a = np.linspace(-1.55, 1.55, 60)
+        at_ = lambda q: c + np.stack([np.sin(q) * r, 0.012 * np.cos(q) - 0.030 * (1 - np.cos(q)), -np.cos(q) * r * 0.92], -1)
+        for lift, g in ((0.0, 0.0042), (0.0085, 0.0026)): self.cord(at_(a) + A(0, lift, 0), g, gold, **self.all_on(bone, 60))
+        for q, h, wd in ((0.0, 0.066, 0.021), (0.50, 0.040, 0.0165), (-0.50, 0.040, 0.0165), (0.90, 0.029, 0.013), (-0.90, 0.029, 0.013), (1.24, 0.020, 0.010), (-1.24, 0.020, 0.010)):
+            base = at_(np.array([q]))[0]; tan = unit(at_(np.array([q + 0.02]))[0] - base); up = unit(A(np.sin(q) * 0.28, 1.0, -np.cos(q) * 0.28)); u = np.linspace(0, 2 * np.pi, 28, endpoint=False)
+            pinch = 1 - 0.35 * np.clip(np.cos(u), 0, 1) ** 3
+            loop = base + up * (0.008 + h / 2 * (1 - np.cos(u + np.pi) * -1 * -1))[:, None] * 1.0 + tan * (np.sin(u) * wd * pinch)[:, None]
+            self.cord(loop, 0.0032, gold, True, **self.all_on(bone, 28))
+            m = np.stack([tan, up, np.cross(tan, up)], 1)
+            if q == 0: self.bead(base + up * (0.008 + h * 0.48), (wd * 0.62, h * 0.33, 0.0080), stone, m, seg=16, gloss=1.0, **self.on(bone)); self.bead(base + up * (h + 0.014), 0.0062, gold, m, seg=8, **self.on(bone))
+            else: self.bead(base + up * (0.006 + h * 0.36), (wd * 0.40,) * 2 + (0.005,), gold, m, seg=8, **self.on(bone))
+        for q in np.linspace(-1.45, 1.45, 15): self.bead(at_(np.array([q]))[0] + A(0, 0.0045, 0) + A(np.sin(q), 0, -np.cos(q)) * 0.003, 0.0034, gold, seg=6, **self.on(bone))
+
+    def finish(self):
+        join = {}
+        for kind, pieces in self.out.items():
+            count, T = 0, []
+            for p in pieces: T.append(p["t"] + count); count += len(p["v"])
+            join[kind] = {k: np.concatenate([p[k] for p in pieces]) for k in ("v", "n", "uv", "uv2", "c", "j", "w")}; join[kind]["t"] = np.concatenate(T)
+        solid = [join["satin"], join["gilded"]]; V = np.concatenate([s["v"] for s in solid]); off = len(solid[0]["v"]); T = np.concatenate([solid[0]["t"], solid[1]["t"] + off])
+        for kind, s in join.items():
+            P, N = s["v"], s["n"]
+            both = [shade(P + n * 0.001, n, V, T, rays=20, far=0.09) for n in (N, -N)]
+            s["uv2"][:, 1] = both[0]; s["c"][:, 3] = both[1]; s["name"], s["both"] = kind, kind != "gilded"
+        out = os.path.join(self.girl.out, self.name + ".glb"); write_glb(out, self.bones, list(join.values()))
+        print("dress", {k: len(s["t"]) for k, s in join.items()}, "%.0fs" % (time.time() - self.began))

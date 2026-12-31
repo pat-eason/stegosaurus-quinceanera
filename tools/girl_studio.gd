@@ -18,7 +18,7 @@ func _initialize():
 	await process_frame
 	var girls := []
 	for i in 4:
-		var g = load("res://scripts/%s.gd" % who).new(); root.add_child(g); g.set("posing", true); g.set("composed", true); g.set("sleepy",.3)
+		var g = load("res://scripts/%s.gd" % who).new(); root.add_child(g); g.set("posing", true); g.set("composed", true); g.set("gown", args.has("gown")); g.set("sleepy", 0.3)
 		girls.append(g); g.position.x = (i - 1.5) * 1.35; g.rotation.y = [PI/2, PI, 0, PI*0.80][i]
 	var shots := {"all": [Vector3(0, .75, 11), Vector3(0, .62, 0), 16.0], "face": [girls[1].position + Vector3(.35, 1.1, 2.4), girls[1].position + Vector3(0, .98, 0), 17.0], "side": [girls[0].position + Vector3(0, 1.1, 2.6), girls[0].position + Vector3(-.2, .95, 0), 19.0], "three": [girls[3].position + Vector3(0,.9,3.6), girls[3].position + Vector3(0,.62,0), 24.0]}
 	for s in shots:

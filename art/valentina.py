@@ -166,4 +166,5 @@ for row, (many, hues, long, wide, back) in enumerate(((7, (MAGENTA, CORAL, PEACH
         w.feather("plume" if row < 2 else "tail4", A(0, interp(back, (0.35, 0.46), (0.630, 0.660)), back) + o * (0.012 + 0.012 * row), o * (0.52 - 0.06 * row) + A(0, 0.10, 1.0), o + A(0, 0.25, 0), long * w.luck.uniform(0.93, 1.06), wide, hues[i], None if row else CORAL, bend=-0.06)
     if row < 2:
         for k in (-0.6, 0.0, 0.6): w.feather("plume", A(k * 0.02, interp(back, (0.35, 0.46), (0.618, 0.648)), back), (k * 0.6, -0.22, 1.0), (k * 0.4, -1, 0), long * 0.9, wide, (MANGO, MAGENTA)[row], bend=0.06)
-w.finish()
+if __name__ == "__main__":
+    w.finish()

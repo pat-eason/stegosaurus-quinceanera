@@ -7,13 +7,25 @@ const TEAL := Color("1f8d9b")
 const MAGENTA := Color("d8246f")
 const MANGO := Color("f6a821")
 const ORANGE := Color("ef7a27")
+# The dress was cut for this stance. See STANCE in art/valentina_dress.py.
+const GOWN_STANCE := {"hips": Vector3(0.70, 0, 0), "leg-1_1": Vector3(-0.70, 0, 0), "leg1_1": Vector3(-0.70, 0, 0), "tail1": Vector3(-0.30, 0, 0),
+	"tail2": Vector3(-0.22, 0, 0), "tail3": Vector3(0.10, 0, 0), "neck1": Vector3(-0.30, 0, 0), "neck2": Vector3(-0.18, 0, 0), "head": Vector3(-0.22, 0, 0)}
 const DOTS := Color("cfeee6")
+
+## Her quince dress and tiara. She stands taller in it, for the same reason anyone does.
+var gown := false:
+	set(on):
+		gown = on
+		if _gown:
+			_gown.visible = on
+			stance = GOWN_STANCE if on else {}
 
 ## Shaking, from calm at 0 to several coffees at 1.
 var coffee := 0.6
 ## Fans the crest evenly and holds still, for a photo.
 var composed := false
 
+var _gown: MeshInstance3D
 var _dart := 0.0
 var _dart_at := 0.0
 var _glance := 0.0
@@ -21,6 +33,7 @@ var _glance := 0.0
 
 func _ready() -> void:
 	wear("valentina")
+	_gown = wear("valentina", "dress")
 	finish_bones()
 	gait = {"leg-1_1": 1.0, "leg1_1": -1.0}
 	var head := holder_at_origin("head")
@@ -35,6 +48,7 @@ func _ready() -> void:
 	for side: int in [-1, 1]:
 		flop("fan%d" % side, "fan%d" % side, 0.12, 3.0, 0.3, 0.0, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
 	merge_parts()
+	gown = gown
 
 
 ## One of hers, gone astray. For scenes and photos.
