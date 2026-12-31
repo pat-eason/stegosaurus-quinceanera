@@ -1,0 +1,145 @@
+class_name Relative
+extends Puppet
+## The build Estela's grown-up relatives share: a standing rag doll with long
+## noodle arms that can act. Each relative adds a head, clothes and moods.
+
+const CREAM := Color("f3e3c4")
+## How fast a pose changes. A new mood reads within a third of a second.
+const EAGERNESS := 13.0
+
+var clock := 0.0
+
+var _aims := {}
+var _poses := {}
+var _last_position := Vector3.INF
+var _last_basis := Basis.IDENTITY
+var _drag := Vector3.ZERO
+
+
+## Builds the skeleton, body and limbs. Extra bones are [name, parent, place].
+func build(skin: Color, belly: Color, extras := []) -> void:
+	bone("hips", "", Vector3(0, 0.30, 0.02))
+	bone("chest", "hips", Vector3(0, 0.55, 0.03))
+	bone("neck", "chest", Vector3(0, 0.74, 0.02))
+	bone("head", "neck", Vector3(0, 0.88, -0.04))
+	bone("jaw", "head", Vector3(0, 0.84, -0.06))
+	var tail := chain("tail", "hips", [Vector3(0, 0.24, 0.18), Vector3(0, 0.15, 0.31), Vector3(0, 0.11, 0.42)])
+	var arms := {}
+	for side: int in [-1, 1]:
+		arms[side] = chain("arm%d_" % side, "chest", [Vector3(0.17 * side, 0.65, 0.0),
+			Vector3(0.20 * side, 0.50, 0.0), Vector3(0.21 * side, 0.36, 0.0)])
+		bone("foot%d" % side, "hips", Vector3(0.10 * side, 0.12, -0.02))
+	for extra: Array in extras:
+		bone(extra[0], extra[1], extra[2])
+	finish_bones()
+
+	var felt := Felt.material(skin, false)
+	var cream := Felt.material(CREAM, false)
+	tube([
+		[Vector3(0, 0.89, -0.03), 0.075, 0.075], [Vector3(0, 0.80, 0.015), 0.07, 0.07], [Vector3(0, 0.71, 0.025), 0.095, 0.09],
+		[Vector3(0, 0.58, 0.03), 0.165, 0.14], [Vector3(0, 0.42, 0.02), 0.19, 0.17],
+		[Vector3(0, 0.27, 0.02), 0.20, 0.18], [Vector3(0, 0.15, 0.02), 0.13, 0.13],
+	], ["head", "neck", "chest", "hips"], Felt.scrap_body(skin, belly, Vector2.ZERO, Felt.Pattern.PLAIN, CREAM, CREAM), 20)
+	tube([[Vector3(0, 0.26, 0.10), 0.11, 0.11], [Vector3(0, 0.19, 0.25), 0.075, 0.075],
+		[Vector3(0, 0.12, 0.38), 0.045, 0.045], [Vector3(0, 0.11, 0.49), 0.008, 0.008]], tail, felt, 12, 3)
+	for side: int in [-1, 1]:
+		var arm: Array[String] = arms[side]
+		noodle(arm, Vector3(0.21 * side, 0.30, 0.0), 0.046, felt)
+		var hand := holder(arm[2])
+		Felt.add(hand, Felt.ball(0.056), felt, Vector3(0, -0.075, 0), Vector3(1, 0.95, 0.8))
+		for finger in 3:
+			Felt.add(hand, Felt.ball(0.022), cream, Vector3((finger - 1) * 0.034, -0.118, -0.012))
+		Felt.button(holder_at_origin("chest"), Vector3(0.19 * side, 0.665, -0.04), Vector3(-35, 0, -45 * side), 0.042, Color("c98a4b"))
+		var foot := holder("foot%d" % side)
+		Felt.add(foot, Felt.ball(0.085), felt, Vector3(0, -0.065, -0.05), Vector3(0.95, 0.62, 1.35))
+	flop("tail1", "tail3", 0.1, 1.3, 0.22, 0.2)
+
+
+## A round snout, cheeks, nostrils and a jaw. Returns the head to decorate.
+func build_face(skin: Color, belly: Color, eye_size := 0.078) -> BoneAttachment3D:
+	var head := holder("head")
+	var felt := Felt.material(skin, false)
+	var dark := Felt.material(skin.darkened(0.55), false)
+	Felt.add(head, Felt.ball(0.135), Felt.material(skin), Vector3(0, 0.05, -0.01), Vector3(1.05, 0.92, 0.98))
+	Felt.add(head, Felt.ball(0.105), felt, Vector3(0, 0.0, -0.135), Vector3(1.12, 0.66, 1.05))
+	for side: int in [-1, 1]:
+		Felt.add(head, Felt.ball(0.012), dark, Vector3(0.036 * side, 0.032, -0.235))
+		Felt.add(head, Felt.ball(0.034), Felt.material(skin.lerp(Color("f0607c"), 0.55), false), Vector3(0.112 * side, 0.0, -0.10), Vector3(0.45, 1, 1))
+		add_eye(head, Vector3(0.074 * side, 0.098, -0.095), eye_size * (1.0 if side > 0 else 0.9), Vector3(0.18, -0.2 * side, 0))
+	var jaw := holder("jaw")
+	Felt.add(jaw, Felt.ball(0.09), Felt.material(Color("a03a48"), false), Vector3(0, 0.018, -0.09), Vector3(1.08, 0.35, 1.05))
+	Felt.add(jaw, Felt.ball(0.092), Felt.material(belly, false), Vector3(0, -0.004, -0.085), Vector3(1.05, 0.42, 1.08))
+	return head
+
+
+## Asks a bone to turn. It gets there quickly but softly.
+func aim(bone_name: String, euler: Vector3) -> void:
+	_aims[bone_name] = euler
+
+
+## Raises an arm: forward and out at the shoulder, then the bend of the elbow.
+func aim_arm(side: int, forward: float, out: float, bend: float, inward := 0.0) -> void:
+	aim("arm%d_1" % side, Vector3(forward, 0, out * side))
+	aim("arm%d_2" % side, Vector3(bend, 0, -inward * side))
+
+
+## Which way the trouble is, in the puppet's own space. Zero when there is none.
+func toward_cause() -> Vector3:
+	if cause == Vector3.INF:
+		return Vector3.ZERO
+	var way := to_local(cause)
+	way.y = 0.0
+	return way.normalized()
+
+
+## Leans the whole body along a direction. Negative amounts lean away.
+func lean(way: Vector3, amount: float) -> Vector3:
+	return Vector3(way.z, 0, -way.x) * amount
+
+
+func pose(delta: float) -> void:
+	clock += delta
+	_feel_motion(delta)
+	_aims.clear()
+	var breath := sin(clock * 2.1)
+	match mood:
+		Mood.MET: # Upright, with a proud little bounce.
+			aim("hips", Vector3(0, 0, sin(clock * 3.2) * 0.05))
+			aim("chest", Vector3(0.12, 0, 0))
+			aim("neck", Vector3(0.10, 0, sin(clock * 3.2 + 1.0) * 0.08))
+			aim("jaw", Vector3(-0.30, 0, 0))
+		Mood.LIMP: # Hung on nothing: everything folds.
+			aim("hips", Vector3(-0.12, 0, 0.10))
+			aim("chest", Vector3(-0.50, 0, 0.16))
+			aim("neck", Vector3(-0.75, 0, 0.35))
+			aim("jaw", Vector3(-0.25, 0, 0))
+			for side: int in [-1, 1]:
+				aim_arm(side, 0.45, 0.05, 0.1)
+		_:
+			aim("chest", Vector3(breath * 0.03, 0, 0))
+			aim("neck", Vector3(-0.08 + breath * 0.04, 0, sin(clock * 0.9) * 0.08))
+	act(delta)
+	for side: int in [-1, 1]: # Arms trail when the puppet is flung about.
+		var arm := "arm%d_1" % side
+		_aims[arm] = _aims.get(arm, Vector3(0, 0, 0.12 * side)) + Vector3(_drag.z, 0, -_drag.x) * 0.9
+	aim("neck", _aims.get("neck", Vector3.ZERO) + Vector3(-_drag.z, 0, _drag.x) * 0.35)
+	var blend := 1.0 - exp(-EAGERNESS * delta)
+	for bone_name: String in _aims:
+		_poses[bone_name] = _poses.get(bone_name, Vector3.ZERO)
+	for bone_name: String in _poses:
+		_poses[bone_name] = _poses[bone_name].lerp(_aims.get(bone_name, Vector3.ZERO), blend)
+		turn(bone_name, _poses[bone_name])
+
+
+## Each relative's own acting, on top of the shared moods.
+func act(_delta: float) -> void:
+	pass
+
+
+func _feel_motion(delta: float) -> void:
+	var here := global_position + global_basis.y * 0.5
+	if _last_position == Vector3.INF:
+		_last_position = here
+	var speed := global_basis.orthonormalized().inverse() * (here - _last_position) / maxf(delta, 0.001)
+	_last_position = here
+	_drag = _drag.lerp((speed * 0.45).limit_length(1.6), 1.0 - exp(-10.0 * delta))

@@ -3,6 +3,15 @@ extends Node3D
 ## Shared puppet building: a real skeleton, soft felt tubes skinned to it, loose
 ## parts hung from bones, and spring bones for the flop. Everything faces -Z.
 
+## How a guest feels about where they are, read from the outline of the body.
+## Limp before they are placed, upright when happy, leaning or shrunk when not.
+enum Mood { WAITING, MET, UNMET, LIMP }
+
+var mood := Mood.WAITING
+## Where the thing that is wrong stands, in world space. INF when nothing is.
+## An unhappy puppet leans toward it or away from it, as suits the character.
+var cause := Vector3.INF
+
 var eyes: Array[GooglyEye] = []
 
 var skeleton := Skeleton3D.new()

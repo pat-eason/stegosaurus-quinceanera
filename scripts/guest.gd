@@ -42,6 +42,10 @@ func _ready() -> void:
 				Felt.contact_shadow(cousin, 0.17)
 				_parts.append(cousin)
 				_puppets.append(cousin)
+		&"tia", &"papa", &"madrina":
+			_puppets.append({&"tia": Tia, &"papa": Papa, &"madrina": Madrina}[kind].new())
+			_body.add_child(_puppets[0])
+			Felt.contact_shadow(self, 0.44)
 		&"abuela":
 			_puppets.append(Abuela.new())
 			_body.add_child(_puppets[0])
@@ -51,6 +55,14 @@ func _ready() -> void:
 			_body.add_child(_puppets[0])
 			Felt.contact_shadow(self, 0.5)
 	_clock = kind.hash() % 100
+
+
+## Sets how a guest feels, and where the thing that is wrong stands. The puppet
+## acts it out.
+func feel(mood: Puppet.Mood, cause := Vector3.INF) -> void:
+	for puppet in _puppets:
+		puppet.mood = mood
+		puppet.cause = cause
 
 
 func look_at_point(point: Vector3) -> void:
