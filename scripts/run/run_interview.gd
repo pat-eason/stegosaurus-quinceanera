@@ -319,23 +319,35 @@ func _prop(what: String, value: String) -> Node3D:
 	return _dress(value == "gown")
 
 
+## Her two dresses on wooden stands. The big one has the tiers she wears.
 func _dress(big: bool) -> Node3D:
 	var piece := Node3D.new()
-	var cloth := Felt.patterned(Felt.Pattern.GINGHAM if big else Felt.Pattern.DOTS, Color("f8b8cb") if big else Color("a8dec6"), Color("e8759b") if big else Color("f2fbef"), 5.0)
-	var trim := Felt.material(Color("fff3dc"), false)
-	Felt.add(piece, Felt.pill(0.025, 1.3), Felt.material(Color("bd8d5c"), false), Vector3(0, 0.65, -0.05))
-	Felt.add(piece, Felt.pill(0.022, 0.5), Felt.material(Color("bd8d5c"), false), Vector3(0, 1.2, 0), Vector3.ONE, Vector3(0, 0, 90))
-	var wide := 0.72 if big else 0.36
-	var low := 0.05 if big else 0.45
-	Felt.add(piece, Felt.lathe([Vector2(0.13, 1.18), Vector2(0.17, 1.0), Vector2(0.12, 0.84), Vector2(wide * 0.62, lerpf(0.84, low, 0.45)), Vector2(wide, low)], 9, 0.045 if big else 0.02), cloth, Vector3.ZERO)
+	var wood := Felt.material(Color("bd8d5c"), false)
+	var main := Color("ee86a4") if big else Color("7fd0ba")
+	var gold := Color("f0a52a")
+	Felt.add(piece, Felt.pill(0.025, 1.3), wood, Vector3(0, 0.65, -0.05))
+	Felt.add(piece, Felt.pill(0.022, 0.5), wood, Vector3(0, 1.2, 0), Vector3.ONE, Vector3(0, 0, 90))
+	Felt.add(piece, Felt.lathe([Vector2(0.03, 0.05), Vector2(0.24, 0.03), Vector2(0.25, 0.0)], 0, 0, 24), wood, Vector3.ZERO)
+	# The bodice, whipped at the waist.
+	Felt.add(piece, Felt.lathe([Vector2(0.11, 1.2), Vector2(0.17, 1.08), Vector2(0.18, 0.98), Vector2(0.13, 0.82)], 0, 0, 28), Felt.material(main, false), Vector3.ZERO)
+	Felt.stitch_ring(piece, Vector3(0, 0.98, 0), 0.182, 16, Vector3(0.045, 0.011, 0.011), true)
+	var waist := Finery.edge(Vector2(0.13, 0.13), 0.13, 160)
+	if big:
+		Finery.skirt(piece, "tulle", Color("f7a9bd"), waist, 0.62, 0.03, 0.62, 26, 0.03)
+		Finery.skirt(piece, "satin", gold, waist, 0.72, 0.15, 0.50, 16, 0.03, 8, 0.05)
+		Finery.hem_sequins(piece, waist, 0.72, 0.15, 0.50, 16, 0.03, 8, 0.05, 1, 0.012)
+		Finery.skirt(piece, "tulle", Color("f7a9bd"), waist, 0.76, 0.30, 0.44, 26, 0.03)
+		Finery.skirt(piece, "satin", gold, waist, 0.80, 0.42, 0.34, 14, 0.026, 7, 0.05)
+		Finery.hem_sequins(piece, waist, 0.80, 0.42, 0.34, 14, 0.026, 7, 0.05, 1, 0.012)
+		Finery.skirt(piece, "satin", main, waist, 0.85, 0.62, 0.22, 12, 0.02, 6, 0.05)
+		Finery.hem_sequins(piece, waist, 0.85, 0.62, 0.22, 12, 0.02, 6, 0.05, 1, 0.012)
+	else:
+		Finery.skirt(piece, "tulle", Color("d9f4ea"), waist, 0.70, 0.42, 0.24, 18, 0.02)
+		Finery.skirt(piece, "satin", main, waist, 0.84, 0.50, 0.20, 12, 0.02)
+		Finery.hem_sequins(piece, waist, 0.84, 0.50, 0.20, 12, 0.02, 0, 0.0, 2, 0.011)
 	for side: int in [-1, 1]:
-		Felt.add(piece, Felt.ball(0.12 if big else 0.07), cloth, Vector3(side * 0.2, 1.1, 0))
-	var frill: Array[Transform3D] = []
-	for i in 30:
-		var way := Basis(Vector3.UP, TAU * i / 30)
-		frill.append(Transform3D(way, way * Vector3(0, low + 0.04, wide * 0.98)))
-	Felt.stitches(piece, frill, Vector3(0.11, 0.05, 0.05), Color("fff3dc"))
-	Felt.add(piece, Felt.ball(0.05), trim, Vector3(0, 0.86, 0.14), Vector3(2.2, 0.8, 0.6))
+		Felt.add(piece, Felt.ball(0.11 if big else 0.07), Felt.material(main.lightened(0.12), false), Vector3(side * 0.2, 1.1, 0), Vector3(1.0, 0.85, 1.0))
+	Finery.bow(piece, Vector3(0, 0.86, 0.16), 0.26 if big else 0.17, main.lightened(0.2) if big else gold)
 	return piece
 
 

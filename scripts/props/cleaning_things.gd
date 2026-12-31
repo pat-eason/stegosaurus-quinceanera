@@ -79,7 +79,8 @@ func _build_dustpan(_look: int) -> void:
 func _build_mop(_look: int) -> void:
 	_handle(.2)
 	_joint("head", Vector3(0, .2, 0), func() -> void:
-		_oval(ROSE, Vector3.ZERO, Vector3(.24, .1, .16), 0, 12)
+		_oval(ROSE, Vector3.ZERO, Vector3(.28, .13, .19), 0, 14)
+		Felt.stitch_ring(part, Vector3(0, .0, 0), .118, 14, Vector3(.035, .01, .01), true)
 		for i in 26:
 			var a := i * 2.4
 			var out := .06 + .012 * (i % 9)
@@ -90,6 +91,8 @@ func _build_mop(_look: int) -> void:
 func _build_bucket(_look: int) -> void:
 	_put(GOLD, Felt.lathe([Vector2(.25, .34), Vector2(.27, .37), Vector2(.29, .35), Vector2(.22, .02), Vector2(0, 0)], 0, 0, 28), Vector3.ZERO)
 	_put(JADE, Felt.lathe([Vector2(.287, .3), Vector2(.292, .26), Vector2(.28, .22)], 0, 0, 28), Vector3.ZERO)
+	Felt.stitch_ring(part, Vector3(0, .26, 0), .295, 26, Vector3(.045, .012, .012))
+	_flower(Vector3(0, .15, .262), .07, ROSE)
 	for i in 9: # The handle.
 		var a := PI * i / 8.0
 		_oval(MILK, Vector3(cos(a) * .28, .36 + sin(a) * .1, .12 + sin(a) * .16), Vector3(.05, .05, .05), 0, 6)
@@ -107,6 +110,10 @@ func _build_vacuum(_look: int) -> void:
 	_oval(ROSE, Vector3(0, .25, 0), Vector3(.46, .4, .56), 0, 16)
 	_oval(MILK, Vector3(0, .24, 0), Vector3(.475, .09, .575), 0, 16)
 	_oval(WINE, Vector3(0, .43, .06), Vector3(.2, .07, .2), 0, 10)
+	Felt.stitch_ring(part, Vector3(0, .287, 0), .245, 22, Vector3(.04, .011, .011), true, Color(WINE))
+	_oval(MINT, Vector3(.13, .4, .1), Vector3(.17, .07, .17), -32, 10)
+	Felt.button(part, Vector3(-.12, .41, .13), Vector3(20, 0, 24), .045, Color(GOLD))
+	Finery.bow(part, Vector3(0, .32, .3), .2, Color(GOLD))
 	for s in [-1, 1]:
 		_tube(DARK, Vector3(s * .2, .09, .12), .09, .09, .06, Vector3(0, 0, 90), 12)
 		_tube(GOLD, Vector3(s * .235, .09, .12), .04, .04, .02, Vector3(0, 0, 90), 8)

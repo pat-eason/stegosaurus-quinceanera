@@ -117,7 +117,8 @@ static func sequins(parent: Node3D, places: Array[Vector3], size := 0.011, color
 	_add(parent, tool, "gilded")
 
 
-## A satin ribbon through some points, as wide as given, lying across `flat`.
+## A satin ribbon through some points, lying across `flat`. It is gathered to a
+## third of its width at the knot, where x is 0.
 static func _ribbon(tool: SurfaceTool, points: PackedVector3Array, wide: float, flat: Vector3, dye: Color, start: int) -> int:
 	var long := 0.0
 	for i in points.size():
@@ -127,7 +128,7 @@ static func _ribbon(tool: SurfaceTool, points: PackedVector3Array, wide: float, 
 			tool.set_color(Color(dye, 0.6))
 			tool.set_uv(Vector2(long, j))
 			tool.set_uv2(Vector2(1, 1))
-			tool.add_vertex(points[i] + flat * wide * (j - 0.5))
+			tool.add_vertex(points[i] + flat * wide * lerpf(0.33, 1.0, minf(absf(points[i].x) * 2.2, 1.0)) * (j - 0.5))
 			if i and j:
 				var k := start + i * 2 + 1
 				for index: int in [k - 3, k - 2, k - 1, k - 2, k, k - 1]:
@@ -150,13 +151,13 @@ static func bow(parent: Node3D, at: Vector3, size: float, color: Color, turned :
 		var loop := PackedVector3Array()
 		for i in 15:
 			var a := TAU * i / 14.0
-			loop.append(Vector3(side * (0.5 - 0.5 * cos(a)), 0.10 * (0.5 - 0.5 * cos(a)), 0.05 + 0.19 * sin(a) * (0.35 + 0.65 * (0.5 - 0.5 * cos(a)))))
-		used = _ribbon(tool, loop, 0.42, Vector3(-0.1 * side, 1, 0).normalized(), dye, used)
+			loop.append(Vector3(side * (0.5 - 0.5 * cos(a)), 0.2 * (0.5 - 0.5 * cos(a)), 0.05 + 0.19 * sin(a) * (0.35 + 0.65 * (0.5 - 0.5 * cos(a)))))
+		used = _ribbon(tool, loop, 0.58, Vector3(-0.2 * side, 1, 0).normalized(), dye, used)
 		var tail := PackedVector3Array()
 		for i in 9:
 			var t := i / 8.0
 			tail.append(Vector3(side * (0.06 + 0.42 * t), -0.1 - 0.95 * t, 0.06 + 0.07 * sin(t * 5.0)))
-		used = _ribbon(tool, tail, 0.26, Vector3(1, 0.3 * side, 0).normalized(), dye, used)
+		used = _ribbon(tool, tail, 0.3, Vector3(1, 0.3 * side, 0).normalized(), dye, used)
 	tool.generate_normals()
 	_add(node, tool, "satin")
 	sequins(node, [Vector3(0, 0.02, 0.13)], 0.115)

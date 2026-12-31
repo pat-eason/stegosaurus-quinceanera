@@ -129,10 +129,10 @@ func _set_up(who: StringName) -> void:
 	Felt.add(_spoon, Felt.ball(0.095), wood, Vector3(0, 0.06, 0), Vector3(0.85, 1.15, 0.45))
 	Felt.add(_spoon, Felt.ball(0.085), Felt.material(Color("7fae6d"), false), Vector3(0, -0.72, 0.02), Vector3(1.0, 1.1, 0.9)) # Tito's hand.
 	_studio.add_child(_spoon)
-	var high: float = {&"cousins": 0.38, &"tio": 0.62}.get(who, 0.72)
+	var high: float = {&"cousins": 0.38, &"tio": 0.62, &"estela": 0.98}.get(who, 0.72)
 	_camera.fov = 30.0
 	_studio.add_child(_camera)
-	_camera.position = _who.position + Vector3(0.15, high + 0.12, 2.9)
+	_camera.position = _who.position + Vector3(0.15, high + 0.12, 3.5 if who == &"estela" else 2.9)
 	_camera.look_at_from_position(_camera.position, _who.position + Vector3(0, high - 0.24, 0))
 	_spoon.position = _who.position + Vector3(0.27, high - 0.27, 0.62)
 	_spoon.rotation_degrees = Vector3(-10, 0, 20)

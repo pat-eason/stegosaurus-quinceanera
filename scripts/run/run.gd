@@ -73,14 +73,10 @@ static func dress(estela: Estela) -> void:
 
 
 static func ribbon(scale := 1.0) -> Node3D:
-	var bow := Node3D.new()
-	var satin := Felt.material(Color("f06fa4"), false)
-	for side: int in [-1, 1]:
-		Felt.add(bow, Felt.ball(0.12), satin, Vector3(side * 0.13, 0.02, 0), Vector3(1.15, 0.85, 0.45), Vector3(0, 0, side * 18))
-		Felt.add(bow, Felt.ball(0.07), satin, Vector3(side * 0.06, -0.13, 0.01), Vector3(0.6, 1.5, 0.25), Vector3(0, 0, side * 16))
-	Felt.add(bow, Felt.ball(0.055), Felt.material(Color("c92f72"), false), Vector3(0, 0.01, 0.05))
-	bow.scale = Vector3.ONE * scale
-	return bow
+	var node := Node3D.new()
+	Finery.bow(node, Vector3.ZERO, 0.34, Color("f08fb0"))
+	node.scale = Vector3.ONE * scale
+	return node
 
 
 # --- Photos taken during the party ------------------------------------------
