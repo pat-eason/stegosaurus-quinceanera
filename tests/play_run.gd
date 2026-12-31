@@ -1,0 +1,417 @@
+extends "res://tests/play_hall.gd"
+## Estela's whole stage through real input: her profile, cleaning, the
+## interviews, decorating, a plan that goes wrong, the party, the posts, one
+## complaint mended, and the party everybody wanted.
+## godot --headless --path . res://tests/play_run.tscn -- --no-save --with=mouse
+## --film plays it slowly, furnishes everything by hand and prints a line at the
+## start of each part, for cutting. --skip-cleaning starts after the cleaning.
+
+## Fabrics painted by hand: on the wall, the fabric, and the patches dragged through.
+const PAINT := [
+	[false, 2, [[0, 0], [7, 0]]], [false, 3, [[0, 1], [7, 1]]], [false, 13, [[0, 2], [2, 2], [2, 3], [0, 3]]], [false, 6, [[6, 2], [7, 2], [7, 3], [6, 3]]],
+	[false, 7, [[0, 4], [2, 4]]], [false, 10, [[6, 4], [7, 4]]], [false, 12, [[0, 5], [7, 5]]],
+	[true, 4, [[0, 0], [2, 0]]], [true, 9, [[3, 0], [4, 0]]], [true, 10, [[5, 0], [7, 0]]], [true, 5, [[0, 1], [3, 1]]], [true, 8, [[4, 1], [7, 1]]],
+]
+## Everything on the list, in the order somebody might think of it: kind, place, quarter turns.
+const FURNITURE := [
+	["dance_floor", Vector3(0.5, 0, 0.5)], ["feast_table", Vector3(-3.0, 0, -2.5)], ["cake_tower", Vector3(-3.45, 0.54, -2.5)], ["pan_dulce", Vector3(-2.5, 0.54, -2.5)],
+	["guest_table", Vector3(-2.5, 0, 0.5)], ["guest_table", Vector3(3.5, 0, 0.5)],
+	["party_chair", Vector3(-1.5, 0, 0.5)], ["party_chair", Vector3(2.5, 0, 0.5)], ["party_chair", Vector3(-1.5, 0, -0.5)], ["party_chair", Vector3(2.5, 0, -0.5)],
+	["party_chair", Vector3(-3.5, 0, 0.5)], ["party_chair", Vector3(3.5, 0, 1.5)],
+	["vase", Vector3(-2.5, 0.5, 0.5)], ["vase", Vector3(3.5, 0.5, 0.5)],
+	["flower_column", Vector3(-1.5, 0, -2.5)], ["flower_column", Vector3(1.5, 0, -2.5)], ["balloons", Vector3(3.5, 0, -1.5)], ["jukebox", Vector3(2.5, 0, -2.5)],
+	["pinata_star", Vector3(0.5, 0, 0.5)], ["papel_picado", Vector3(-2.4, 2.15, -2.9)], ["fairy_lights", Vector3(2.4, 2.15, -2.9)], ["xv_medallion", Vector3(0, 2.15, -2.9)],
+]
+
+var _began := 0
+
+
+func _mark(named: String) -> void:
+	print("PART %s %d" % [named, Engine.get_process_frames() - _began])
+
+
+func _whole_stage() -> void:
+	if not _points():
+		Engine.time_scale = 2.0
+		await _act(&"down")
+	var clean := "--skip-cleaning" not in OS.get_cmdline_user_args()
+	_mark("title")
+	await _pause(1.5 if film else 0.1)
+	await _press_main()
+	await _until(func() -> bool: return game.part == &"run_profile", "her profile")
+	_mark("profile")
+	await _read_profile()
+	await _press_main()
+	await _until(func() -> bool: return game.part == &"run_clean", "the dirty hall")
+	_mark("clean")
+	if clean:
+		await _pause(4.5 if film else 1.0)
+		await _sweep_all(game.stage.activity)
+		await _pause(3.0 if film else 0.3)
+		await _press_main()
+	else:
+		Run.next(game)
+	await _until(func() -> bool: return game.part == &"run_interview", "the interviews")
+	_mark("interview")
+	await _listen()
+	await _until(func() -> bool: return game.part == &"run_decorate", "the empty hall")
+	_mark("decorate")
+	await _furnish(game.stage.activity)
+	await _invite()
+	_mark("plan")
+	await _first_try(game.stage.activity)
+	_mark("feed")
+	await _read_feed()
+	_mark("fix")
+	await _mend_it()
+	await _press_main()
+	await _until(func() -> bool: return game.part == &"title", "the title at the end")
+	_check(Party.made.run.is_empty(), "the next party should start from nothing")
+	await _pause(2.0 if film else 0.1)
+	_mark("end")
+
+
+func _read_profile() -> void:
+	var page := game.stage.activity as RunProfile
+	await _until(func() -> bool: return page._phone.cards.size() == 5, "her posts")
+	await _pause(3.0 if film else 0.5)
+	await _show_post(page._phone, 4)
+	await _pause(1.5 if film else 0.1)
+	await _touch_post(page._phone, 4)
+	_check(not Run.made().get("pins", []).is_empty(), "a post should be pinned")
+	await _pause(1.5 if film else 0.1)
+
+
+## Drags the page, or steps through it, until a post is the one being read.
+func _show_post(phone: Phone, which: int) -> void:
+	for i in 60:
+		if phone.current == which and (not _points() or i > 0):
+			break
+		if _points():
+			var middle := phone.get_global_rect().get_center()
+			var way := -1.0 if phone.current < which else 1.0
+			await _drag(middle - Vector2(0, 120 * way), middle + Vector2(0, 100 * way))
+			await _pause(1.1 if film else 0.25)
+		else:
+			if get_viewport().gui_get_focus_owner() != game.stage:
+				await _to_stage()
+			await _act(&"next" if phone.current < which else &"prev")
+			await _pause(0.4)
+	_check(phone.current == which or phone.at_end(), "post %d never came by, stuck at %d" % [which, phone.current])
+
+
+func _touch_post(phone: Phone, which: int) -> void:
+	if _points():
+		var window: Rect2 = phone._glass.get_global_rect().grow_individual(0, -Phone.BAR - 8, 0, -8)
+		var spot := phone.cards[which].get_global_rect().intersection(window)
+		_check(spot.size.y > 8, "post %d should be in sight" % which)
+		await _tap(spot.get_center())
+	else:
+		await _act(&"confirm")
+	await _pause(0.2)
+
+
+func _listen() -> void:
+	var talk := game.stage.activity as RunInterview
+	await _pause(1.0)
+	var steps := talk._steps.size()
+	for i in steps:
+		_check(talk._at == i, "should be hearing %d, not %d" % [i, talk._at])
+		var step: Dictionary = talk._steps[i]
+		if step.has("ask"):
+			await _pause(3.4 if film else 0.3)
+			var wanted: String = RunInterview.ASKED[step.ask][2][1] # What her tail says.
+			await _choose(wanted, talk._card)
+			await _pause(0.9 if film else 0.1)
+			if not film and i == 2: # Somebody always changes their mind.
+				if _points():
+					await _tap(game._undo.get_global_rect().get_center())
+				else:
+					await _act(&"undo")
+				await _pause(0.2)
+				_check(talk._at == 2, "back should ask again")
+				await _choose(wanted, talk._card)
+		else:
+			await _pause(clampf(String(step.words).length() * 0.045, 1.8, 4.6) if film else 0.15)
+			await _press_main()
+			await _pause(0.3 if film else 0.1)
+	for pair: Array in [["dress", "gown"], ["music", "records"], ["flowers", "marigolds"], ["tail", "ribbon"]]:
+		_check(Run.pick(pair[0]) == pair[1], "%s should be %s" % pair)
+
+
+# --- Decorating -------------------------------------------------------------
+
+func _tab_of(kind: String) -> int:
+	for i in range(1, RunShelf.TABS.size()):
+		if kind in RunShelf.TABS[i][2]:
+			return i
+	return 0
+
+
+func _open_tab(hall: RunDecorate, which: int) -> void:
+	var box := hall._box_of()
+	if box.tab == which:
+		return
+	if _points():
+		await _tap(box._tab_buttons[which].get_global_rect().get_center())
+	else:
+		hall._choose(-1)
+		for i in 12:
+			if box.tab == which:
+				break
+			await _act(&"next")
+	await _pause(0.3 if film else 0.1)
+	_check(box.tab == which, "should be looking in box %d, not %d" % [which, box.tab])
+
+
+func _button_for(hall: RunDecorate, kind: String) -> FeltButton:
+	await _open_tab(hall, _tab_of(kind))
+	var box := hall._shelf
+	var page: int = box.kinds.find(kind) / box._per_page()
+	if box.page != page:
+		box.page = page
+		box._show()
+		await _pause(0.4 if film else 0.1)
+	for button: FeltButton in box._tray.find_children("*", "FeltButton", true, false):
+		if button.get_meta(&"kind", "") == kind and not button.is_queued_for_deletion():
+			return button
+	_check(false, "no %s in the box" % kind)
+	return null
+
+
+func _patch(on_wall: bool, x: int, y: int) -> Vector2:
+	return _on_stage(Vector3(x - 3.5, 1.5 if y == 0 else 0.3, Hall.WALL) if on_wall else Vector3(x - 3.5, 0, y - 2.5))
+
+
+## Leans on the stick in little taps until the highlight is on the right patch.
+func _glide_to_patch(hall: RunDecorate, on_wall: bool, x: int, y: int) -> void:
+	await _glide_to(hall, _patch(on_wall, x, y))
+	for i in 60:
+		var here := hall._patch_at(hall._cursor)
+		if here == [on_wall, x + y * 8]:
+			return
+		var gap := _patch(on_wall, x, y) - hall._cursor
+		var way: StringName = (&"right" if gap.x > 0 else &"left") if absf(gap.x) > absf(gap.y) else (&"down" if gap.y > 0 else &"up")
+		await _lean(way, true)
+		await _lean(way, false)
+		await _pause(0.1)
+	_check(false, "couldn't point at patch %d, %d" % [x, y])
+
+
+func _paint(hall: RunDecorate, on_wall: bool, fabric: int, through: Array) -> void:
+	var button: FeltButton = await _button_for(hall, "fabric:%d" % fabric)
+	if _points():
+		await _tap(button.get_global_rect().get_center())
+	else:
+		button.grab_focus()
+		await _act(&"confirm")
+	_check(hall._box_of().brush == fabric, "fabric %d should be in hand" % fabric)
+	var stops := through.map(func(p: Array) -> Vector2: return _patch(on_wall, p[0], p[1]))
+	if _points():
+		if film:
+			await _glide(stops[0])
+		await _point_at(stops[0], true)
+		for i in range(1, stops.size()):
+			var many := maxi(int(stops[i].distance_to(stops[i - 1]) / 16.0), 2)
+			for j in many:
+				var at: Vector2 = stops[i - 1].lerp(stops[i], (j + 1.0) / many)
+				if film:
+					_finger.position = at
+				await _point_at(at, true, true)
+		await _point_at(stops[-1], false)
+	else:
+		await _glide_to_patch(hall, on_wall, through[0][0], through[0][1])
+		await _act(&"confirm")
+		for stop: Vector2 in stops.slice(1):
+			await _glide_to(hall, stop)
+		await _act(&"confirm")
+	await _pause(0.3 if film else 0.1)
+	var y: int = through[0][1]
+	var x: int = through[0][0]
+	var sewn: int = hall._floor().walls[x + y * 8] if on_wall else hall._floor().floors[x + y * 8]
+	_check(sewn == fabric, "patch %s should be fabric %d, not %d" % [through[0], fabric, sewn])
+
+
+func _bring(hall: RunDecorate, kind: String, to: Vector3) -> void:
+	var before := hall.things.size()
+	var button: FeltButton = await _button_for(hall, kind)
+	var spot := _on_stage(to)
+	if _points():
+		await _drag(button.get_global_rect().get_center(), spot)
+	else:
+		button.grab_focus()
+		await _act(&"confirm")
+		await _glide_to(hall, spot)
+		await _act(&"confirm")
+	await _pause(0.35 if film else 0.15)
+	_check(hall.things.size() == before + 1, "%s should be up" % kind)
+
+
+func _use_tool(hall: RunDecorate, tool: StringName) -> void:
+	var button: FeltButton = hall._shelf._buttons[tool]
+	if _points():
+		await _tap(button.get_global_rect().get_center())
+	else:
+		button.grab_focus()
+		await _act(&"confirm")
+	await _pause(0.3 if film else 0.1)
+
+
+func _ask_abuela() -> void:
+	if _points():
+		await _tap(game._hint.get_global_rect().get_center())
+	else:
+		await _act(&"hint")
+	await _pause(0.15)
+
+
+func _furnish(hall: RunDecorate) -> void:
+	await _pause(3.0 if film else 1.2)
+	_check(game._main.disabled, "nobody comes to an empty hall")
+	if film:
+		for of: Array in PAINT:
+			await _paint(hall, of[0], of[1], of[2])
+	else:
+		await _paint(hall, false, 6, [[1, 3], [5, 3]])
+		await _paint(hall, true, 9, [[2, 0], [5, 0]])
+		var was := hall._floor().walls.duplicate()
+		if _points():
+			await _tap(game._undo.get_global_rect().get_center())
+		else:
+			await _act(&"undo")
+		await _pause(0.1)
+		_check(hall._floor().walls != was, "undo should unpick the wall")
+		await _use_tool(hall, &"redo")
+		_check(hall._floor().walls == was, "redo should sew it back")
+		await _use_tool(hall, &"match") # Copy the lilac from the floor.
+		if _points():
+			await _tap(_patch(false, 1, 3))
+		else:
+			game.stage.grab_focus()
+			await _glide_to_patch(hall, false, 1, 3)
+			await _act(&"confirm")
+		await _pause(0.1)
+		_check(hall._box_of().brush == 6, "should have picked up lilac dots, not %d" % hall._box_of().brush)
+	for of: Array in FURNITURE if film else FURNITURE.slice(0, 5):
+		await _bring(hall, of[0], of[1])
+	if film:
+		for i in 12: # Anything still on the list, Abuela's way.
+			if not hall.ready_for_guests():
+				print("Abuela helps with ", hall.needs().filter(func(n: Array) -> bool: return n[2] < n[3]))
+				await _ask_abuela()
+	else:
+		for i in 40:
+			if hall.ready_for_guests():
+				break
+			await _ask_abuela()
+	_check(hall.ready_for_guests(), "still missing %s" % [hall.needs().filter(func(n: Array) -> bool: return n[2] < n[3])])
+	await _pause(2.0 if film else 0.2)
+
+
+func _invite() -> void:
+	await _press_main()
+	await _pause(0.5)
+	if game.part == &"run_decorate": # Abuela has a word first.
+		print("Abuela warns: ", HallRules.of(Run.made().decor).puzzle.gone)
+		await _press_main()
+	await _until(func() -> bool: return game.part == &"run_plan", "the family")
+
+
+# --- The plan and the party -------------------------------------------------
+
+func _seat(activity: Variant, piece: StringName, cell: Variant) -> void:
+	if not activity is RunPlan:
+		await super(activity, piece, cell)
+		return
+	var node: Node3D = activity._nodes[piece]
+	if _points():
+		await _drag(_on_stage(node.position + Vector3(0, 0.45, 0)), _on_stage(activity.room.center(cell)))
+	else:
+		await _seek(func() -> StringName: return activity._under(), piece)
+		await _act(&"confirm")
+		await _seek(func() -> Vector2i: return activity._stop_cell(), cell)
+		await _act(&"confirm")
+	await _pause(0.9 if film else 0.4)
+
+
+func _seat_everybody(activity: RunPlan, to: Dictionary) -> void:
+	# From the front row back, so nobody stands in front of somebody's place.
+	for round_ in 3: # Somebody may be sitting where somebody else should.
+		for piece: StringName in to:
+			if activity.plan.get(piece) != to[piece]:
+				await _seat(activity, piece, to[piece])
+	_check(activity.plan == to, "wanted %s, got %s" % [to, activity.plan])
+
+
+func _hold_party(activity: RunPlan) -> void:
+	await _press_main()
+	await _pause(1.0)
+	if not film:
+		await _press_main() # Skip.
+	await _until(func() -> bool: return activity.state == Placement.State.PARTY, "the end of the party", 150.0)
+	await _pause(3.0 if film else 0.3)
+
+
+## Primo within reach of her tail, Abuela standing, the cake in plain sight.
+func _first_try(activity: RunPlan) -> void:
+	await _pause(3.0 if film else 1.0)
+	var rules := activity._hall()
+	var plan: Dictionary = rules.answer()[0].duplicate()
+	print("The answer: ", plan)
+	for change: Array in [[&"primo", func(c: Vector2i) -> bool: return rules.in_tail_reach(c)], [&"abuela", func(c: Vector2i) -> bool: return not rules.chairs.has(c) and not rules.in_tail_reach(c) and c.y > 2],
+			[&"cousins", func(c: Vector2i) -> bool: return not rules.in_tail_reach(c) and rules.blockers({}, c, rules.cake).is_empty()]]:
+		for cell in rules.spots:
+			if cell not in plan.values() and change[1].call(cell):
+				plan[change[0]] = cell
+				break
+	await _seat_everybody(activity, plan)
+	_check(rules.let_down(plan).has("primo"), "Primo should be in the way")
+	await _pause(1.2 if film else 0.1)
+	_mark("party")
+	await _hold_party(activity)
+	var party: Dictionary = Run.made().party
+	_check(party.landing.get("primo", "") == "punch" or not film, "Primo should land in the punch, not %s" % [party.landing])
+	_check(party.upset.has("primo"), "Primo should be upset")
+	await _press_main()
+	await _until(func() -> bool: return game.part == &"run_feed", "the posts")
+
+
+func _read_feed() -> void:
+	var page := game.stage.activity as RunFeed
+	await _until(func() -> bool: return page._phone.cards.size() > 10, "ten posts")
+	_check(page._feed.stars < 3, "that was not a perfect party")
+	await _pause(2.5 if film else 0.3)
+	var which := -1
+	for i in page._abouts.size():
+		if page._abouts[i].get("guest", "") == "primo":
+			which = i
+	_check(which >= 0, "somebody should mention Primo")
+	if film:
+		for i in page._phone.cards.size():
+			await _show_post(page._phone, i)
+			await _pause(2.6 if page._phone.cards[i] is Clip else 1.2)
+	await _show_post(page._phone, which)
+	await _pause(1.2 if film else 0.1)
+	await _touch_post(page._phone, which)
+	await _until(func() -> bool: return game.part == &"run_plan", "the plan again")
+
+
+func _mend_it() -> void:
+	var activity := game.stage.activity as RunPlan
+	await _pause(2.5 if film else 1.0)
+	_check(activity.plan.size() == 7, "everybody should still be where they were")
+	await _seat_everybody(activity, activity._hall().answer(activity.plan)[0])
+	await _pause(1.2 if film else 0.1)
+	_mark("party2")
+	await _hold_party(activity)
+	await _press_main()
+	await _until(func() -> bool: return game.part == &"run_feed", "the good posts")
+	_mark("feed2")
+	var page := game.stage.activity as RunFeed
+	await _until(func() -> bool: return page._phone.cards.size() > 10, "ten posts")
+	_check(page._feed.stars == 3, "everybody should be happy, but %s" % [Run.made().party.upset])
+	await _pause(2.5 if film else 0.1)
+	if film:
+		for i in page._phone.cards.size():
+			await _show_post(page._phone, i)
+			await _pause(2.6 if page._phone.cards[i] is Clip else 1.2)

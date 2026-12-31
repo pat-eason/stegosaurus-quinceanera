@@ -359,8 +359,8 @@ func _album_time(take: int) -> void:
 	_tween(_estela).tween_property(_estela, "rotation:y", PI, _secs(0.3))
 	if not await _beat(0.4, take):
 		return
-	var all := Vector3(0, 0.35, -0.1)
-	await _shoot("group_photo_messy" if sorry else "group_photo", all + Vector3(0, 5.6, 7.4), all, 47.0)
+	var all := Vector3(0, 0.55, -0.4)
+	await _shoot("group_photo_messy" if sorry else "group_photo", all + Vector3(0, 4.6, 7.2), all, 48.0)
 	if take != _take:
 		return
 	_polaroid(Run.photo("group_photo_messy" if sorry else "group_photo"), true)

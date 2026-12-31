@@ -42,3 +42,13 @@ func side() -> void:
 
 func progress() -> String:
 	return "%d of %d cleaned" % [cleaned(), _jobs]
+
+
+## The last spot brings the family to the door.
+func _finish(middle: Vector3, by: Chore) -> void:
+	super(middle, by)
+	if cleaned() == _jobs:
+		say("Abuela", "You can see the floor! There IS a floor! Quick, the family is at the door.", &"done", 9.0)
+	elif cleaned() == 1:
+		say("Abuela", "Ay, look what was under there! Put it aside, we’ll use it.", &"done", 7.0)
+	changed.emit()

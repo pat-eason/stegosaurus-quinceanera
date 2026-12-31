@@ -170,7 +170,7 @@ func _after() -> Control:
 		var one := Cloth.column(-2)
 		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		one.add_child(Cloth.label(str(count[0]), &"heading", Cloth.color(&"rosa")))
-		one.add_child(Cloth.words(count[1], &"small"))
+		one.add_child(Cloth.words(count[1], &"small") if " " in String(count[1]) else Cloth.label(count[1], &"small"))
 		counts.add_child(one)
 	column.add_child(counts)
 	return card

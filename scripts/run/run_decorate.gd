@@ -35,8 +35,8 @@ func _slot() -> Dictionary:
 
 
 func _store(state: Dictionary) -> void:
-	state["floor"] = Array(_floor().floors)
-	state["walls"] = Array(_floor().walls)
+	state["floor"] = Array(_floor().floors.duplicate())
+	state["walls"] = Array(_floor().walls.duplicate())
 	Run.made()["decor"] = state
 
 
@@ -167,7 +167,7 @@ func _tick() -> void:
 			left.append(all[i])
 	var column := Cloth.column(4 if Cloth.compact else 6)
 	column.add_child(Cloth.label("%d of %d" % [all.size() - left.size(), all.size()] if not left.is_empty() else "Ready for guests!", &"label", Cloth.color(&"rosa")))
-	for need: Array in left.slice(0, 3 if Cloth.compact else 5):
+	for need: Array in left.slice(0, 1 if Cloth.compact else 5):
 		var row := Cloth.row(8)
 		var side := 34.0 if Cloth.compact else 46.0
 		if String(need[0]).begins_with("fabric:"):
@@ -185,7 +185,7 @@ func _tick() -> void:
 			count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(count)
 		column.add_child(row)
-	_list.padding = Vector4(22, 14, 22, 18)
+	_list.padding = Vector4(18, 9, 18, 13) if Cloth.compact else Vector4(22, 14, 22, 18)
 	_list.fill(column)
 	_list.refresh()
 
@@ -361,7 +361,7 @@ func _stop_painting() -> void:
 	if not _painting:
 		return
 	_painting = false
-	if not _history.is_empty() and _history[-1][1] == Array(_floor().floors) and _history[-1][2] == Array(_floor().walls):
+	if not _history.is_empty() and _history[-1][1] == _floor().floors and _history[-1][2] == _floor().walls:
 		_history.pop_back() # Nothing changed.
 	_save()
 	changed.emit()
@@ -418,7 +418,7 @@ func _use(tool: StringName) -> void:
 # --- Undo and redo, paint included ------------------------------------------
 
 func _snapshot() -> Array:
-	return [super(), Array(_floor().floors), Array(_floor().walls)]
+	return [super(), _floor().floors.duplicate(), _floor().walls.duplicate()]
 
 
 func _restore(before: Array) -> void:
@@ -501,8 +501,6 @@ func _carry(at: Vector2) -> void:
 
 func turn(way: int) -> void:
 	var id := _held if _held >= 0 else _chosen
-	if id < 0 and _steering:
-		id = _thing_under(_cursor)
 	if id < 0 or _holding_brush(): # Nothing in hand, so look in the next part of the box.
 		_box_of().open_tab(_box_of().tab + way)
 		return
@@ -564,5 +562,5 @@ func prompts() -> Array:
 	if _holding_brush():
 		return [[&"confirm", "Stop" if _painting else "Paint"], [[&"prev", &"next"], "Other things"], [&"back", "Put it back"]]
 	if _held < 0:
-		return [[&"confirm", "Pick up"], [[&"prev", &"next"], "Turn it, or the next box"], [&"down", "Open the box"]]
+		return [[&"confirm", "Pick up"], [[&"prev", &"next"], "Next box"], [&"down", "Open the box"]]
 	return super()

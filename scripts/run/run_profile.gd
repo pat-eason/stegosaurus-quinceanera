@@ -78,7 +78,7 @@ func _fill(at := 0.0) -> void:
 		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		one.size_flags_stretch_ratio = 1.6 if String(count[1]).length() > 14 else 1.0
 		one.add_child(Cloth.label(count[0], &"heading", Cloth.color(&"rosa")))
-		one.add_child(Cloth.words(count[1], &"small"))
+		one.add_child(Cloth.words(count[1], &"small") if " " in String(count[1]) else Cloth.label(count[1], &"small"))
 		counts.add_child(one)
 	column.add_child(counts)
 	_phone.add(top, "extinctagram")
