@@ -37,7 +37,11 @@ func _initialize():
 		var hero := {"turn": [Vector3(-4.6, 1.5, 5.4), .64, 16.5], "front": [Vector3(0, 1.1, 7.0), .66, 13.5], "back": [Vector3(-3.9, 1.7, -5.9), .62, 16.5], "face": [Vector3(-1.05, eyes + .25, 2.7), eyes - .02, 14.0 * up]}
 		for s in hero:
 			cam.position = hero[s][0] * size
-			cam.look_at(Vector3(0, hero[s][1] * size * (1.0 if s != "face" else up), 0.10 if s == "face" else 0.0))
+			cam.look_at(Vector3(0, hero[s][1] * size * (1.0 if s != "face" else up), 0.0))
+			if s == "face": # Look at the face, wherever it is.
+				var face := (girls[0].eyes[0].global_position + girls[0].eyes[1].global_position) / 2.0 + Vector3(0, -0.02, 0)
+				cam.position = face + Vector3(-1.05, 0.25, 2.5) * size * up
+				cam.look_at(face)
 			cam.fov = hero[s][2]
 			for i in 14: await process_frame
 			await RenderingServer.frame_post_draw

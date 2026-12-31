@@ -28,6 +28,53 @@ def cloud(w, h, puffs=5):
     return lambda a: o(a) * (0.86 + 0.20 * np.abs(np.sin((a + 0.3) * puffs / 2)))
 
 
+def snoutish(z, half, top, bottom, narrow, power=2.4):
+    """A muzzle from tip to back: half widths, tops and bottoms at each z."""
+    zs = A(*z)
+    def f(P):
+        ww, t, b = (interp(P[:, 2], zs, A(*k)) for k in (half, top, bottom))
+        cap = np.sqrt(np.maximum(1 - (1 - np.clip((P[:, 2] - zs[0]) / 0.070, 0, 1)) ** 2, 0)) * 0.97 + 0.03
+        c, h = (t + b) / 2, np.maximum((t - b) / 2, 1e-3); ww, h = ww * (0.35 + 0.65 * cap), h * (0.40 + 0.60 * cap)
+        y = (P[:, 1] - c) / h; ww = ww * (1 - narrow * np.clip(y * 0.5 + 0.5, 0, 1.2))
+        d = ((np.abs(P[:, 0] / ww) ** power + np.abs(y) ** power) ** (1 / power) - 1) * np.minimum(ww, h)
+        past = np.maximum(np.maximum(zs[0] - P[:, 2], P[:, 2] - zs[-1]), 0)
+        return np.where(past > 0, np.hypot(np.maximum(d, 0), past), np.maximum(d, zs[0] - P[:, 2]))
+    return f
+
+
+def muzzle(height, back, tip):
+    """Rays for sewing or planting teeth round a lip, from one corner to the other."""
+    z, fan = np.linspace(back, tip, 40), np.linspace(0, np.pi, 30)[1:-1]
+    row = np.stack([z * 0, height(z), z], 1)
+    return (np.concatenate([row, np.tile([[0, height(tip), tip]], (28, 1)), row[::-1]]),
+            np.concatenate([np.tile([[-1.0, 0, 0]], (40, 1)), np.stack([-np.cos(fan), fan * 0, -np.sin(fan)], 1), np.tile([[1.0, 0, 0]], (40, 1))]))
+
+
+def slab(at, up, face, outline, rim, thick):
+    """A stuffed plate with a rolled edge. outline: (across, up) corners. Returns
+    the shape, its distance from the edge, and the crease inside the roll."""
+    c, up = A(*at), unit(A(*up)); n = unit(A(*face) - up * (A(*face) @ up)); B = np.stack([np.cross(up, n), up, n], 1)
+    o = np.asarray(outline, F); nxt = np.roll(o, -1, 0); e = nxt - o; round_ = rim * 1.6
+    def flat(q):
+        d, inside = np.full(len(q), 1e9), np.zeros(len(q), bool)
+        for a, b, s in zip(o, nxt, e):
+            k = np.clip((q - a) @ s / (s @ s), 0, 1); d = np.minimum(d, np.linalg.norm(q - a - k[:, None] * s, axis=1))
+            hit = (a[1] > q[:, 1]) != (b[1] > q[:, 1])
+            inside ^= hit & (q[:, 0] < s[0] * (q[:, 1] - a[1]) / (s[1] if s[1] else 1e-9) + a[0])
+        return np.where(inside, -d, d) - round_
+    def edge_(P): return flat(((P - c) @ B)[:, :2])
+    def f(P):
+        q = (P - c) @ B; d = flat(q[:, :2]); h = np.abs(q[:, 2])
+        fill = thick * (0.42 + 0.58 * (1 - np.exp(np.minimum(d + rim, 0) / 0.030)))
+        return smin(np.maximum(h - fill, d + rim) * 0.9, np.hypot(d + rim, q[:, 2]) - rim, 0.0015)
+    mid = A(0, o[:, 1].mean()); creases = []; a = np.linspace(0, 2 * np.pi, 140, endpoint=False); way = np.stack([np.cos(a), np.sin(a)], 1)
+    lo, hi = np.zeros(140), np.full(140, 1.0)
+    for _ in range(24):
+        m = (lo + hi) / 2; k = flat(mid + way * m[:, None]) < -2.0 * rim; lo, hi = np.where(k, m, lo), np.where(k, hi, m)
+    for side in (-1, 1): creases.append(np.concatenate([mid + way * lo[:, None], np.full((140, 1), side * thick * 0.5)], 1) @ B.T + c)
+    return f, edge_, creases
+
+
 class Part:
     def __init__(self, shape, box, tris, skin, fabric, voxel, soft, folds, lumps):
         self.shape, self.box, self.tris, self.skin, self.fabric = shape, box, tris, skin, fabric
@@ -74,8 +121,8 @@ class Solid:
 
 
 class Workshop:
-    def __init__(self, name, size=None):
-        self.name, self.began = name, time.time()
+    def __init__(self, name, size=None, grow=1.0):
+        self.name, self.began, self.grow = name, time.time(), grow
         self.size = size or (int(sys.argv[1]) if len(sys.argv) > 1 else 2048)
         self.out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", name)
         os.makedirs(self.out, exist_ok=True)
@@ -298,7 +345,7 @@ class Workshop:
             q = {k: np.concatenate(v) for k, v in self.plumes.items()}
             j, w = np.zeros((len(q["v"]), 4), np.uint16), np.zeros((len(q["v"]), 4), np.float32); j[:, 0], w[:, 0] = q["j"], 1
             surfaces.append(dict(name="feathers", v=q["v"], n=q["n"], t=q["t"], uv=q["u"], uv2=q["u2"], j=j, w=w, c=q["c"], both=True))
-        write_glb("%s/%s.glb" % (self.out, self.name), self.bones, surfaces)
+        write_glb("%s/%s.glb" % (self.out, self.name), self.bones, surfaces, self.grow)
         say("done:", {s["name"]: len(s["t"]) for s in surfaces}, "triangles")
 
 

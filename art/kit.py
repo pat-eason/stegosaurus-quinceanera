@@ -433,7 +433,7 @@ def hexa(text):
 
 # ---------------------------------------------------------------- glb
 
-def write_glb(path, bones, surfaces):
+def write_glb(path, bones, surfaces, grow=1.0):
     """bones: [name, parent index, place]. surfaces: dicts of arrays."""
     blob, views, accs = bytearray(), [], []
 
@@ -452,9 +452,10 @@ def write_glb(path, bones, surfaces):
         accs.append(acc)
         return len(accs) - 1
 
+    bones = [(n, p, np.asarray(at) * grow) for n, p, at in bones]
     prims, mats = [], []
     for s in surfaces:
-        at = {"POSITION": put(s["v"].astype("f4"), "VEC3", 34962, True), "NORMAL": put(s["n"].astype("f4"), "VEC3", 34962),
+        at = {"POSITION": put((s["v"] * grow).astype("f4"), "VEC3", 34962, True), "NORMAL": put(s["n"].astype("f4"), "VEC3", 34962),
               "JOINTS_0": put(s["j"].astype("u2"), "VEC4", 34962), "WEIGHTS_0": put(s["w"].astype("f4"), "VEC4", 34962)}
         if "tan" in s: at["TANGENT"] = put(s["tan"].astype("f4"), "VEC4", 34962)
         if "uv" in s: at["TEXCOORD_0"] = put(s["uv"].astype("f4"), "VEC2", 34962)

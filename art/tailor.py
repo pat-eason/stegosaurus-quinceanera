@@ -226,5 +226,5 @@ class Tailor:
             P, N = s["v"], s["n"]
             both = [shade(P + n * 0.001, n, V, T, rays=20, far=0.09) for n in (N, -N)]
             s["uv2"][:, 1] = both[0]; s["c"][:, 3] = both[1]; s["name"], s["both"] = kind, kind != "gilded"
-        out = os.path.join(self.girl.out, self.name + ".glb"); write_glb(out, self.bones, list(join.values()))
+        out = os.path.join(self.girl.out, self.name + ".glb"); write_glb(out, self.bones, list(join.values()), self.girl.grow)
         print("dress", {k: len(s["t"]) for k, s in join.items()}, "%.0fs" % (time.time() - self.began))

@@ -45,17 +45,6 @@ w.patch(body, (-0.01, 0.875, -0.205), (-0.88, 0.0, 0.47), box(0.055, 0.060), SPO
 SPLAY = 0.016
 def splay(P, s):
     k = np.clip((P[:, 1] - 0.10) / 0.28, 0, 1); Q = P.copy(); Q[:, 0] -= s * SPLAY * (1 - k * k * (3 - 2 * k)); return Q
-def snoutish(z, half, top, bottom, narrow, power=2.4):
-    zs = A(*z)
-    def f(P):
-        ww, t, b = (interp(P[:, 2], zs, A(*k)) for k in (half, top, bottom))
-        cap = np.sqrt(np.maximum(1 - (1 - np.clip((P[:, 2] - zs[0]) / 0.070, 0, 1)) ** 2, 0)) * 0.97 + 0.03
-        c, h = (t + b) / 2, np.maximum((t - b) / 2, 1e-3); ww, h = ww * (0.35 + 0.65 * cap), h * (0.40 + 0.60 * cap)
-        y = (P[:, 1] - c) / h; ww = ww * (1 - narrow * np.clip(y * 0.5 + 0.5, 0, 1.2))
-        d = ((np.abs(P[:, 0] / ww) ** power + np.abs(y) ** power) ** (1 / power) - 1) * np.minimum(ww, h)
-        past = np.maximum(np.maximum(zs[0] - P[:, 2], P[:, 2] - zs[-1]), 0)
-        return np.where(past > 0, np.hypot(np.maximum(d, 0), past), np.maximum(d, zs[0] - P[:, 2]))
-    return f
 
 EYE = [(A(0.080 * s, 1.108, -0.262), 0.055, unit(A(0.34 * s, 0.06, -0.94))) for s in (-1, 1)]
 snout = snoutish((-0.500, -0.46, -0.40, -0.33, -0.26, -0.17, -0.10), (0.071, 0.076, 0.080, 0.089, 0.104, 0.112, 0.10), (1.036, 1.046, 1.062, 1.083, 1.112, 1.15, 1.15), (0.978, 0.976, 0.984, 1.000, 1.018, 1.030, 1.03), 0.36)
@@ -79,11 +68,6 @@ def head_cloth(P, N):
     return np.where(inside, MOUTH, TEAL)
 stiff = [(w.id("head"), A(0, 1.1, -0.2), A(0, 1.1, -0.4))]
 head = w.part(head_shape, (-0.16, 0.94, -0.53), (0.16, 1.22, -0.06), 8000, stiff, head_cloth, voxel=0.0033, lumps=0.0010)
-def muzzle(height, back, tip):
-    z, fan = np.linspace(back, tip, 40), np.linspace(0, np.pi, 30)[1:-1]
-    row = np.stack([z * 0, height(z), z], 1)
-    return (np.concatenate([row, np.tile([[0, height(tip), tip]], (28, 1)), row[::-1]]),
-            np.concatenate([np.tile([[-1.0, 0, 0]], (40, 1)), np.stack([-np.cos(fan), fan * 0, -np.sin(fan)], 1), np.tile([[1.0, 0, 0]], (40, 1))]))
 w.seam(head, lay(head_shape, *muzzle(lip, -0.165, -0.45), far=0.2, many=90), puff=0.0026, slant=0.0, length=0.013)
 z = np.linspace(-0.46, -0.24, 60); turn = np.linspace(0.0, 2.5, 60)
 w.seam(head, lay(head_shape, np.concatenate([np.stack([z * 0, interp(z, (-0.46, -0.24), (1.01, 1.09)), z], 1), np.tile([[0, 1.085, -0.205]], (60, 1))]),
