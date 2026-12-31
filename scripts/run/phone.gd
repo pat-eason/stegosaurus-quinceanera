@@ -294,7 +294,7 @@ static func _names(app: String, account: Dictionary) -> VBoxContainer:
 
 
 static func _likes(of: Dictionary) -> int:
-	return absi(hash(of.caption)) % 180 + 24
+	return int(of.get("stomps", absi(hash(of.caption)) % 180 + 24))
 
 
 static func _on_extinctagram(of: Dictionary, wide: float) -> Control:
@@ -322,6 +322,8 @@ static func _on_extinctagram(of: Dictionary, wide: float) -> Control:
 	under.add_child(said(APP, "", of.caption))
 	for comment: Dictionary in of.comments:
 		under.add_child(said(APP, Apps.account(comment.by).at, comment.text, &"small"))
+	if of.has("when"):
+		under.add_child(Apps.label(APP, of.when, &"small", "soft"))
 	if of.get("badge", "") != "":
 		under.add_child(_button(APP, of.badge, of.get("pinned", false)))
 	column.add_child(_inset(under))

@@ -40,7 +40,9 @@
       "estela.sorry",
       "what tail"
      ]
-    ]
+    ],
+    "stomps": 212,
+    "when": "an era ago"
    },
    {
     "id": "dress",
@@ -56,7 +58,9 @@
       "mama.with.pins",
       "Never mind. I already made the big one."
      ]
-    ]
+    ],
+    "stomps": 188,
+    "when": "2 eras ago"
    },
    {
     "id": "music",
@@ -76,7 +80,9 @@
       "maya.has.tape",
       "he said REGULAR. frame this"
      ]
-    ]
+    ],
+    "stomps": 97,
+    "when": "2 eras ago"
    },
    {
     "id": "flowers",
@@ -92,7 +98,9 @@
       "a.chuy",
       "it’s a PHOTO how"
      ]
-    ]
+    ],
+    "stomps": 143,
+    "when": "3 eras ago"
    }
   ]
  },
@@ -118,5 +126,6 @@
  "ending_photo": {
   "photo": "estela-tail.jpg",
   "note": "Not part of the profile. Last post of the stage's feed when the ribbon is found: same mirror and pose, tail in a bow, lamp mended."
- }
+ },
+ "app": "extinctagram"
 }

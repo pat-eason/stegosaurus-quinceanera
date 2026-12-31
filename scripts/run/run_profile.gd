@@ -62,7 +62,7 @@ func _fill(at := 0.0) -> void:
 	_posts = facts.posts
 	for post: Dictionary in _posts:
 		var pinned := is_pinned(post.id)
-		_phone.add(Phone.post({"by": "estela", "app": "extinctagram", "caption": post.caption, "photo": load("res://assets/profile/" + post.photo),
+		_phone.add(Phone.post({"by": "estela", "app": "extinctagram", "caption": post.caption, "stomps": post.stomps, "when": post.when, "photo": load("res://assets/profile/" + post.photo),
 			"comments": post.comments.map(func(c: Array) -> Dictionary: return {"by": _whose(c[0]), "text": c[1]}),
 			"pinned": pinned, "badge": "Pinned in your notebook" if pinned else "Pin it in your notebook"}, _phone.screen_width()), "extinctagram")
 	_phone.scroll(at)
