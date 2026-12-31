@@ -20,6 +20,8 @@ var _busy := false
 var _note := Label.new()
 var _size := 0
 var _set := Node3D.new()
+var _home := Transform3D.IDENTITY
+var _reach := 0.0
 
 
 func _ready() -> void:
@@ -127,12 +129,24 @@ func twirl() -> void:
 		if angle > TAU + PI / 2 and not struck[0]:
 			struck[0] = true
 			_launch_cake(), 0.0, TAU + PI, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_lean_in(0.40, Vector3(1.4, 0.4, -0.35), 1.9)
 	await spin.finished
 	estela.striking = false
 	estela.tail_swing = 0.0
 	estela.sorry = true
-	await get_tree().create_timer(5.5).timeout
+	await get_tree().create_timer(4.2).timeout
+	_lean_in(1.0, Vector3.ZERO, 1.6)
+	await get_tree().create_timer(2.6).timeout
 	_busy = false
+
+
+## From the whole party to a few faces, or back out again.
+func _lean_in(share: float, toward: Vector3, seconds: float) -> void:
+	var home := _home
+	var there := home
+	if share < 1.0:
+		there.origin = hall.center(hall.rules.mark) + toward + home.basis.z * (_reach * share)
+	create_tween().tween_property(camera, "position", there.origin, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
 func _launch_cake() -> void:
@@ -142,10 +156,9 @@ func _launch_cake() -> void:
 	fly.tween_method(func(t: float) -> void:
 		cake.position = from.lerp(to, t) + Vector3.UP * sin(PI * t) * 1.5
 		cake.rotation = Vector3(0.4 * t, PI, 2.6 * t), 0.0, 1.0, 0.7)
-	crowd.startle(from)
+	await fly.finished # Every pupil follows the cake. The gasp waits for the splat.
 	for guest in guests:
 		guest.feel(Puppet.Mood.UNMET, to)
-	await fly.finished
 	guests[2].boing(-6.0)
 	crowd.startle(to)
 
@@ -199,6 +212,8 @@ func _frame() -> void:
 	var distance := maxf((room.size.x - 0.5) / (2.0 * half * view.x / view.y), (room.size.y * 0.66 + 2.4) / (2.0 * half))
 	var turn := Basis.from_euler(Vector3(deg_to_rad(-36), 0, 0))
 	camera.transform = Transform3D(turn, Vector3(0, 0.5, room.get_center().y + 0.1) + turn.z * distance)
+	_home = camera.transform
+	_reach = distance
 	camera.far = distance + 40.0
 
 
