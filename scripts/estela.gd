@@ -56,6 +56,16 @@ var _clock := 0.0
 var _speed := 0.0
 var _last_position := Vector3.INF
 
+# One hop per six exposures. The lean catches up a pose after lift-off.
+const HOP := [0.0, 0.82, 1.06, 0.98, 0.58, 0.0]
+const SWAY := [0.0, 0.36, 0.94, 1.06, 0.84, 0.18]
+var _cheer_pose := 0
+# Gasp first. The head dips past its mark, then the tail curls in behind it.
+const BOW := [0.46, 1.06, 1.0, 1.0]
+const TUCK := [0.18, 0.84, 1.04, 1.0]
+const SHIVER := [0.0, 0.025, -0.012, 0.0]
+var _sorry_pose := 0
+
 
 func _ready() -> void:
 	for spec: Array in BONES:
@@ -75,48 +85,80 @@ func _ready() -> void:
 ## Between poses, stay put even though the tween carries on underneath.
 func _process(delta: float) -> void:
 	super(delta)
-	if Pace.ticks(delta):
-		_held = global_transform
-	skeleton.top_level = Pace.poses_per_second != Pace.SMOOTH
-	if skeleton.top_level:
-		skeleton.global_transform = _held * Transform3D(Basis.from_euler(_lean), _lift)
-	else:
+	if Pace.poses_per_second == Pace.SMOOTH:
+		skeleton.top_level = false
 		skeleton.transform = Transform3D(Basis.from_euler(_lean), _lift)
 
 
 func pose(delta: float) -> void:
 	_clock += delta
+	var on_twos := Pace.poses_per_second == Pace.ON_TWOS
 	if _last_position == Vector3.INF:
 		_last_position = global_position
 	var moved := global_position.distance_to(_last_position)
 	_last_position = global_position
+	if on_twos and moved > POSE_JUMP:
+		moved = 0.0
+		_speed = 0.0
 	_speed = lerpf(_speed, moved / delta, 1.0 - exp(-12.0 * delta))
 	_phase += moved * 7.0
 	var stride := clampf(_speed, 0.0, 1.0)
 
 	# The puppeteer's hand: a big bob on each step, a slow breath when idle.
-	var bob := absf(sin(_phase)) * 0.11 * stride + sin(_clock * 2.2) * 0.012
-	var party := absf(sin(_clock * 6.0)) * 0.14 if cheering else 0.0
+	var swing := sin(_phase)
+	var cheer := sin(_clock * 6.0) if cheering else 0.0
+	var party := absf(cheer) * 0.14
+	if on_twos:
+		# Snap through the passing pose, linger at full extension.
+		swing = clampf(swing * 1.35, -1.0, 1.0)
+	if cheering and on_twos:
+		var beat := _cheer_pose % HOP.size()
+		party = HOP[beat] * 0.14
+		cheer = SWAY[beat] * (1.0 if _cheer_pose < HOP.size() else -1.0)
+		_cheer_pose = (_cheer_pose + 1) % (2 * HOP.size())
+	else:
+		_cheer_pose = 0
+	var bob := absf(swing) * 0.11 * stride + sin(_clock * 2.2) * 0.012
 	_lift = Vector3(0, bob + party, 0)
-	_lean = Vector3(0, 0, sin(_phase) * 0.09 * stride + (sin(_clock * 6.0) * 0.12 if cheering else 0.0))
+	_lean = Vector3(0, 0, swing * 0.09 * stride + cheer * 0.12)
+	if Pace.poses_per_second != Pace.SMOOTH:
+		_held = global_transform
+		skeleton.top_level = true
+		skeleton.global_transform = _held * Transform3D(Basis.from_euler(_lean), _lift)
 	turn("chest", Vector3(sin(_phase * 2.0) * 0.06 * stride, 0, 0))
-	turn("leg_fl", Vector3(sin(_phase) * 0.6 * stride, 0, 0))
-	turn("leg_br", Vector3(sin(_phase) * 0.6 * stride, 0, 0))
-	turn("leg_fr", Vector3(-sin(_phase) * 0.6 * stride, 0, 0))
-	turn("leg_bl", Vector3(-sin(_phase) * 0.6 * stride, 0, 0))
+	turn("leg_fl", Vector3(swing * 0.6 * stride, 0, 0))
+	turn("leg_br", Vector3(swing * 0.6 * stride, 0, 0))
+	turn("leg_fr", Vector3(-swing * 0.6 * stride, 0, 0))
+	turn("leg_bl", Vector3(-swing * 0.6 * stride, 0, 0))
 	for i in 4:
 		turn("tail%d" % (i + 1), Vector3(0, (0.0 if striking else sin(_clock * 1.7 - i * 0.6) * 0.10) + tail_swing, 0))
 	turn("neck1", Vector3(sin(_clock * 1.3) * 0.05, sin(_clock * 0.9) * 0.10, 0))
 	var chatter := absf(sin(_clock * 9.0)) * 0.35 if cheering or stride > 0.3 else 0.0
 	turn("jaw", Vector3(-0.22 - chatter, 0, 0))
+	# Follow the windup tween all the way to a rigid contact pose.
+	_spring_limit = 1.0
+	if on_twos and striking and not sorry:
+		_spring_limit = minf(1.0, absf(tail_swing) * 5.0)
+	if _sorry_pose > 0 and (not sorry or not on_twos):
+		turn("neck2", Vector3.ZERO)
+		_sorry_pose = 0
 	if sorry:
 		var shiver := sin(_clock * 22.0) * 0.025
-		turn("chest", Vector3(-0.16, 0, 0))
-		turn("neck1", Vector3(-0.42, shiver, 0))
-		turn("neck2", Vector3(0.22, 0, 0.16))
+		var bow := 1.0
+		var tuck := 1.0
+		if on_twos:
+			# Let the bow settle without a second dip from the neck spring.
+			_spring_limit = 0.28
+			bow = BOW[_sorry_pose]
+			tuck = TUCK[_sorry_pose]
+			shiver = SHIVER[_sorry_pose]
+			_sorry_pose = mini(_sorry_pose + 1, BOW.size() - 1)
+		turn("chest", Vector3(-0.16 * bow, 0, 0))
+		turn("neck1", Vector3(-0.42 * bow, shiver, 0))
+		turn("neck2", Vector3(0.22, 0, 0.16) * bow)
 		turn("jaw", Vector3(-0.9, 0, 0))
 		for i in 4: # Hiding the evidence.
-			turn("tail%d" % (i + 1), Vector3(0.10, 0.48, 0))
+			turn("tail%d" % (i + 1), Vector3(0.10, 0.48, 0) * tuck)
 
 
 func _build_body() -> void:
