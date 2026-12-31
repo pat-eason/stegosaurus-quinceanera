@@ -284,13 +284,13 @@ func _ribbon(points: Array[Vector3], across: Array[Vector3], width: float) -> Ar
 	return tool.commit()
 
 
-## A felt phone in a quilted case, seen from the back. No screen, no brand.
+## A felt phone in a woolly case, seen from the back. No screen, no brand.
 func _phone() -> Node3D:
 	var phone := Node3D.new()
-	Felt.add(phone, _slab(Vector2(0.13, 0.23), 0.05, 0.05), Felt.patterned(Felt.Pattern.GINGHAM, Color("fff0dc"), Color("7fd0c4"), 14.0))
-	Cutout.sew(phone, _rounded(Vector2(0.13, 0.23), 0.05), 0.052, PINK, 0.018, Vector3(0.034, 0.008, 0.010))
-	for z: float in [-0.155, -0.075]:
-		Felt.button(phone, Vector3(-0.065, 0.055, z), Vector3.ZERO, 0.034, Color("4a2b45"))
+	Felt.add(phone, _slab(Vector2(0.13, 0.23), 0.05, 0.05), Felt.material(Color("8fd6ca")))
+	Felt.add(phone, _slab(Vector2(0.036, 0.082), 0.036, 0.016), Felt.material(CREAM, false), Vector3(-0.065, 0.048, -0.115))
+	for z: float in [-0.152, -0.078]:
+		Felt.add(phone, _round(0.027), Felt.shiny(Color("3a2438"), 0.12), Vector3(-0.065, 0.064, z), Vector3(1, 0.4, 1))
 	_glow(phone, Vector3(0.0, 0.06, -0.155), 0.018)
 	Felt.add(phone, Felt.ball(0.05), Felt.material(PINK), Vector3(0.03, 0.05, 0.10), Vector3(1, 0.4, 1))
 	return phone
@@ -381,6 +381,7 @@ func _heart(parent: Node, at: Vector2, size: float, turn: float) -> void:
 func _pose_for_photo(girl: Puppet) -> void:
 	girl.set_process(false)
 	_round_eyes(girl)
+	_calm_wool(girl)
 
 
 func _round_eyes(girl: Puppet) -> void:
@@ -389,6 +390,16 @@ func _round_eyes(girl: Puppet) -> void:
 			if part.mesh is SphereMesh:
 				part.mesh.radial_segments = 64
 				part.mesh.rings = 32
+
+
+## The strands in the wool are made for the game's distance, too bold up close.
+func _calm_wool(girl: Puppet, grain := 0.2) -> void:
+	for part: MeshInstance3D in girl.skeleton.find_children("*", "MeshInstance3D", false, false):
+		for i in part.get_surface_override_material_count():
+			var mat := part.get_surface_override_material(i) as ShaderMaterial
+			if mat and mat.shader.resource_path.ends_with("stuffed.gdshader"):
+				mat.set_shader_parameter(&"grain", grain)
+				mat.set_shader_parameter(&"relief", 0.6)
 
 
 func _sun_sticker(parent: Node, at: Vector2, radius: float) -> void:
@@ -435,6 +446,7 @@ func _sit(shot: Shot, girl: BirthdayGirl) -> BirthdayGirl:
 	shot.room.add_child(girl)
 	girl.posing = true
 	_round_eyes(girl)
+	_calm_wool(girl)
 	return girl
 
 
@@ -459,13 +471,56 @@ func _estela(shot: Shot) -> void:
 	var lamp := _place(shot.room, HallThings.make(&"lamp"), Vector3(-0.62, 0.0, 1.0))
 	shot.move = func(t: float) -> void:
 		# The whole tail swings from its root, so the tip moves most.
-		girl.turn("tail1", Vector3(-0.80, 0.80 + 0.05 * (t * 2.0 - 1.0), 0))
-		girl.turn("tail2", Vector3(-0.42, 0.15, 0))
-		girl.turn("tail3", Vector3(-0.22, 0, 0))
-		girl.turn("tail4", Vector3(0.25, 0.3, 0))
+		girl.turn("tail1", Vector3(-0.55, 1.15 + 0.05 * (t * 2.0 - 1.0), 0))
+		girl.turn("tail2", Vector3(-0.35, 0.15, 0))
+		girl.turn("tail3", Vector3(-0.25, 0, 0))
+		girl.turn("tail4", Vector3(-0.10, 0.1, 0))
 		lamp.rotation_degrees = Vector3(0, 0, 27 + 1.6 * t)
+	_long_tail(girl)
 	shot.move.call(0.5)
 	_grab_ribbon(shot.room, girl, Vector3(-0.12, 1.24, 2.44))
+
+
+## Pulls her tail out a little, so it can be seen past the rest of her.
+func _long_tail(girl: Estela) -> void:
+	girl.shift("tail1", Vector3(0.10, 0.10, -0.04))
+	for i in range(2, 5):
+		girl.shift("tail%d" % i, Vector3(0, 0, 0.05))
+
+
+## Takes off whatever the gown hangs on these joints, such as the crown.
+func _take_off(girl: Estela, joints: Array[String]) -> void:
+	var gown := girl._gown
+	var rest := ArrayMesh.new()
+	var cloths: Array[Material] = []
+	for surface in gown.mesh.get_surface_count():
+		var arrays := gown.mesh.surface_get_arrays(surface)
+		var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var many := bones.size() / (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var gone := {}
+		for bind in gown.skin.get_bind_count():
+			for joint in joints:
+				if String(gown.skin.get_bind_name(bind)).begins_with(joint):
+					gone[bind] = true
+		var kept := PackedInt32Array()
+		for i in range(0, corners.size(), 3):
+			var first := corners[i] * many
+			var heaviest := first
+			for k in range(first, first + many):
+				if weights[k] > weights[heaviest]:
+					heaviest = k
+			if not gone.has(bones[heaviest]):
+				kept.append_array(corners.slice(i, i + 3))
+		if kept.is_empty():
+			continue
+		arrays[Mesh.ARRAY_INDEX] = kept
+		rest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		cloths.append(gown.get_surface_override_material(surface))
+	gown.mesh = rest
+	for i in cloths.size():
+		gown.set_surface_override_material(i, cloths[i])
 
 
 ## The last post of her stage: the same mirror, the tail on purpose.
@@ -476,10 +531,13 @@ func _estela_proud(shot: Shot) -> void:
 	var lamp := _place(shot.room, HallThings.make(&"lamp"), Vector3(-1.02, 0.0, 1.0), Vector3(0, 0, 4))
 	_bandage(lamp, Vector3(0, 0.46, 0))
 	_bandage(lamp, Vector3(0, 0.74, 0))
-	girl.turn("tail1", Vector3(-0.62, 1.25, 0))
-	girl.turn("tail2", Vector3(-0.62, 0.45, 0))
-	girl.turn("tail3", Vector3(-0.32, 0.10, 0))
-	girl.turn("tail4", Vector3(0.05, 0, 0))
+	girl.gown = true
+	_take_off(girl, ["leg_"]) # Hard to hold a phone in a slipper.
+	_long_tail(girl)
+	girl.turn("tail1", Vector3(-0.66, 1.02, 0))
+	girl.turn("tail2", Vector3(-0.35, 0.15, 0))
+	girl.turn("tail3", Vector3(-0.25, 0, 0))
+	girl.turn("tail4", Vector3(-0.10, 0.1, 0))
 	var tail := girl.skeleton.get_bone_global_pose(girl.skeleton.find_bone("tail4"))
 	var knot := tail.origin + (shot.from - tail.origin).normalized() * 0.11
 	var bow := _place(girl.holder("tail4"), _bow(Color("ff8fc0")), Vector3.ZERO)
@@ -515,10 +573,6 @@ func _mirror(shot: Shot) -> Estela:
 	girl.turn("head", Vector3(0.10, -0.06, 0.24))
 	girl.turn("jaw", Vector3(-0.42, 0, 0))
 	girl.turn("leg_fr", Vector3(1.85, 0, 0.45))
-	# The game's nostrils have eight sides, which shows this close.
-	var nose := girl.holder("head")
-	for side: int in [-1, 1]:
-		Felt.add(nose, _round(0.0168), Felt.material(Color("4c5f3f"), false), Vector3(0.05 * side, 0.09, -0.34))
 	_place(girl.holder("leg_fr"), _phone(), Vector3(0.0, -0.335, -0.28), Vector3(180, 180, 0), 0.82)
 
 	_bedroom(room)
@@ -526,11 +580,11 @@ func _mirror(shot: Shot) -> Estela:
 	_place(room, Decor.make(&"paper_fans", 1), Vector3(1.22, 1.0, 2.5), facing, 1.15)
 	_bulb(room, Vector3(-1.0, 1.0, 0.9), Color("ffa850"), 1.3, 2.6)
 
-	_bulb(room, shot.from + Vector3(0.25, 0.25, 0.1), Color("fff1e2"), 1.0, 5.0, true)
+	_bulb(room, shot.from + Vector3(0.25, 0.25, 0.1), Color("f3fff0"), 1.25, 5.0, true)
 
 	_heart(shot.stickers, Vector2(0.71, -0.50), 0.13, -12)
 	_daisy(shot.stickers, Vector2(0.52, -0.74), 0.09, 40)
-	_daisy(shot.stickers, Vector2(-0.60, 0.79), 0.10, 10)
+	_daisy(shot.stickers, Vector2(-0.85, 0.83), 0.10, 10)
 	_daisy(shot.stickers, Vector2(0.22, 0.86), 0.08, -20)
 	return girl
 
@@ -589,48 +643,42 @@ func _estela_dress(shot: Shot) -> void:
 	_bedroom(room)
 	_bulb(room, shot.from + Vector3(0.3, 0.3, 0.1), Color("fff1e2"), 1.3, 6.0, true)
 
-	# The game's gown on nobody: an unseen Estela, stood up straight.
+	# Her own gown on nobody: an unseen Estela, seen from behind.
 	var nobody := Estela.new()
 	room.add_child(nobody)
 	_pose_for_photo(nobody)
-	nobody.position = Vector3(0, 0.03, -0.12)
+	nobody.position = Vector3(0, 0.40, -0.10)
+	nobody.rotation.y = PI
 	nobody.scale = Vector3.ONE * 0.82
-	nobody.skeleton.set_bone_pose_position(nobody.skeleton.find_bone("chest"), Vector3(0, 0.46, 0.06))
-	nobody.turn("chest", Vector3(PI / 2, 0, 0))
-	for side: int in [-1, 1]: # Empty sleeves hang down and out.
-		nobody.turn("leg_fl" if side < 0 else "leg_fr", Vector3(-PI / 2, 0, 0.75 * side))
+	nobody.gown = true
+	_take_off(nobody, ["leg_", "head", "neck", "plate"])
 	for part in nobody.skeleton.get_children():
 		if part is Node3D:
-			part.visible = false
-	var gown := Gown.new()
-	nobody.add_child(gown)
-	gown.wear(nobody, {"skirt": "bell", "cloth": 0, "trim": 0, "bow": 0, "crown": 0})
-	for part in nobody.skeleton.get_children():
-		if part is BoneAttachment3D and part.bone_name == "head":
-			part.visible = false
+			part.visible = part == nobody._gown
 	var wood := Felt.shiny(Color("a8643c"))
-	Felt.add(room, Felt.tube(0.03, 0.03, 2.3), wood, Vector3(0, 1.72, -0.1), Vector3.ONE, Vector3(0, 0, 90))
+	Felt.add(room, Felt.tube(0.03, 0.03, 2.6), wood, Vector3(0, 1.82, -0.1), Vector3.ONE, Vector3(0, 0, 90))
 	for side: int in [-1, 1]:
-		Felt.add(room, Felt.tube(0.03, 0.03, 1.74), wood, Vector3(side * 1.1, 0.86, -0.1))
-		Felt.add(room, _round(0.055), wood, Vector3(side * 1.16, 1.72, -0.1))
-		Felt.add(room, Felt.pill(0.018, 0.30), wood, Vector3(side * 0.11, 1.20, -0.1), Vector3.ONE, Vector3(0, 0, 62 * side))
-	Felt.add(room, Felt.tube(0.012, 0.012, 0.47), Felt.shiny(GOLD, 0.25), Vector3(0, 1.48, -0.1))
+		Felt.add(room, Felt.tube(0.03, 0.03, 1.84), wood, Vector3(side * 1.25, 0.91, -0.1))
+		Felt.add(room, _round(0.055), wood, Vector3(side * 1.31, 1.82, -0.1))
+		Felt.add(room, Felt.pill(0.018, 0.34), wood, Vector3(side * 0.13, 1.21, -0.1), Vector3.ONE, Vector3(0, 0, 62 * side))
+	Felt.add(room, Felt.tube(0.012, 0.012, 0.56), Felt.shiny(GOLD, 0.25), Vector3(0, 1.54, -0.1))
 
 	var girl := Estela.new()
 	room.add_child(girl)
 	_pose_for_photo(girl)
-	girl.position = Vector3(0.19, 0, 0.40)
+	girl.position = Vector3(0.05, 0, 0.62)
 	girl.rotation.y = PI / 2
-	girl.turn("neck1", Vector3(-0.25, 0.05, 0))
-	girl.turn("neck2", Vector3(-0.10, -0.25, 0))
-	girl.turn("head", Vector3(0.38, -1.0, 0.10))
-	girl.turn("jaw", Vector3(-0.12, 0, 0))
+	_long_tail(girl)
+	girl.shift("neck1", Vector3(0, 0.06, -0.13))
+	girl.turn("neck1", Vector3(0.05, 0.05, 0))
+	girl.turn("head", Vector3(0.20, -0.75, 0.10))
+	girl.turn("jaw", Vector3(0.15, 0, 0))
 	girl.look_at_point(Vector3(-4.0, 4.0, -2.0)) # Whistling, basically.
 	shot.move = func(t: float) -> void:
-		girl.turn("tail1", Vector3(-0.72, 0.42, 0))
-		girl.turn("tail2", Vector3(-0.15, 0.80, 0))
-		girl.turn("tail3", Vector3(0.20, 0.85, 0))
-		girl.turn("tail4", Vector3(0.15, 0.75 + 0.06 * t, 0))
+		girl.turn("tail1", Vector3(-0.35, 0.55, 0))
+		girl.turn("tail2", Vector3(0, 0.60, 0))
+		girl.turn("tail3", Vector3(0.05, 0.65, 0))
+		girl.turn("tail4", Vector3(0.05, 0.60 + 0.06 * t, 0))
 
 
 ## Abuelo's record player, and somebody's tail keeping time.
@@ -653,14 +701,17 @@ func _estela_music(shot: Shot) -> void:
 	var girl := Estela.new()
 	room.add_child(girl)
 	_pose_for_photo(girl)
-	girl.position = Vector3(-1.30, 0.10, -0.04)
+	girl.position = Vector3(-1.62, 0.18, -0.02)
 	girl.rotation.y = PI / 2
+	_long_tail(girl)
+	for i in range(2, 5):
+		girl.shift("tail%d" % i, Vector3(0, 0, 0.13))
 	shot.move = func(t: float) -> void:
 		record.rotation.y = 0.5 * t
-		girl.turn("tail1", Vector3(-0.45, 0.15, 0))
-		girl.turn("tail2", Vector3(-0.05, 0.10, 0))
-		girl.turn("tail3", Vector3(-0.30, 0.10, 0))
-		girl.turn("tail4", Vector3(-0.60 - 0.30 * t, 0, 0))
+		girl.turn("tail1", Vector3(-0.35, 0.10, 0))
+		girl.turn("tail2", Vector3(0.05, 0.05, 0))
+		girl.turn("tail3", Vector3(0.10, 0.05, 0))
+		girl.turn("tail4", Vector3(0.05 - 0.22 * t, 0, 0))
 
 
 ## A felt gramophone facing -Z. Returns the record, so it can spin.
@@ -670,9 +721,8 @@ func _record_player(parent: Node3D, at: Vector3) -> Node3D:
 	var gold := Felt.material(GOLD, false)
 	Felt.add(player, _slab(Vector2(0.27, 0.23), 0.04, 0.16), brown)
 	Felt.add(player, _slab(Vector2(0.285, 0.245), 0.05, 0.03), gold)
-	Cutout.sew(player, _rounded(Vector2(0.27, 0.23), 0.04), 0.162, CREAM, 0.02, Vector3(0.04, 0.01, 0.012))
 	for x: float in [-0.14, 0.0, 0.14]:
-		Felt.button(player, Vector3(x, 0.095, -0.232), Vector3(-90, 0, 0), 0.034, [PINK, Color("58b3b0"), GOLD][int(x * 7.2) + 1])
+		Felt.add(player, _round(0.032), Felt.material([PINK, Color("58b3b0"), GOLD][int(x * 7.2) + 1], false), Vector3(x, 0.095, -0.234), Vector3(1, 1, 0.55))
 	var record := _place(player, Node3D.new(), Vector3(0.02, 0.17, -0.02))
 	Felt.add(record, Cutout.extrude(Cutout.circle(0.19, 72), 0.016), Felt.material(Color("33232f"), false))
 	for ring: float in [0.10, 0.13, 0.16]:
@@ -691,7 +741,6 @@ func _record_player(parent: Node3D, at: Vector3) -> Node3D:
 	var bell := _place(neck, Node3D.new(), Vector3(-0.19, 0.45, 0.16), Vector3(-52, 24, 0))
 	Felt.add(bell, horn, Felt.material(Color("d8436f")))
 	Felt.add(bell, inside, Felt.patterned(Felt.Pattern.DOTS, Color("ffd9a0"), Color("f08a5d"), 12.0))
-	Felt.stitch_ring(bell, Vector3(0, 0.36, 0), 0.268, 44, Vector3(0.028, 0.012, 0.012), true)
 	# The arm rests its needle on the record.
 	Felt.add(player, Felt.pill(0.012, 0.24), gold, Vector3(-0.13, 0.215, 0.06), Vector3.ONE, Vector3(68, -40, 0))
 	return record
@@ -705,8 +754,8 @@ func _estela_flowers(shot: Shot) -> void:
 	shot.at = Vector3(0.0, 1.02, -0.6)
 	shot.roll = deg_to_rad(4)
 	shot.fov = 36.0
-	shot.focus = Vector3(0, 1.12, -0.85)
-	shot.lens = 0.024
+	shot.focus = Vector3(0, 1.12, -0.88)
+	shot.lens = 0.018
 	_bedroom(room)
 	_bulb(room, shot.from + Vector3(0.3, 0.35, 0.1), Color("fff1e2"), 1.1, 5.0, true)
 	_place(room, Decor.make(&"marigold_garland", 0), Vector3(0.2, 1.5, 2.45), Vector3(0, 180, 0), 1.2)
@@ -714,9 +763,9 @@ func _estela_flowers(shot: Shot) -> void:
 	var girl := Estela.new()
 	room.add_child(girl)
 	_pose_for_photo(girl)
+	girl.position.y = 0.09
 	girl.look_at_point(shot.from)
-	girl.turn("head", Vector3(-0.10, 0.05, -0.10))
-	girl.turn("jaw", Vector3(-0.05, 0, 0))
+	girl.turn("head", Vector3(-0.06, 0.05, -0.10))
 	var random := RandomNumberGenerator.new()
 	random.seed = 15
 	var colors: Array[Color] = [Color("ffad10"), Color("f87313"), Color("ffc93a"), Color("f2572f")]
@@ -745,11 +794,11 @@ func _marigold(parent: Node3D, at: Vector3, size: float, color: Color, spin: flo
 ## Her phone is down there somewhere. Whoever found it took this. She is chewing.
 func _brigida(shot: Shot) -> void:
 	var room := shot.room
-	shot.from = Vector3(0.22, 1.02, -1.36)
-	shot.at = Vector3(0.0, 1.42, -0.44)
+	shot.from = Vector3(0.24, 1.36, -1.52)
+	shot.at = Vector3(-0.07, 1.55, -0.46)
 	shot.roll = deg_to_rad(8)
-	shot.fov = 37.5
-	shot.focus = Vector3(0, 1.38, -0.54)
+	shot.fov = 33.0
+	shot.focus = Vector3(0, 1.62, -0.56)
 	shot.lens = 0.014
 	_air(room, Color("f0c4c0"), 0.42, Color("f6b26b"))
 	_sun(room, Vector3(-14, -140, 0), Color("ffb765"), 1.2)
@@ -775,7 +824,7 @@ func _brigida(shot: Shot) -> void:
 	girl.snack = true
 	girl.sleepy = 0.30
 	girl.mouth = 0.16
-	girl.hold = {"neck2": Vector3(0, 0, 0.10), "neck4": Vector3(0.10, 0.10, 0.12), "head": Vector3(0.05, 0.02, -0.12), "jaw": Vector3(0, 0, 0.14)}
+	girl.hold = {"neck2": Vector3(0, 0, 0.10), "neck4": Vector3(0.10, 0.10, 0.12), "head": Vector3(-0.22, 0.02, -0.12), "jaw": Vector3(0, 0, 0.10)}
 	girl.look_at_point(girl.to_global(Vector3(-3.0, 1.15, -2.2))) # That cloud.
 	_sun_sticker(shot.stickers, Vector2(-0.66, 0.66), 0.13)
 	_cloud_sticker(shot.stickers, Vector2(0.70, -0.52), 0.15, -6)
@@ -794,10 +843,10 @@ func _cloud(room: Node3D, at: Vector3, size: float) -> void:
 func _valentina(shot: Shot) -> void:
 	var room := shot.room
 	shot.from = Vector3(0, 1.13, -1.75)
-	shot.at = Vector3(0, 1.10, 0)
+	shot.at = Vector3(0, 1.09, 0)
 	shot.fov = 26.0
-	shot.focus = Vector3(0, 1.16, -0.18)
-	shot.lens = 0.012
+	shot.focus = Vector3(0, 1.10, -0.33)
+	shot.lens = 0.007
 	_air(room, Color("ffd3ea"), 0.42, Color("43204f"))
 	Felt.add(room, Felt.box(Vector3(6, 4, 0.1)), Felt.material(Color("4b2259"), false), Vector3(0, 1.2, 0.9))
 	_bulb(room, Vector3(0, 1.16, -1.9), Color("fff4ee"), 1.45, 5.0, true)
@@ -813,7 +862,7 @@ func _valentina(shot: Shot) -> void:
 	girl.eyes[1].target = stray + Vector3(0.6, -0.5, 0)
 	_ring_light(girl)
 	_iced_coffee(room, Vector3(-0.222, 0.838, -0.225))
-	var feather := _place(room, Valentina.loose_feather(Color("ffc02e"), 0.17), stray)
+	var feather := _place(room, Valentina.loose_feather(Color("ffc02e"), 0.115), stray)
 	shot.move = func(t: float) -> void:
 		feather.position = stray + Vector3(0.003, -0.008, 0) * t
 		feather.rotation_degrees = Vector3(12, 20, 118 + 2 * t)
@@ -843,20 +892,19 @@ func _iced_coffee(parent: Node3D, at: Vector3) -> Node3D:
 	Felt.add(cup, Felt.tube(0.054, 0.056, 0.035), Felt.material(Color("f0d9b8"), false), Vector3(0, 0.08, 0))
 	Felt.add(cup, Felt.tube(0.061, 0.061, 0.014), Felt.shiny(Color("fffaf2"), 0.3), Vector3(0, 0.103, 0))
 	Felt.add(cup, Felt.tube(0.007, 0.007, 0.14), Felt.shiny(PINK, 0.4), Vector3(0.012, 0.165, 0), Vector3.ONE, Vector3(0, 0, -12))
-	Felt.stitch_ring(cup, Vector3(0, 0.103, 0), 0.062, 16, Vector3(0.012, 0.004, 0.004), false, PINK)
 	for i in 3: # Ice, against the side facing out.
-		Felt.add(cup, Felt.box(Vector3.ONE * 0.026), Felt.shiny(Color("e8d3bd"), 0.15), Vector3((i - 1) * 0.026, 0.028 - 0.014 * (i % 2), -0.036), Vector3.ONE, Vector3(20 * i, 30, 15 * i))
+		Felt.add(cup, Felt.box(Vector3.ONE * 0.026), Felt.shiny(Color("e8d3bd"), 0.15), Vector3((i - 1) * 0.026, 0.028 - 0.014 * (i % 2), -0.041 + 0.006 * absf(i - 1)), Vector3.ONE, Vector3(20 * i, 30, 15 * i))
 	return cup
 
 
 ## Her arms are this long. Pepita has never been afraid of anything.
 func _renata(shot: Shot) -> void:
 	var room := shot.room
-	shot.from = Vector3(0.09, 1.04, -1.22)
-	shot.at = Vector3(0.0, 1.285, -0.10)
+	shot.from = Vector3(0.14, 1.42, -1.62)
+	shot.at = Vector3(-0.03, 1.25, -0.20)
 	shot.roll = deg_to_rad(-6)
-	shot.fov = 53.0
-	shot.focus = Vector3(0, 1.30, -0.18) # Between the two of them.
+	shot.fov = 46.0
+	shot.focus = Vector3(0, 1.33, -0.38) # Between the two of them.
 	shot.lens = 0.006
 	_air(room, Color("ffe3c8"), 0.42, Color("f3c98b"))
 	_sun(room, Vector3(-35, 150, 0), Color("ffd9a6"), 0.5)
@@ -867,17 +915,19 @@ func _renata(shot: Shot) -> void:
 	girl.crying = true
 	girl.smile = 1.0
 	girl.look_at_point(shot.from)
-	girl.hold = {"head": Vector3(0.05, 0.04, 0.06), "jaw": Vector3(0.13, 0, 0), "brow-1": Vector3(0, 0, -0.1), "brow1": Vector3(0, 0, 0.1)}
+	girl.hold = {"head": Vector3(-0.08, 0.04, 0.06), "brow-1": Vector3(0, 0, -0.1), "brow1": Vector3(0, 0, 0.1)}
+	for side: int in [-1, 1]: # Out where the phone can see them.
+		girl.shift("tear%d_1" % side, Vector3(0.03 * side, 0.0, -0.06))
 	var friend := Pepita.new()
 	girl.add_child(friend)
-	friend.position = girl.perch()
+	friend.position = girl.perch() + Vector3(0, -0.055, 0.03)
 	friend.posing = true
 	_round_eyes(friend)
-	friend.hold = {"arm-1_1": Vector3(0, 0, -1.55), "arm1_1": Vector3(0, 0, 1.55), "chest": Vector3(0.22, 0, 0), "head": Vector3(-0.12, 0.08, 0)}
+	friend.hold = {"leg-1_1": Vector3(1.35, 0.3, 0), "leg1_1": Vector3(1.35, -0.3, 0), "arm-1_1": Vector3(0, 0, -1.9), "arm1_1": Vector3(0, 0, 1.9), "chest": Vector3(0.22, 0, 0), "head": Vector3(-0.12, 0.08, 0)}
 	friend.look_at_point(shot.from)
 	# Her own fingertip, over one corner of the lens.
 	var finger := _place(room, Node3D.new(), _before_lens(shot, Vector2(1.06, -1.06), 0.20), Vector3(-30, 0, 42))
-	Felt.add(finger, Felt.pill(0.036, 0.14), Felt.material(BirthdayGirl.BONE_WHITE.lerp(Renata.RASPBERRY, 0.22), false))
+	Felt.add(finger, Felt.pill(0.036, 0.14), Felt.material(BirthdayGirl.BONE_WHITE.lerp(Color("c23a5e"), 0.22), false))
 
 	_heart(shot.stickers, Vector2(-0.66, 0.62), 0.12, 12)
 	_heart(shot.stickers, Vector2(0.72, 0.44), 0.09, -14)
@@ -921,7 +971,7 @@ func _hold(girl: Puppet, bone_name: String, thing: Node3D, offset: Vector3) -> v
 ## How far up is up? This far. Her own feet, seen from where she lives.
 func _brigida_feet(shot: Shot) -> void:
 	var room := shot.room
-	_snap(shot, Vector3(0.10, 5.0, -0.62), Vector3(0.0, 0.0, -0.22), 38.0, 186, Vector3(0, 1.4, -0.12), 0.02)
+	_snap(shot, Vector3(0.06, 5.0, -0.72), Vector3(0.02, 0.0, -0.34), 34.0, 186, Vector3(0, 1.0, -0.2), 0.014)
 	_air(room, Color("cfe2ff"), 0.55, Color("8fbf6a"))
 	_sun(room, Vector3(-62, -150, 0), Color("fff0cf"), 1.05)
 	Felt.add(room, Felt.box(Vector3(9, 0.1, 9)), Felt.patterned(Felt.Pattern.DOTS, Color("6fa84f"), Color("86bd5c"), 3.0), Vector3(0, -0.05, 0))
@@ -932,8 +982,6 @@ func _brigida_feet(shot: Shot) -> void:
 	for side: int in [-1, 1]:
 		girl.hold["front%d_1" % side] = Vector3(0.75, 0, 0.35 * side)
 		girl.hold["front%d_2" % side] = Vector3(-0.6, 0, -0.3 * side)
-		girl.hold["back%d_1" % side] = Vector3(0, 0, 1.15 * side)
-		girl.hold["back%d_2" % side] = Vector3(0, 0, -1.0 * side)
 	for cloud: Array in [[Vector3(0.62, 2.6, -0.78), 0.20], [Vector3(-0.66, 2.3, -0.20), 0.24], [Vector3(-0.46, 3.3, -0.92), 0.09], [Vector3(0.66, 1.9, 0.42), 0.22], [Vector3(0.30, 3.2, -0.40), 0.06]]:
 		var puff := _place(room, Node3D.new(), cloud[0], Vector3(-90, 0, 0))
 		_cloud(puff, Vector3.ZERO, cloud[1])
@@ -969,7 +1017,6 @@ func _brigida_table(shot: Shot) -> void:
 		var at := Vector3(0.02 + i * 0.235, 0.832, 0)
 		Felt.add(room, vase, Felt.material(Color("3f9aa6") if i % 2 else Color("e0638b"), false), at)
 		Felt.add(room, Felt.tube(0.027, 0.027, 0.01), Felt.material(Color("3a2036"), false), at + Vector3(0, 0.162, 0))
-		Felt.stitch_ring(room, at + Vector3(0, 0.075, 0), 0.059, 14, Vector3(0.014, 0.005, 0.005))
 	var last := _place(room, Node3D.new(), Vector3(0.02, 1.0, 0), Vector3(0, 0, 5))
 	Felt.add(last, Felt.pill(0.008, 0.22), Felt.material(Color("4f8a4c"), false), Vector3(0, 0.05, 0))
 	_marigold(last, Vector3(0, 0.17, 0), 0.72, Color("ffad10"), 0)
@@ -988,7 +1035,7 @@ func _brigida_table(shot: Shot) -> void:
 ## She held still for eleven minutes to get this.
 func _brigida_stars(shot: Shot) -> void:
 	var room := shot.room
-	_snap(shot, Vector3(0.92, 1.86, -1.66), Vector3(0.05, 1.50, -0.46), 37.0, 5, Vector3(0.05, 1.55, -0.55), 0.012)
+	_snap(shot, Vector3(0.34, 2.14, -1.62), Vector3(0.0, 1.55, -0.46), 32.0, 5, Vector3(0.05, 1.63, -0.58), 0.008)
 	_air(room, Color("8f9bea"), 0.55, Color("1b2150"))
 	_sun(room, Vector3(-35, 165, 0), Color("a9c0ff"), 0.6)
 	_bulb(room, shot.from + Vector3(0.1, 0.5, 0.0), Color("ffe6c4"), 1.0, 4.0)
@@ -1005,9 +1052,10 @@ func _brigida_stars(shot: Shot) -> void:
 	var girl := _sit(shot, Brigida.new()) as Brigida
 	girl._spring_limit = 0.0
 	girl.sleepy = 0.22
-	girl.hold = {"neck5": Vector3(0.20, 0, 0), "head": Vector3(1.15, 0, 0)}
-	girl.look_at_point(girl.to_global(Vector3(0.1, 2.0, -1.5))) # The cookie.
-	var cookie := _place(girl.holder_at_origin("head"), Node3D.new(), Vector3(0.0, 1.335, -0.578), Vector3(-80, 0, 0))
+	girl.hold = {"neck5": Vector3(0.05, 0, 0), "head": Vector3(0.12, 0, 0)}
+	for i in 2: # The cookie. Both eyes on it.
+		girl.eyes[i].target = Vector3(0, 1.72, -0.72)
+	var cookie := _place(girl.holder_at_origin("head"), Node3D.new(), Vector3(0.0, 1.612, -0.660), Vector3(-14, 0, 0), 0.75)
 	Felt.add(cookie, Cutout.extrude(Cutout.circle(0.076, 60, 9, 0.002), 0.022), Felt.material(Color("d99a52"), false))
 	for i in 7:
 		var way := Vector2.from_angle(i * 2.4) * (0.014 + 0.007 * i)
@@ -1027,7 +1075,6 @@ func _star(room: Node3D, at: Vector3, size: float, toward: Vector3, turn: float,
 	felt.emission = felt.albedo_color
 	felt.emission_energy_multiplier = 0.55
 	Felt.add(star, Cutout.extrude(outline, size * 0.22), felt)
-	Cutout.sew(star, outline, size * 0.23, Color("c9803a"), size * 0.13, Vector3(size * 0.15, size * 0.03, size * 0.04))
 	Felt.add(room, Felt.tube(0.0025, 0.0025, 5.0), Felt.material(Color("8d8fc9"), false), at + Vector3(0, 2.5 + size * 0.8, 0))
 
 
@@ -1052,13 +1099,14 @@ func _valentina_chairs(shot: Shot) -> void:
 			if side < 0 and i == 0:
 				chair.rotation_degrees.y += 30
 				chair.position += Vector3(-0.04, 0, 0.0)
-				_jam(chair, Vector3(-0.115, 0.722, -0.158))
+	_jam(room, Vector3(-0.22, 0.415, -1.005), 1.7)
+	_jam(room, Vector3(-0.02, 0.395, -1.005), 1.3)
 
 
 ## Three small sticky toes.
-func _jam(parent: Node3D, at: Vector3) -> void:
+func _jam(parent: Node3D, at: Vector3, size: float) -> void:
 	var jam := Felt.shiny(Color("c4123f"), 0.12)
-	var hand := _place(parent, Node3D.new(), at)
+	var hand := _place(parent, Node3D.new(), at, Vector3(0, 0, -14), size)
 	Felt.add(hand, _round(0.036), jam, Vector3.ZERO, Vector3(1.05, 0.9, 0.35))
 	for i in 3:
 		Felt.add(hand, Felt.pill(0.013, 0.052), jam, Vector3((i - 1) * 0.031, 0.045 - 0.008 * absf(i - 1), 0), Vector3(1, 1, 0.5), Vector3(0, 0, -(i - 1) * 24))
@@ -1068,7 +1116,7 @@ func _jam(parent: Node3D, at: Vector3) -> void:
 ## Coffee six. Five were for the sixth.
 func _valentina_coffee(shot: Shot) -> void:
 	var room := shot.room
-	_snap(shot, Vector3(0.10, 1.16, -1.62), Vector3(0.02, 1.05, 0), 39.0, -4, Vector3(0, 1.12, -0.28), 0.014)
+	_snap(shot, Vector3(0.10, 1.12, -1.62), Vector3(-0.02, 0.99, 0), 38.0, -4, Vector3(0, 1.12, -0.28), 0.014)
 	_air(room, Color("ffe4d2"), 0.42, Color("e2a85f"))
 	_sun(room, Vector3(-40, 150, 0), Color("ffe0b0"), 0.6)
 	_bulb(room, shot.from + Vector3(0.2, 0.4, -0.1), Color("fff1e2"), 0.95, 4.0, true)
@@ -1099,8 +1147,8 @@ func _empty_cup(parent: Node3D, at: Vector3) -> void:
 ## Somebody else took this one. She has asked them to delete it twice.
 func _valentina_laugh(shot: Shot) -> void:
 	var room := shot.room
-	_snap(shot, Vector3(0.42, 1.10, -1.42), Vector3(0.0, 1.06, -0.05), 42.0, 17, Vector3(0, 1.10, -0.25), 0.010)
-	shot.shake = 0.013
+	_snap(shot, Vector3(0.30, 1.02, -1.62), Vector3(-0.02, 0.93, -0.05), 40.0, 14, Vector3(0, 1.0, -0.30), 0.008)
+	shot.shake = 0.008
 	_air(room, Color("ffe4d2"), 0.42, Color("7ab8b2"))
 	_sun(room, Vector3(-40, 150, 0), Color("ffe0b0"), 0.6)
 	_bulb(room, shot.from + Vector3(0.1, 0.3, -0.1), Color("fff1e2"), 1.05, 4.0, true)
@@ -1108,21 +1156,13 @@ func _valentina_laugh(shot: Shot) -> void:
 	_place(room, Decor.make(&"fairy_lights", 0), Vector3(0.3, 1.75, 1.7), Vector3(0, 180, 0), 1.1)
 	var girl := _sit(shot, Valentina.new()) as Valentina
 	girl.composed = true
-	girl.mouth = 1.0
-	girl.hold = {"chest": Vector3(0.12, 0, 0.05), "neck1": Vector3(0.12, 0, 0.10), "head": Vector3(0.06, 0.0, 0.16),
+	girl.mouth = 0.55
+	girl.hold = {"chest": Vector3(0.05, 0, 0.05), "neck1": Vector3(0.05, 0, 0.08), "head": Vector3(0.05, -0.15, 0.14),
 		"arm-1_1": Vector3(0.9, 0, -0.9), "arm-1_2": Vector3(1.3, 0, 0), "arm1_1": Vector3(0.6, 0, 0.3), "arm1_2": Vector3(1.9, 0, -0.5),
 		"crest0": Vector3(0.3, 0, 0.35), "crest1": Vector3(-0.3, 0, -0.30), "crest2": Vector3(-0.25, 0, 0.22), "crest3": Vector3(0.35, 0, 0.30), "crest4": Vector3(-0.2, 0, -0.45)}
-	for eye in girl.eyes: # Laughing too hard to keep them open.
-		var cheek := _round(eye.radius * 1.12)
-		cheek.is_hemisphere = true
-		cheek.height = eye.radius * 1.12
-		Felt.add(eye, cheek, Felt.material(Valentina.TEAL, false), Vector3.ZERO, Vector3.ONE, Vector3(168, 0, 0))
-	girl.look_at_point(Vector3(1.2, 1.5, -1.6))
-	var front := girl.holder_at_origin("chest")
-	var wet := Felt.shiny(Color("7a4424"), 0.25)
-	# Each spill is a ball inside her that only just reaches through the cloth.
-	for spill: Array in [[Vector3(0.0, 0.79, -0.052), Vector3(0.085, 0.085, 0.100)], [Vector3(0.022, 0.72, -0.050), Vector3(0.080, 0.095, 0.104)], [Vector3(-0.036, 0.69, -0.050), Vector3(0.066, 0.090, 0.101)], [Vector3(0.030, 0.62, -0.045), Vector3(0.040, 0.080, 0.103)]]:
-		Felt.add(front, _round(1.0), wet, spill[0], spill[1])
+	_laughing(girl, Color("2b6f7c"))
+	girl.look_at_point(shot.from + Vector3(0, 1.2, 0))
+	_spill(girl)
 	var cup := _iced_coffee(room, Vector3.ZERO)
 	cup.rotation_degrees = Vector3(-20, 0, 74)
 	var random := RandomNumberGenerator.new()
@@ -1138,6 +1178,38 @@ func _valentina_laugh(shot: Shot) -> void:
 		_hold(girl, "arm-1_3", cup, Vector3(0.02, 0.02, -0.03))
 		for i in feathers.size():
 			feathers[i].position = homes[i] + Vector3(0.01 * (i % 3 - 1), -0.03, 0) * t
+
+
+## Cheeks pushed up by a grin, until only the tops of the eyes show.
+func _laughing(girl: Puppet, color: Color) -> void:
+	for eye in girl.eyes:
+		var cheek := _round(eye.radius * 1.12)
+		cheek.is_hemisphere = true
+		cheek.height = eye.radius * 1.12
+		Felt.add(eye, cheek, Felt.material(color, false), Vector3.ZERO, Vector3.ONE, Vector3(172, 0, 0))
+
+
+## Coffee soaked into the wool of her chest, running down from her chin.
+func _spill(girl: Valentina) -> void:
+	const WIDE := 256
+	var splash: Array[Vector3] = [Vector3(128, 168, 52), Vector3(88, 150, 34), Vector3(172, 148, 36), Vector3(112, 108, 22), Vector3(152, 104, 17),
+		Vector3(112, 74, 15), Vector3(152, 78, 12), Vector3(113, 44, 17), Vector3(58, 196, 11), Vector3(206, 192, 9), Vector3(196, 84, 8)]
+	var stain := Image.create_empty(WIDE, WIDE, true, Image.FORMAT_RGBA8)
+	for y in WIDE:
+		for x in WIDE:
+			var pull := 0.0
+			for drop in splash:
+				pull += pow(drop.z / maxf(Vector2(x - drop.x, y - drop.y).length(), 1.0), 4.0)
+			# Coffee dries darkest around the edge.
+			var rim := 1.0 - smoothstep(1.0, 2.6, pull)
+			stain.set_pixel(x, y, Color(Color("8a5530").lerp(Color("4c2814"), rim), smoothstep(0.75, 1.05, pull) * 0.93))
+	stain.generate_mipmaps()
+	var wet := Decal.new()
+	wet.texture_albedo = ImageTexture.create_from_image(stain)
+	wet.size = Vector3(0.27, 0.40, 0.34)
+	wet.upper_fade = 0.01
+	wet.lower_fade = 0.01
+	_place(girl.holder_at_origin("chest"), wet, Vector3(0, 0.665, -0.36), Vector3(-90, 0, 0))
 
 
 ## One cupcake standing at the origin. A bite takes the side facing -Z.
@@ -1215,7 +1287,7 @@ func _renata_door(shot: Shot) -> void:
 	for side: int in [-1, 1]:
 		Felt.add(room, Felt.box(Vector3(0.20, 2.9, 0.30)), trim, Vector3(0.84 * side, 1.4, -0.05))
 		for i in 5:
-			Felt.button(room, Vector3(0.84 * side, 0.4 + i * 0.52, -0.205), Vector3(-90, 0, 0), 0.06, GOLD)
+			Felt.add(room, _round(0.055), Felt.material(GOLD, false), Vector3(0.84 * side, 0.4 + i * 0.52, -0.205), Vector3(1, 1, 0.5))
 	Felt.add(room, Felt.box(Vector3(2.1, 0.22, 0.34)), trim, Vector3(0, 2.90, -0.05))
 	for i in 7:
 		var angle := (i - 3) * 27.0
@@ -1226,13 +1298,13 @@ func _renata_door(shot: Shot) -> void:
 	for y: float in [0.55, 1.40, 2.25]:
 		for face: int in [-1, 1]:
 			Felt.add(leaf, Felt.box(Vector3(1.05, 0.62, 0.03)), Felt.material(Color("d4587a"), false), Vector3(-0.73, y, 0.055 * face))
-			Felt.button(leaf, Vector3(-0.73, y, 0.075 * face), Vector3(90 * face, 0, 0), 0.10, GOLD)
+			Felt.add(leaf, _round(0.09), Felt.material(GOLD, false), Vector3(-0.73, y, 0.075 * face), Vector3(1, 1, 0.5))
 	for face: int in [-1, 1]:
 		Felt.add(leaf, _round(0.075), Felt.shiny(GOLD, 0.25), Vector3(-1.34, 1.83, 0.10 * face))
 	_step_stool(room, Vector3(-0.62, 0, -0.75), Vector3(0, 24, 0), 1.25)
 
 
-## Two boards, four legs, one patch. Exactly the height of a little sister.
+## Two boards and four legs. Exactly the height of a little sister.
 func _step_stool(room: Node3D, at: Vector3, angles: Vector3, size: float) -> void:
 	var stool := _place(room, Node3D.new(), at, angles, size)
 	var wood := Felt.material(Color("c98a4b"))
@@ -1244,7 +1316,6 @@ func _step_stool(room: Node3D, at: Vector3, angles: Vector3, size: float) -> voi
 	# Worn pale where the same small feet always go.
 	for x: int in [-1, 1]:
 		Felt.add(stool, _round(0.045), Felt.material(Color("ecc48c"), false), Vector3(0.065 * x, 0.236, 0.0), Vector3(0.8, 0.12, 1.2))
-	Felt.add(stool, Felt.box(Vector3(0.085, 0.036, 0.012)), Felt.patterned(Felt.Pattern.GINGHAM, CREAM, PINK, 40.0), Vector3(-0.09, 0.213, -0.112), Vector3.ONE, Vector3(0, 0, 8))
 
 
 ## Her cousins invited Pepita to a spa. She gives it five stars.
@@ -1257,15 +1328,14 @@ func _renata_cousins(shot: Shot) -> void:
 	_kitchen(room)
 	Felt.add(room, Felt.box(Vector3(3.6, 0.06, 2.0)), Felt.patterned(Felt.Pattern.GINGHAM, Color("e88a9c"), Color("fbe0d8"), 7.0), Vector3(0, 0.95, 0.3))
 	Felt.add(room, Felt.lathe([Vector2(0.0, 0.016), Vector2(0.25, 0.018), Vector2(0.36, 0.045), Vector2(0.37, 0.038), Vector2(0.26, 0.0), Vector2(0.0, 0.0)], 0, 0.0, 96), Felt.shiny(Color("5fb7b4"), 0.35), Vector3(0, 0.98, 0))
-	Felt.stitch_ring(room, Vector3(0, 1.012, 0), 0.31, 52, Vector3(0.022, 0.006, 0.006), false, CREAM)
 	var friend := _sit(shot, Pepita.new()) as Pepita
 	friend.position = Vector3(0.0, 1.055, -0.20)
 	friend.rotation.x = deg_to_rad(68)
-	friend.mouth = 0.8
-	friend.hold = {"head": Vector3(-0.30, 0.0, 0.10), "arm-1_1": Vector3(0, 0, 0.12), "arm1_1": Vector3(0, 0, -0.12)}
+	friend.mouth = 1.0
+	friend.hold = {"head": Vector3(-0.26, 0.0, 0.14), "arm-1_1": Vector3(0, 0, -2.3), "arm1_1": Vector3(0, 0, 2.3)}
 	friend.look_at_point(shot.from)
-	var warm := _place(friend, Node3D.new(), Vector3(0, 0.095, 0.004))
-	Felt.add(warm, _wrap(0.205, 0.094), Felt.patterned(Felt.Pattern.DOTS, Color("f6dda6"), Color("d9a05c"), 17.0))
+	var warm := _place(friend, Node3D.new(), Vector3(0, 0.074, 0.004))
+	Felt.add(warm, _wrap(0.210, 0.102), Felt.patterned(Felt.Pattern.DOTS, Color("f6dda6"), Color("d9a05c"), 17.0))
 	# Cut sides up and toward the phone, plumped behind her like pillows.
 	for wedge: Array in [[Vector3(0.0, 1.04, 0.245), Vector3(48, 0, 0), 0.15], [Vector3(0.20, 1.02, 0.15), Vector3(55, 0, -38), 0.115], [Vector3(-0.20, 1.02, 0.15), Vector3(55, 0, 38), 0.115], [Vector3(0.24, 1.01, -0.06), Vector3(68, 0, -78), 0.10], [Vector3(-0.24, 1.01, -0.06), Vector3(68, 0, 78), 0.10]]:
 		_lime(room, wedge[0], wedge[1], wedge[2])
@@ -1273,7 +1343,8 @@ func _renata_cousins(shot: Shot) -> void:
 	_place(room, Decor.make(&"vase", 0), Vector3(-0.55, 0.98, 0.42), Vector3(0, 180, 0), 0.6)
 
 
-## A round tortilla rolled around the Y axis, its loose edge lapping in front.
+## A tortilla rolled around the Y axis, its loose edge lapping in front and its
+## bottom tucked under.
 func _wrap(half: float, girth: float) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1282,10 +1353,12 @@ func _wrap(half: float, girth: float) -> ArrayMesh:
 	for face in 2: # Outside, then inside.
 		for row in ROWS + 1:
 			var y := lerpf(-0.55, 0.55, row / float(ROWS))
-			var wide := sqrt(1.0 - y * y) * PI * 1.22
+			var tuck := clampf((-0.22 - y) / 0.33, 0.0, 1.0)
+			var wide := (sqrt(1.0 - y * y) if y > 0.0 else 1.0) * PI * 1.22
 			for i in STEPS + 1:
 				var angle := lerpf(-wide, wide, i / float(STEPS))
 				var out := girth * (1.0 + 0.055 * angle / PI) + 0.004 * sin(y * 14.0 + angle * 2.0) - 0.004 * face
+				out *= sqrt(1.0 - tuck * tuck) * (1.0 + 0.05 * tuck * sin(angle * 9.0))
 				tool.set_uv(Vector2(angle * girth, y * half))
 				tool.add_vertex(Vector3(sin(angle + 0.5) * out, y * half, cos(angle + 0.5) * out))
 		var first := face * (ROWS + 1) * (STEPS + 1)
