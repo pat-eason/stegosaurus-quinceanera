@@ -1,0 +1,43 @@
+shader_type spatial;
+// Sculpted puppets. The third texture holds openness, roughness and fuzz.
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D orm_map : hint_default_white, filter_linear_mipmap_anisotropic;
+uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
+uniform float relief = 0.9;
+uniform float halo = 0.34;
+uniform float grain = 0.8;
+
+void fragment() {
+	vec3 orm = texture(orm_map, UV).rgb;
+	vec3 base = texture(color_map, UV).rgb;
+	// The red channel holds short curved fibers with their own mipmaps.
+	vec2 wool = texture(fibers, UV * 3.7).rg;
+	float fine = texture(fibers, UV * 7.8 + 0.35).r;
+	float hair = wool.r - 0.5 + (fine - 0.5) * 0.8;
+	base *= max(0.0, 1.0 + grain * orm.b * hair);
+
+	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	base += (base * 0.65 + 0.075) * rim * rim * rim * halo * orm.b;
+	ALBEDO = base * mix(0.58, 1.0, orm.r);
+	NORMAL_MAP = texture(normal_map, UV).rgb;
+	NORMAL_MAP_DEPTH = relief;
+	ROUGHNESS = orm.g;
+	SPECULAR = mix(0.5, 0.08, orm.b);
+	AO = orm.r;
+	AO_LIGHT_AFFECT = 0.56;
+}
+
+// Wrap diffuse light around cloth. Only the polished buttons need a glint.
+void light() {
+	float wrap = 0.18 * ROUGHNESS;
+	float facing = dot(NORMAL, LIGHT);
+	vec3 lit = ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += max(facing + wrap, 0.0) / ((1.0 + wrap) * (1.0 + wrap)) * lit;
+	if (ROUGHNESS < 0.6) {
+		float shine = max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0);
+		SPECULAR_LIGHT += pow(shine, 48.0) * (0.6 - ROUGHNESS) * SPECULAR_AMOUNT * lit;
+	}
+}

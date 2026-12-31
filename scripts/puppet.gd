@@ -133,7 +133,7 @@ func merge_parts() -> void:
 		if child is BoneAttachment3D:
 			var id := skeleton.find_bone(child.bone_name)
 			Felt.gather(child, Transform3D.IDENTITY, parts, id, _rest[child.bone_name], true)
-		elif child is MeshInstance3D and not child.material_override.get_shader_parameter(&"body_pattern"):
+		elif child is MeshInstance3D and child.material_override and not child.material_override.get_shader_parameter(&"body_pattern"):
 			parts.append([child, Transform3D.IDENTITY, -1, Vector3.ZERO])
 	Felt.join(skeleton, parts, skeleton.create_skin_from_rest_transforms())
 
