@@ -61,14 +61,15 @@ def head_shape(P):
     for c, r, way in EYE: d = smax(d, -ball(c, r * 0.96)(P), 0.010)
     for s in (-1, 1):
         n = A(0.029 * s, 1.034, -0.520)
-        d = smin(d, ball(n, (0.0175, 0.0120, 0.018))(P), 0.016); d = smax(d, -ball(HOLE[s], (0.0110, 0.0110, 0.0110))(P), 0.004)
+        d = smin(d, ball(n, (0.0175, 0.0120, 0.018))(P), 0.016); d = smax(d, -ball(HOLE[s], (0.0120, 0.0110, 0.0125))(P), 0.004)
         d = smin(d, ball((0.112 * s, 1.052, -0.180), (0.022, 0.024, 0.028))(P), 0.02)  # Dimples at the ends of the smile.
     return d
 for s in (-1, 1): HOLE[s] = A(0.0, 5.0, 0.0)
 for s, at in [(s, lay(head_shape, np.array([[0.016 * s, 1.012, -0.500]]), unit(np.array([[0.42 * s, 0.62, -0.66]])), far=0.12)[0]) for s in (-1, 1)]: HOLE[s] = at
 def head_cloth(P, N):
     inside = (P[:, 1] < lip(P[:, 2]) - 0.006) & (np.abs(P[:, 0]) < 0.092) & (P[:, 2] < -0.165)
-    return np.where(inside, MOUTH, TEAL)
+    nostril = np.min([np.linalg.norm(P - HOLE[s], axis=1) for s in (-1, 1)], 0) < 0.0125
+    return np.where(inside, MOUTH, np.where(nostril, BROW, TEAL))
 stiff = [(w.id("head"), A(0, 1.1, -0.2), A(0, 1.1, -0.4))]
 head = w.part(head_shape, (-0.16, 0.94, -0.59), (0.16, 1.22, -0.06), 8500, stiff, head_cloth, voxel=0.0033, lumps=0.0010)
 w.seam(head, lay(head_shape, *muzzle(lip, -0.165, -0.50), far=0.2, many=90), puff=0.0026, slant=0.0, length=0.013)
@@ -152,7 +153,7 @@ for row, (many, hues, long, wide, back) in enumerate(((8, (MAGENTA, CORAL, MANGO
     for i in range(many):
         k = (i / (many - 1) * 2 - 1); a = k * 1.85
         o = A(np.sin(a), np.cos(a) * 0.85, 0)
-        w.feather("plume" if row < 2 else "tail4", A(0, interp(back, (0.35, 0.46), (0.630, 0.660)), back) + o * (0.012 + 0.012 * row), o * A(0.42, 0.60, 0) * (1 - 0.12 * row) + A(0, 0.13, 1.0), o + A(0, 0.15, 0), long * w.luck.uniform(0.92, 1.07), wide, hues[i], None if row else CORAL, bend=-0.06)
+        w.feather("plume" if row < 2 else "tail4", A(0, interp(back, (0.35, 0.46), (0.630, 0.660)), back) + o * (0.012 + 0.012 * row), o * A(0.42, 0.60, 0) * (1 - 0.12 * row) + A(0, 0.06, 1.0), o + A(0, 0.15, 0), long * w.luck.uniform(0.92, 1.07), wide, hues[i], None if row else CORAL, bend=-0.06)
     if row < 2:
         for k in (-0.5, 0.5): w.feather("plume", A(k * 0.02, interp(back, (0.35, 0.46), (0.618, 0.648)), back), (k * 0.6, -0.32, 1.0), (k * 0.4, -1, 0), long * 0.9, wide, (MANGO, MAGENTA)[row], bend=0.06)
 if __name__ == "__main__":

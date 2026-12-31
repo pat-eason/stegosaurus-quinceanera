@@ -216,7 +216,7 @@ class Workshop:
 
     def teeth(self, shape, c, d, sizes, inset, bone, fabric, down, spread=1.1, far=0.2):
         """Two mirrored rows along a lip, from the middle outward."""
-        line = lay(shape, c, d, far=far, many=120)
+        line = lay(shape, c, d, far=far, many=120) if shape else c  # Or give the line itself.
         run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]); mid = run[-1] / 2
         on = lambda k: A(*[interp(k, run, line[:, q]) for q in range(3)])
         for side in (-1, 1):

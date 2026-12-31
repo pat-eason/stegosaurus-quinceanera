@@ -72,7 +72,7 @@ func pose(delta: float) -> void:
 	elif sorry:
 		want = -1.0
 	# A pout is a nearly shut mouth, with the brows up in the middle.
-	turn("jaw", _poses.get("jaw", Vector3.ZERO) + Vector3(0.15 * maxf(-want, 0.0) - 0.12 * clampf(want * 2.0, 0.0, 1.0) - mouth * 0.3, 0, 0))
+	turn("jaw", _poses.get("jaw", Vector3.ZERO) + Vector3(0.15 * maxf(-want, 0.0) - 0.07 * clampf(want * 2.0, 0.0, 1.0) - mouth * 0.3, 0, 0))
 	for side: int in [-1, 1]:
 		turn("brow%d" % side, Vector3(0, 0, -side * (0.05 - 0.13 * want + 0.04 * sin(clock * 1.7))))
 		shift("brow%d" % side, Vector3(0, (0.010 if side < 0 else 0.0) + 0.008 * maxf(want, 0.0) + 0.004 * sin(clock * 2.1), 0))

@@ -28,7 +28,7 @@ L = sock.length[-1]; tail_at = lambda x: np.interp(Z(x)[0], sock.c[120:, 2], soc
 marks = [high(y) for y in (352, 560, 850, 985, 1112)] + [tail_at(x) for x in (612, 735, 850, 960, 1050)]
 panel = lambda s: interp(s, marks, (0.90, 0.88, 0.88, 0.90, 0.92, 0.88, 0.82, 0.80, 0.70, 0.40))
 def body_cloth(P, N):
-    s, a = sock.where(P); mouth = (P[:, 1] > Y(350)[0]) & (P[:, 2] < Z(290)[0]) & (np.abs(P[:, 0]) < 0.060)
+    s, a = sock.where(P); mouth = (P[:, 1] > Y(350)[0]) & (P[:, 2] < Z(262)[0]) & (np.abs(P[:, 0]) < 0.060)
     return np.where(mouth, MOUTH, np.where((np.abs(a) < panel(s)) & (s < tail_at(1060)), CREAM, BLUE))
 spine_ = [(w.id("head"), A(*q(300, 330)), A(*q(300, 360)))] + w.run("neck5", tip=q(303, 370)) + w.run("neck4", "neck5")[:1] + w.run("neck3", "neck4")[:1] + w.run("neck2", "neck3")[:1] + w.run("neck1", "neck2")[:1] + w.run("chest", "neck1")[:1] + w.run("chest", tip=q(590, 1170)) + w.run("hips", tip=q(640, 1205)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=q(1100, 1264))
 body = w.part(sock, q(180, 1450, -240), q(1130, 250, 240), 15000, spine_, body_cloth, voxel=0.0050, soft=0.034, lumps=0.0013)
@@ -56,7 +56,7 @@ def head_shape(P):
     return d
 head = w.part(head_shape, q(60, 430, -150), q(400, 100, 150), 9000, [(w.id("head"), A(*q(295, 250)), A(*q(150, 260))), (w.id("neck5"), A(*q(303, 400)), A(*q(303, 380)))],
               lambda P, N: np.where((P[:, 1] < lip(P[:, 2]) - 0.006) & (np.abs(P[:, 0]) < 0.092) & (P[:, 2] < Z(286)[0]), MOUTH, BLUE), voxel=0.0036, lumps=0.0012)
-w.seam(head, lay(head_shape, *muzzle(lip, Z(276)[0], Z(140)[0]), far=0.25, many=90), puff=0.0026, slant=0.0, length=0.0125)
+w.seam(head, lay(head_shape, *muzzle(lip, Z(236)[0], Z(140)[0]), far=0.25, many=90), puff=0.0026, slant=0.0, length=0.0125)
 z = np.linspace(0.85, 2.9, 70); w.seam(head, lay(head_shape, np.tile([q(285, 235)], (70, 1)), np.stack([z * 0, np.sin(z), -np.cos(z)], 1), far=0.25, many=90), slant=0.0)
 for s in (-1, 1):  # Sleepy cheeks.
     w.patch(head, q(275, 275, 40 * s), (0.95 * s, -0.1, -0.2), oval(0.040, 0.034), LILAC, sew=False)

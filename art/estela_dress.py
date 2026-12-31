@@ -6,7 +6,7 @@ from tailor import *
 import estela as girl
 
 q, K = girl.q, girl.K
-ROSE, GOLD, PINK, NET, METAL, GEM, PEACH = hexa("d97f92"), hexa("dda536"), hexa("e58ca0"), hexa("ee9fb2"), hexa("eab03a"), hexa("e0668a"), hexa("f0a184")
+ROSE, GOLD, PINK, NET, METAL, GEM, PEACH = hexa("d97f92"), hexa("e39c38"), hexa("e58ca0"), hexa("ee9fb2"), hexa("eab03a"), hexa("e0668a"), hexa("f0a184")
 
 
 t = Wrap(girl.w, "estela_dress", {}, girl.body, girl.sock)
@@ -16,8 +16,8 @@ def waistline(k):
 t.net = 0.050
 t.cut(waistline, q(985, 1243)[2], opening=(0.24, 0.62))
 def fancy(tier, P, N, j, w, here):
-    t.scatter(P, N, j, w, here, METAL, None if tier in (2, 4) else lambda at, n, **on: t.flower(at, n, 0.021, PINK if t.luck.random() < 0.6 else PEACH, METAL, **on))
-t.skirt(0, width=lambda b: 0.53 + 0.06 * b, reach=lambda b: 0.56 + 0.10 * b, hem=None, tiers=5, satin=[ROSE, GOLD, ROSE, GOLD, ROSE], trim=PINK, cord="satin", step=0.0105, tulle=NET, fancy=fancy, lining=ROSE)
+    t.scatter(P, N, j, w, here, METAL, lambda at, n, **on: t.flower(at, n, 0.021, PINK if t.luck.random() < 0.6 else PEACH, METAL, **on))
+t.skirt(0, width=lambda b: 0.53 + 0.06 * b, reach=lambda b: 0.56 + 0.10 * b, hem=None, tiers=3, scallop=(15, 0.055), satin=[ROSE, GOLD, GOLD], trim=PINK, cord="satin", step=0.0105, tulle=NET, fancy=fancy, lining=ROSE)
 
 # The rolled sash, with a flower and a streamer on each shoulder.
 a = np.linspace(-np.pi, np.pi, 361); keep = np.abs(a) > 0.40
@@ -36,7 +36,7 @@ t.bow(girl.at_x(1236), PINK, lift=0.060)
 for i, (base, up, face, tall) in enumerate(girl.PLATES):
     if tall > 0.11:
         for side in ((1,) if i < 6 else (-1, 1)): t.bowtie(base + up * tall * 0.60 + unit(face - up * (face @ up)) * side * (0.034 if i == 6 else 0.023), up, face * side, 0.024 + 0.08 * tall, PINK, "plate%d" % i, tails=0.8)
-t.crown(q(318, 478), 0.054, 0.088, METAL, [GEM, PINK], "head", tilt=-0.10)
+t.crown(q(300, 462), 0.062, 0.100, METAL, [GEM, PINK], "head", tilt=-0.10)
 
 # One satin slipper, on her front right foot.
 foot = A(*q(534, 1200, 192)); shoe = ball(foot + A(0, -0.004, -0.004), (0.102, 0.070, 0.118))
