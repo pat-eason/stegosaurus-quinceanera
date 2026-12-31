@@ -76,8 +76,17 @@ func _initialize() -> void:
 		"estela-post-music": _estela_music,
 		"estela-post-flowers": _estela_flowers,
 		"brigida": _brigida,
+		"brigida-post-feet": _brigida_feet,
+		"brigida-post-table": _brigida_table,
+		"brigida-post-stars": _brigida_stars,
 		"valentina": _valentina,
+		"valentina-post-chairs": _valentina_chairs,
+		"valentina-post-coffee": _valentina_coffee,
+		"valentina-post-laugh": _valentina_laugh,
 		"renata": _renata,
+		"renata-post-cupcakes": _renata_cupcakes,
+		"renata-post-door": _renata_door,
+		"renata-post-cousins": _renata_cousins,
 	}
 	for girl: String in girls:
 		if names.is_empty() or girl in names:
@@ -789,8 +798,8 @@ func _valentina(shot: Shot) -> void:
 	shot.fov = 26.0
 	shot.focus = Vector3(0, 1.16, -0.18)
 	shot.lens = 0.012
-	_air(room, Color("ffd3ea"), 0.42, Color("c21e77"))
-	Felt.add(room, Felt.box(Vector3(6, 4, 0.1)), Felt.material(Color("8c1468"), false), Vector3(0, 1.2, 0.9))
+	_air(room, Color("ffd3ea"), 0.42, Color("43204f"))
+	Felt.add(room, Felt.box(Vector3(6, 4, 0.1)), Felt.material(Color("4b2259"), false), Vector3(0, 1.2, 0.9))
 	_bulb(room, Vector3(0, 1.16, -1.9), Color("fff4ee"), 1.45, 5.0, true)
 	_bulb(room, Vector3(0, 1.3, 0.35), Color("ff8fd0"), 1.2, 2.0)
 
@@ -802,13 +811,8 @@ func _valentina(shot: Shot) -> void:
 	var stray := Vector3(0.300, 1.00, -0.22)
 	girl.eyes[0].target = shot.from
 	girl.eyes[1].target = stray + Vector3(0.6, -0.5, 0)
-	for eye in girl.eyes: # The ring light, twice.
-		var ring := StandardMaterial3D.new()
-		ring.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		var hoop := Felt.hoop(eye.radius * 0.30, eye.radius * 0.38)
-		hoop.rings = 48
-		Felt.add(eye, hoop, ring, Vector3(0, 0, -eye.radius * 0.96), Vector3.ONE, Vector3(90, 0, 0)).set_meta(&"loose", true)
-	_iced_coffee(room, Vector3(-0.215, 0.885, -0.24))
+	_ring_light(girl)
+	_iced_coffee(room, Vector3(-0.222, 0.838, -0.225))
 	var feather := _place(room, Valentina.loose_feather(Color("ffc02e"), 0.17), stray)
 	shot.move = func(t: float) -> void:
 		feather.position = stray + Vector3(0.003, -0.008, 0) * t
@@ -823,7 +827,17 @@ func _valentina(shot: Shot) -> void:
 		_sparkle(shot.stickers, Vector2(0.38 * side, 0.84), 0.10, Color("ffe27a"))
 
 
-func _iced_coffee(parent: Node3D, at: Vector3) -> void:
+## The ring light, reflected in the middle of both pupils.
+func _ring_light(girl: Puppet) -> void:
+	for eye in girl.eyes:
+		var white := StandardMaterial3D.new()
+		white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var hoop := Felt.hoop(eye.radius * 0.26, eye.radius * 0.33)
+		hoop.rings = 48
+		Felt.add(eye._pupil, hoop, white, Vector3(0, 0, -eye.radius * 0.45), Vector3.ONE, Vector3(90, 0, 0))
+
+
+func _iced_coffee(parent: Node3D, at: Vector3) -> Node3D:
 	var cup := _place(parent, Node3D.new(), at, Vector3(0, 0, -6), 0.8)
 	Felt.add(cup, Felt.tube(0.040, 0.054, 0.13), Felt.material(Color("a8683f"), false))
 	Felt.add(cup, Felt.tube(0.054, 0.056, 0.035), Felt.material(Color("f0d9b8"), false), Vector3(0, 0.08, 0))
@@ -832,31 +846,22 @@ func _iced_coffee(parent: Node3D, at: Vector3) -> void:
 	Felt.stitch_ring(cup, Vector3(0, 0.103, 0), 0.062, 16, Vector3(0.012, 0.004, 0.004), false, PINK)
 	for i in 3: # Ice, against the side facing out.
 		Felt.add(cup, Felt.box(Vector3.ONE * 0.026), Felt.shiny(Color("e8d3bd"), 0.15), Vector3((i - 1) * 0.026, 0.028 - 0.014 * (i % 2), -0.036), Vector3.ONE, Vector3(20 * i, 30, 15 * i))
+	return cup
 
 
 ## Her arms are this long. Pepita has never been afraid of anything.
 func _renata(shot: Shot) -> void:
 	var room := shot.room
-	shot.from = Vector3(0.09, 0.95, -1.12)
-	shot.at = Vector3(0.0, 1.215, -0.10)
+	shot.from = Vector3(0.09, 1.04, -1.22)
+	shot.at = Vector3(0.0, 1.285, -0.10)
 	shot.roll = deg_to_rad(-6)
-	shot.fov = 52.0
-	shot.focus = Vector3(0, 1.12, -0.28)
-	shot.lens = 0.010
+	shot.fov = 53.0
+	shot.focus = Vector3(0, 1.30, -0.18) # Between the two of them.
+	shot.lens = 0.006
 	_air(room, Color("ffe3c8"), 0.42, Color("f3c98b"))
 	_sun(room, Vector3(-35, 150, 0), Color("ffd9a6"), 0.5)
 	_bulb(room, shot.from + Vector3(0.25, 0.35, 0.0), Color("fff1e2"), 0.75, 4.0, true)
-	Felt.add(room, Felt.box(Vector3(9, 6, 0.1)), Felt.patterned(Felt.Pattern.GINGHAM, Color("eec98a"), Color("4fa398"), 3.2), Vector3(0, 2, 2.2))
-	Felt.add(room, Felt.box(Vector3(9, 0.1, 9)), Felt.material(Color("c98a5a"), false), Vector3(0, -0.05, 0))
-	var facing := Vector3(0, 180, 0)
-	var wood := Felt.material(Color("a9603a"))
-	for y: float in [1.28, 1.98]:
-		Felt.add(room, Felt.box(Vector3(5.0, 0.07, 0.5)), wood, Vector3(0, y, 1.92))
-	for i in 5: # Cupcakes everywhere.
-		_place(room, Decor.make(&"cupcakes", i), Vector3(1.7 - i * 0.85, 1.32, 1.85), facing, 1.05)
-	for i in 4:
-		_place(room, Decor.make([&"teacups", &"pan_dulce", &"candy_jar", &"vase"][i], i), Vector3(1.5 - i * 0.95, 2.02, 1.88), facing, 1.1)
-	_bulb(room, Vector3(0.8, 1.9, 1.0), Color("ffc27a"), 0.7, 3.0)
+	_kitchen(room)
 
 	var girl := _sit(shot, Renata.new()) as Renata
 	girl.crying = true
@@ -877,3 +882,428 @@ func _renata(shot: Shot) -> void:
 	_heart(shot.stickers, Vector2(-0.66, 0.62), 0.12, 12)
 	_heart(shot.stickers, Vector2(0.72, 0.44), 0.09, -14)
 	_cupcake_sticker(shot.stickers, Vector2(-0.68, -0.56), 0.15, 8)
+
+
+## Gingham walls and shelves of cupcakes.
+func _kitchen(room: Node3D) -> void:
+	Felt.add(room, Felt.box(Vector3(9, 6, 0.1)), Felt.patterned(Felt.Pattern.GINGHAM, Color("eec98a"), Color("4fa398"), 3.2), Vector3(0, 2, 2.2))
+	Felt.add(room, Felt.box(Vector3(9, 0.1, 9)), Felt.material(Color("c98a5a"), false), Vector3(0, -0.05, 0))
+	var facing := Vector3(0, 180, 0)
+	var wood := Felt.material(Color("a9603a"))
+	for y: float in [1.28, 1.98]:
+		Felt.add(room, Felt.box(Vector3(5.0, 0.07, 0.5)), wood, Vector3(0, y, 1.92))
+	for i in 5: # Cupcakes everywhere.
+		_place(room, Decor.make(&"cupcakes", i), Vector3(1.7 - i * 0.85, 1.32, 1.85), facing, 1.05)
+	for i in 4:
+		_place(room, Decor.make([&"teacups", &"pan_dulce", &"candy_jar", &"vase"][i], i), Vector3(1.5 - i * 0.95, 2.02, 1.88), facing, 1.1)
+	_bulb(room, Vector3(0.8, 1.9, 1.0), Color("ffc27a"), 0.7, 3.0)
+
+
+# The other girls' posts.
+
+## A plain phone photo: where from, at what, how wide, and how crooked.
+func _snap(shot: Shot, from: Vector3, at: Vector3, fov: float, roll: float, focus: Vector3, lens: float) -> void:
+	shot.size = 1200
+	shot.from = from
+	shot.at = at
+	shot.fov = fov
+	shot.roll = deg_to_rad(roll)
+	shot.focus = focus
+	shot.lens = lens
+
+
+## Keeps something upright in a hand, wherever the pose puts it.
+func _hold(girl: Puppet, bone_name: String, thing: Node3D, offset: Vector3) -> void:
+	var hand := girl.skeleton.get_bone_global_pose(girl.skeleton.find_bone(bone_name))
+	thing.position = girl.transform * girl.skeleton.transform * hand * Vector3(0, -0.075, -0.012) + offset
+
+
+## How far up is up? This far. Her own feet, seen from where she lives.
+func _brigida_feet(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(0.10, 4.75, -0.72), Vector3(0.0, 0.0, -0.10), 46.0, 6, Vector3(0, 1.4, -0.12), 0.02)
+	_air(room, Color("cfe2ff"), 0.55, Color("8fbf6a"))
+	_sun(room, Vector3(-62, -150, 0), Color("fff0cf"), 1.05)
+	Felt.add(room, Felt.box(Vector3(9, 0.1, 9)), Felt.patterned(Felt.Pattern.DOTS, Color("6fa84f"), Color("86bd5c"), 3.0), Vector3(0, -0.05, 0))
+	var girl := _sit(shot, Brigida.new()) as Brigida
+	girl._spring_limit = 0.0
+	for i in range(1, 5):
+		girl.shift("neck%d" % i, Vector3(0, 0.95, 0))
+	for side: int in [-1, 1]:
+		girl.hold["front%d_1" % side] = Vector3(0.75, 0, 0.35 * side)
+		girl.hold["front%d_2" % side] = Vector3(-0.6, 0, -0.3 * side)
+		girl.hold["back%d_1" % side] = Vector3(0, 0, 1.15 * side)
+		girl.hold["back%d_2" % side] = Vector3(0, 0, -1.0 * side)
+	for cloud: Array in [[Vector3(0.75, 2.3, -0.55), 0.26], [Vector3(-0.80, 2.0, 0.25), 0.30], [Vector3(-0.42, 2.9, -0.85), 0.13], [Vector3(0.62, 1.7, 0.75), 0.28]]:
+		var puff := _place(room, Node3D.new(), cloud[0], Vector3(-90, 0, 0))
+		_cloud(puff, Vector3.ZERO, cloud[1])
+	_daisy_flower(room, Vector3(0.52, 0.02, -0.52), 0.9)
+
+
+## A small flower growing straight up.
+func _daisy_flower(parent: Node3D, at: Vector3, size: float) -> void:
+	var flower := _place(parent, Node3D.new(), at, Vector3.ZERO, size)
+	Felt.add(flower, Felt.pill(0.008, 0.10), Felt.material(Color("3f7a3a"), false), Vector3(0, 0.04, 0))
+	for i in 7:
+		var petal := Felt.add(flower, Felt.leaf(0.032, 0.095, 0.01), Felt.material(Color("fff8ee"), false), Vector3(0, 0.10, 0))
+		petal.basis = Basis(Vector3.UP, TAU * i / 7.0) * Basis(Vector3.RIGHT, PI / 2)
+	Felt.add(flower, _round(0.034), Felt.material(GOLD, false), Vector3(0, 0.108, 0), Vector3(1, 0.5, 1))
+
+
+## Nine vases, dead straight, very elegant. There were nine flowers.
+func _brigida_table(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(-0.42, 1.42, -1.75), Vector3(0.42, 1.10, 0.0), 47.0, -3, Vector3(0.05, 1.2, -0.05), 0.012)
+	_air(room, Color("ffe1cf"), 0.40, Color("6d4a78"))
+	_sun(room, Vector3(-38, 150, 0), Color("ffe0b8"), 0.65)
+	_bulb(room, shot.from + Vector3(0.2, 0.5, 0.1), Color("fff1e2"), 0.9, 5.0, true)
+	Felt.add(room, Felt.box(Vector3(12, 6, 0.1)), Felt.patterned(Felt.Pattern.FLORAL, Color("a9678f"), Color("c98aa8"), 3.0), Vector3(0, 2, 1.9))
+	Felt.add(room, Felt.box(Vector3(12, 0.1, 9)), Felt.material(Color("7c4a3c"), false), Vector3(0, -0.05, 0))
+	_place(room, HallThings.make(&"window"), Vector3(1.9, 1.35, 1.8), Vector3(0, 180, 0), 1.1)
+	var linen := Felt.material(Color("fff3df"), false)
+	Felt.add(room, Felt.box(Vector3(3.3, 0.05, 0.75)), linen, Vector3(1.42, 0.80, 0))
+	Felt.add(room, Felt.box(Vector3(3.26, 0.55, 0.71)), linen, Vector3(1.42, 0.52, 0))
+	Felt.add(room, Felt.box(Vector3(3.32, 0.006, 0.26)), Felt.patterned(Felt.Pattern.GINGHAM, Color("e9b7c8"), Color("f7dbe2"), 16.0), Vector3(1.42, 0.829, 0))
+	var vase := Felt.lathe([Vector2(0.028, 0.165), Vector2(0.040, 0.170), Vector2(0.030, 0.135), Vector2(0.058, 0.075), Vector2(0.050, 0.02), Vector2(0.036, 0.0)], 0, 0.0, 40)
+	for i in 9:
+		var at := Vector3(0.02 + i * 0.29, 0.832, 0)
+		Felt.add(room, vase, Felt.material(Color("3f9aa6") if i % 2 else Color("e0638b"), false), at)
+		Felt.add(room, Felt.tube(0.027, 0.027, 0.01), Felt.material(Color("3a2036"), false), at + Vector3(0, 0.162, 0))
+		Felt.stitch_ring(room, at + Vector3(0, 0.075, 0), 0.059, 14, Vector3(0.014, 0.005, 0.005))
+	var last := _place(room, Node3D.new(), Vector3(0.02, 1.0, 0), Vector3(0, 0, 5))
+	Felt.add(last, Felt.pill(0.008, 0.22), Felt.material(Color("4f8a4c"), false), Vector3(0, 0.05, 0))
+	_marigold(last, Vector3(0, 0.17, 0), 0.72, Color("ffad10"), 0)
+	(last.get_child(-1) as Node3D).rotation_degrees = Vector3(-38, 0, 0)
+
+	var girl := _sit(shot, Brigida.new()) as Brigida
+	girl._spring_limit = 0.0
+	girl.position = Vector3(-0.60, 0.0, 0.03)
+	girl.rotation.y = -PI / 2
+	girl.sleepy = 0.26
+	girl.mouth = 0.75
+	girl.hold = {"head": Vector3(0.10, 0.62, 0), "neck5": Vector3(0, 0.15, 0)}
+	girl.look_at_point(Vector3(0.05, 1.15, -0.1))
+
+
+## She held still for eleven minutes to get this.
+func _brigida_stars(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(0.95, 1.05, -1.62), Vector3(0.03, 1.56, -0.42), 41.0, 5, Vector3(0.05, 1.55, -0.55), 0.012)
+	_air(room, Color("8f9bea"), 0.55, Color("1b2150"))
+	_sun(room, Vector3(-35, 165, 0), Color("a9c0ff"), 0.6)
+	_bulb(room, shot.from + Vector3(0.1, 0.5, 0.0), Color("ffe6c4"), 1.0, 4.0)
+	var sky := QuadMesh.new()
+	sky.size = Vector2(26, 26)
+	var back := Felt.add(room, sky, _flat(Color("141a47"), Color("2d2f78"), Color("6b4a9c")))
+	back.look_at_from_position(shot.from + (shot.at - shot.from).normalized() * 13.0, shot.from, Vector3.UP, true)
+	var random := RandomNumberGenerator.new()
+	random.seed = 9
+	for i in 26:
+		var spot := Vector2(-0.95 + (i % 6) * 0.38, 0.92 - (i / 6) * 0.42) + Vector2(random.randf_range(-0.13, 0.13), random.randf_range(-0.14, 0.14))
+		var away := random.randf_range(3.2, 6.5)
+		_star(room, _before_lens(shot, spot, away), random.randf_range(0.10, 0.17) * away / 4.0, shot.from, random.randf_range(-25, 25), i % 4 == 0)
+	var girl := _sit(shot, Brigida.new()) as Brigida
+	girl._spring_limit = 0.0
+	girl.sleepy = 0.22
+	girl.hold = {"neck5": Vector3(0.20, 0, 0), "head": Vector3(1.05, 0, 0)}
+	girl.look_at_point(girl.to_global(Vector3(0.0, 2.6, -1.2)))
+	var cookie := _place(girl.holder_at_origin("head"), Node3D.new(), Vector3(0.0, 1.335, -0.600), Vector3(-86, 0, 0))
+	Felt.add(cookie, Cutout.extrude(Cutout.circle(0.088, 60, 9, 0.003), 0.024), Felt.material(Color("d99a52")))
+	for i in 7:
+		var way := Vector2.from_angle(i * 2.4) * (0.018 + 0.009 * i)
+		Felt.add(cookie, _round(0.013), Felt.material(Color("5a2f22"), false), Vector3(way.x, 0.025, way.y), Vector3(1, 0.7, 1))
+
+
+## A felt star on a thread, turned to the phone.
+func _star(room: Node3D, at: Vector3, size: float, toward: Vector3, turn: float, big: bool) -> void:
+	var outline := PackedVector2Array()
+	for i in 10:
+		outline.append(Vector2.from_angle(TAU * i / 10.0 - PI / 2) * size * (0.48 if i % 2 else 1.0))
+	var star := _place(room, Node3D.new(), at)
+	star.basis = Basis.looking_at(toward - at, Vector3.UP, true) * Basis(Vector3.BACK, deg_to_rad(turn)) * Basis(Vector3.RIGHT, PI / 2)
+	var felt := StandardMaterial3D.new()
+	felt.albedo_color = Color("ffd45e") if big else Color("fff0b8")
+	felt.emission_enabled = true
+	felt.emission = felt.albedo_color
+	felt.emission_energy_multiplier = 0.55
+	Felt.add(star, Cutout.extrude(outline, size * 0.22), felt)
+	Cutout.sew(star, outline, size * 0.23, Color("c9803a"), size * 0.13, Vector3(size * 0.15, size * 0.03, size * 0.04))
+	Felt.add(room, Felt.tube(0.004, 0.004, 5.0), Felt.material(Color("8d8fc9"), false), at + Vector3(0, 2.5 + size * 0.8, 0))
+
+
+## Perfect. Symmetrical. Who touched the chair.
+func _valentina_chairs(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(0, 1.45, -2.9), Vector3(0, 0.66, 0.0), 42.0, 0, Vector3(0, 0.6, -0.7), 0.008)
+	_air(room, Color("ffe6ee"), 0.45, Color("2e7f86"))
+	_sun(room, Vector3(-48, 180, 0), Color("fff0dc"), 0.75)
+	_bulb(room, Vector3(0, 2.2, -1.6), Color("fff1e2"), 1.1, 5.0, true)
+	Felt.add(room, Felt.box(Vector3(9, 6, 0.1)), Felt.patterned(Felt.Pattern.DOTS, Color("2e7f86"), Color("4a9aa0"), 4.0), Vector3(0, 2, 2.0))
+	Felt.add(room, Felt.box(Vector3(9, 0.1, 9)), Felt.material(Color("e8c4a0"), false), Vector3(0, -0.05, 0))
+	_place(room, HallThings.make(&"long_table"), Vector3(0, 0, 0.1), Vector3(0, 90, 0))
+	var facing := Vector3(0, 180, 0)
+	_place(room, Decor.make(&"cupcakes", 0), Vector3(0, 0.52, 0.1), facing)
+	for side: int in [-1, 1]:
+		_place(room, Decor.make(&"candles", 0), Vector3(0, 0.52, 0.1 + 0.62 * side), facing, 0.75)
+		_place(room, Decor.make(&"balloons", 0), Vector3(1.35 * side, 0, 1.5), Vector3(0, 180 + 20 * side, 0), 1.1)
+		_place(room, Decor.make(&"paper_fans", 0), Vector3(0.75 * side, 1.62, 1.92), facing, 0.9)
+		for i in 3:
+			var chair := _place(room, HallThings.make(&"chair"), Vector3(0.72 * side, 0, -0.62 + i * 0.66), Vector3(0, -90 * side, 0))
+			if side < 0 and i == 0:
+				chair.rotation_degrees.y += 38
+				chair.position += Vector3(-0.07, 0, -0.05)
+				_jam(chair, Vector3(0.05, 0.66, 0.0))
+
+
+## Three small sticky toes.
+func _jam(parent: Node3D, at: Vector3) -> void:
+	var jam := Felt.shiny(Color("c4123f"), 0.12)
+	var hand := _place(parent, Node3D.new(), at)
+	Felt.add(hand, _round(0.036), jam, Vector3.ZERO, Vector3(1.05, 0.9, 0.35))
+	for i in 3:
+		Felt.add(hand, Felt.pill(0.013, 0.052), jam, Vector3((i - 1) * 0.031, 0.045 - 0.008 * absf(i - 1), 0), Vector3(1, 1, 0.5), Vector3(0, 0, -(i - 1) * 24))
+	Felt.add(hand, Felt.pill(0.007, 0.055), jam, Vector3(-0.012, -0.045, 0), Vector3(1, 1, 0.6))
+
+
+## Coffee six. Five were for the sixth.
+func _valentina_coffee(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(0.10, 1.16, -1.50), Vector3(0.02, 1.03, 0), 38.0, -4, Vector3(0, 1.12, -0.28), 0.014)
+	_air(room, Color("ffe4d2"), 0.42, Color("e2a85f"))
+	_sun(room, Vector3(-40, 150, 0), Color("ffe0b0"), 0.6)
+	_bulb(room, shot.from + Vector3(0.2, 0.4, -0.1), Color("fff1e2"), 0.95, 4.0, true)
+	Felt.add(room, Felt.box(Vector3(9, 6, 0.1)), Felt.patterned(Felt.Pattern.GINGHAM, Color("e3a75c"), Color("efc078"), 3.0), Vector3(0, 2, 1.6))
+	Felt.add(room, Felt.box(Vector3(4, 0.06, 0.6)), Felt.material(Color("7c4a3c")), Vector3(0, 0.90, 0.85))
+	for i in 5: # Three, then two. Lids off, rinsed, aligned.
+		var row := 0 if i < 3 else 1
+		var x: float = [0.0, 1.0, 2.0, 0.5, 1.5][i]
+		_empty_cup(room, Vector3(0.70 - x * 0.155, 0.93 + row * 0.165, 0.75))
+	var girl := _sit(shot, Valentina.new()) as Valentina
+	girl.composed = true
+	girl.position = Vector3(-0.10, 0, 0)
+	girl.hold = {"arm-1_1": Vector3(1.55, 0, -0.45), "arm-1_2": Vector3(0.95, 0, -0.1), "head": Vector3(0, 0.05, 0.10), "arm1_1": Vector3(0.3, 0, 0.2), "arm1_2": Vector3(1.2, 0, -0.3)}
+	girl.eyes[0].target = shot.from
+	girl.eyes[1].target = shot.from
+	var cup := _iced_coffee(room, Vector3.ZERO)
+	shot.move = func(_t: float) -> void:
+		_hold(girl, "arm-1_3", cup, Vector3(0, 0.03, -0.03))
+
+
+func _empty_cup(parent: Node3D, at: Vector3) -> void:
+	var cup := _place(parent, Node3D.new(), at)
+	Felt.add(cup, Felt.lathe([Vector2(0.058, 0.155), Vector2(0.066, 0.165), Vector2(0.066, 0.150), Vector2(0.050, 0.0)], 0, 0.0, 40), Felt.material(Color("fff3e2"), false))
+	Felt.add(cup, Felt.tube(0.060, 0.060, 0.004), Felt.material(Color("7a4a30"), false), Vector3(0, 0.15, 0))
+	Felt.add(cup, Felt.tube(0.0565, 0.0605, 0.045), Felt.material(PINK, false), Vector3(0, 0.075, 0))
+
+
+## Somebody else took this one. She has asked them to delete it twice.
+func _valentina_laugh(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(0.38, 1.02, -1.35), Vector3(0.0, 1.04, -0.05), 42.0, 17, Vector3(0, 1.10, -0.25), 0.010)
+	shot.shake = 0.030
+	_air(room, Color("ffe4d2"), 0.42, Color("7ab8b2"))
+	_sun(room, Vector3(-40, 150, 0), Color("ffe0b0"), 0.6)
+	_bulb(room, shot.from + Vector3(0.1, 0.3, -0.1), Color("fff1e2"), 1.05, 4.0, true)
+	Felt.add(room, Felt.box(Vector3(9, 6, 0.1)), Felt.patterned(Felt.Pattern.GINGHAM, Color("6fb0ac"), Color("8fc9c0"), 3.0), Vector3(0, 2, 1.8))
+	_place(room, Decor.make(&"fairy_lights", 0), Vector3(0.3, 1.75, 1.7), Vector3(0, 180, 0), 1.1)
+	var girl := _sit(shot, Valentina.new()) as Valentina
+	girl.composed = true
+	girl.mouth = 1.0
+	girl.hold = {"chest": Vector3(0.12, 0, 0.05), "neck1": Vector3(0.12, 0, 0.10), "head": Vector3(0.22, 0.10, 0.16),
+		"arm-1_1": Vector3(0.9, 0, -0.9), "arm-1_2": Vector3(1.3, 0, 0), "arm1_1": Vector3(0.6, 0, 0.3), "arm1_2": Vector3(1.9, 0, -0.5),
+		"crest0": Vector3(0.3, 0, 0.35), "crest1": Vector3(-0.3, 0, -0.30), "crest2": Vector3(-0.25, 0, 0.22), "crest3": Vector3(0.35, 0, 0.30), "crest4": Vector3(-0.2, 0, -0.45)}
+	for eye in girl.eyes: # Laughing too hard to keep them open.
+		eye.add_lid(Felt.material(Valentina.TEAL, false), 0.42, 0.0)
+	girl.look_at_point(Vector3(1.2, 1.5, -1.6))
+	var front := girl.holder_at_origin("chest")
+	var wet := Felt.shiny(Color("7a4424"), 0.25)
+	for spill: Array in [[Vector3(0.0, 0.80, -0.128), 0.062], [Vector3(0.035, 0.745, -0.140), 0.052], [Vector3(-0.035, 0.72, -0.142), 0.046], [Vector3(0.01, 0.67, -0.140), 0.036], [Vector3(-0.045, 0.655, -0.135), 0.020], [Vector3(0.045, 0.86, -0.115), 0.018]]:
+		Felt.add(front, _round(spill[1]), wet, spill[0], Vector3(1, 1.15, 0.30), Vector3(12, 0, 0))
+	var cup := _iced_coffee(room, Vector3.ZERO)
+	cup.rotation_degrees = Vector3(-20, 0, 74)
+	var random := RandomNumberGenerator.new()
+	random.seed = 21
+	var feathers: Array[Node3D] = []
+	var homes: Array[Vector3] = []
+	var shades: Array[Color] = [Valentina.MAGENTA, Valentina.MANGO, Valentina.ORANGE]
+	var spots: Array[Vector2] = [Vector2(-0.82, 0.62), Vector2(-0.62, -0.15), Vector2(0.80, 0.74), Vector2(0.86, 0.08), Vector2(-0.88, -0.66), Vector2(0.62, -0.72), Vector2(-0.30, 0.88), Vector2(0.45, 0.90)]
+	for i in spots.size():
+		homes.append(_before_lens(shot, spots[i], random.randf_range(1.15, 1.7)))
+		feathers.append(_place(room, Valentina.loose_feather(shades[i % 3], 0.17), homes[i], Vector3(random.randf_range(-30, 30), random.randf_range(-40, 40), random.randf_range(0, 360))))
+	shot.move = func(t: float) -> void:
+		_hold(girl, "arm-1_3", cup, Vector3(0.02, 0.02, -0.03))
+		for i in feathers.size():
+			feathers[i].position = homes[i] + Vector3(0.01 * (i % 3 - 1), -0.03, 0) * t
+
+
+## One cupcake standing at the origin. A bite takes the side facing -Z.
+func _cupcake(parent: Node3D, at: Vector3, color: Color, bitten := false) -> void:
+	var cake := _place(parent, Node3D.new(), at)
+	Felt.add(cake, Felt.lathe([Vector2(0.060, 0.070), Vector2(0.042, 0.0)], 18, 0.003, 90), Felt.material(Color("ffd27a") if color.g < 0.7 else Color("f47fa4"), false))
+	Felt.add(cake, Felt.lathe([Vector2(0.0, 0.118), Vector2(0.030, 0.112), Vector2(0.050, 0.092), Vector2(0.058, 0.066)], 0, 0.0, 40), Felt.material(Color("e7b066"), false))
+	var swirl: Array[Vector2] = []
+	for i in 41: # Three soft rolls, each smaller than the last.
+		var t := i / 40.0
+		swirl.append(Vector2(lerpf(0.004, 0.066, pow(t, 0.75)) + 0.006 * absf(sin(t * PI * 3.0)) * minf(t * 6.0, 1.0), lerpf(0.158, 0.062, t)))
+	var icing := Felt.lathe(swirl, 0, 0.0, 72)
+	if bitten:
+		icing = _bite(icing, Vector3(0.012, 0.118, -0.062), 0.034)
+	Felt.add(cake, icing, Felt.material(color, false))
+	Felt.add(cake, _round(0.015), Felt.material(Color("e8284f"), false), Vector3(0, 0.163, 0))
+
+
+## Presses a round dent into a mesh, as a small and guilty mouth would.
+func _bite(mesh: ArrayMesh, middle: Vector3, radius: float) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in points.size():
+		var off := points[i] - middle
+		if off.length() < radius: # Slide back until it is out of the mouth.
+			points[i].z = middle.z + sqrt(radius * radius - off.x * off.x - off.y * off.y)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var pressed := ArrayMesh.new()
+	pressed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var tool := SurfaceTool.new()
+	tool.create_from(pressed, 0)
+	tool.generate_normals()
+	return tool.commit()
+
+
+## 48 cupcakes for the party. All of them are fine. Do not count.
+func _renata_cupcakes(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(0.16, 1.52, -1.62), Vector3(0.0, 1.13, -0.45), 38.0, 4, Vector3(0, 1.15, -0.85), 0.016)
+	_air(room, Color("ffe3c8"), 0.42, Color("f3c98b"))
+	_sun(room, Vector3(-35, 150, 0), Color("ffd9a6"), 0.5)
+	_bulb(room, shot.from + Vector3(0.25, 0.45, 0.0), Color("fff1e2"), 0.85, 4.0, true)
+	_kitchen(room)
+	Felt.add(room, Felt.box(Vector3(3.2, 0.06, 1.25)), Felt.patterned(Felt.Pattern.GINGHAM, Color("fff3df"), Color("f3b3c0"), 9.0), Vector3(0, 1.0, -0.87))
+	var icings: Array[Color] = [Color("ff8fb8"), Color("fff0d0"), Color("8fdcc8")]
+	for row in 6:
+		for i in 9:
+			var at := Vector3((i - 4 + 0.5 * (row % 2)) * 0.165, 1.03, -1.18 + row * 0.145)
+			_cupcake(room, at, icings[(row + i) % 3], row == 0 and i == 4)
+	var girl := _sit(shot, Renata.new()) as Renata
+	girl.position = Vector3(0, 0.02, 0.22)
+	girl.smile = -0.6
+	girl.look_at_point(Vector3(1.6, 1.5, -1.6)) # Anywhere but the cupcake.
+
+
+## She got here early. She waited for somebody to need her.
+func _renata_door(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(-0.75, 0.62, -3.6), Vector3(0.05, 1.28, 0.0), 47.0, -3, Vector3(-0.8, 0.5, -0.4), 0.010)
+	_air(room, Color("9aa3e0"), 0.42, Color("3c3f7c"))
+	_sun(room, Vector3(-40, 200, 0), Color("aab6ff"), 0.45)
+	var wall := Felt.material(Color("7680b8"), false)
+	for side: int in [-1, 1]:
+		Felt.add(room, Felt.box(Vector3(4, 7, 0.2)), wall, Vector3(2.75 * side, 3.0, 0))
+	Felt.add(room, Felt.box(Vector3(1.6, 3, 0.2)), wall, Vector3(0, 4.3, 0))
+	Felt.add(room, Felt.box(Vector3(12, 0.1, 6)), Felt.patterned(Felt.Pattern.GINGHAM, Color("8a86ad"), Color("a29cc0"), 1.6), Vector3(0, -0.05, -2.9))
+	Felt.add(room, Felt.box(Vector3(5, 0.1, 4)), Felt.material(Color("d98c4e"), false), Vector3(0, -0.05, 2.1))
+	Felt.add(room, Felt.box(Vector3(6, 6, 0.1)), Felt.patterned(Felt.Pattern.DOTS, Color("ffc56b"), Color("ffdc98"), 4.0), Vector3(0, 2.5, 3.2))
+	_place(room, Decor.make(&"fairy_lights", 0), Vector3(0, 2.3, 3.1), Vector3(0, 180, 0), 1.2)
+	_place(room, HallThings.make(&"lamp"), Vector3(-0.42, 0, 2.3), Vector3.ZERO, 1.1)
+	_bulb(room, Vector3(0.1, 1.9, 1.4), Color("ffb45a"), 3.2, 6.0, true)
+	_bulb(room, shot.from + Vector3(0, 1.2, 0), Color("cdd2ff"), 0.6, 6.0)
+	# The frame, with a fan of felt over the top.
+	var trim := Felt.material(Color("ffe9c4"), false)
+	for side: int in [-1, 1]:
+		Felt.add(room, Felt.box(Vector3(0.20, 2.9, 0.30)), trim, Vector3(0.84 * side, 1.4, -0.05))
+		for i in 5:
+			Felt.button(room, Vector3(0.84 * side, 0.4 + i * 0.52, -0.205), Vector3(-90, 0, 0), 0.06, GOLD)
+	Felt.add(room, Felt.box(Vector3(2.1, 0.22, 0.34)), trim, Vector3(0, 2.90, -0.05))
+	for i in 7:
+		var angle := (i - 3) * 27.0
+		Felt.add(room, Felt.leaf(0.17, 0.62, 0.06), Felt.material([Color("e0447f"), GOLD, Color("3f9aa6")][i % 3], false), Vector3(0, 3.0, -0.14), Vector3.ONE, Vector3(0, 90, 0)).basis = Basis(Vector3.BACK, deg_to_rad(-angle)) * Basis(Vector3.UP, PI / 2)
+	# One enormous leaf, swung open toward us. Its knob is far too high up.
+	var leaf := _place(room, Node3D.new(), Vector3(0.74, 0, -0.12), Vector3(0, 112, 0))
+	Felt.add(leaf, Felt.box(Vector3(1.46, 2.76, 0.10)), Felt.material(Color("b23b5e")), Vector3(-0.73, 1.40, 0))
+	for y: float in [0.55, 1.40, 2.25]:
+		for face: int in [-1, 1]:
+			Felt.add(leaf, Felt.box(Vector3(1.05, 0.62, 0.03)), Felt.material(Color("d4587a"), false), Vector3(-0.73, y, 0.055 * face))
+			Felt.button(leaf, Vector3(-0.73, y, 0.075 * face), Vector3(90 * face, 0, 0), 0.10, GOLD)
+	for face: int in [-1, 1]:
+		Felt.add(leaf, _round(0.075), Felt.shiny(GOLD, 0.25), Vector3(-1.34, 1.83, 0.10 * face))
+	_step_stool(room, Vector3(-0.80, 0, -0.55), Vector3(0, 24, 0))
+
+
+## Two boards, four legs, one patch. Exactly the height of a little sister.
+func _step_stool(room: Node3D, at: Vector3, angles: Vector3) -> void:
+	var stool := _place(room, Node3D.new(), at, angles)
+	var wood := Felt.material(Color("c98a4b"))
+	Felt.add(stool, Felt.box(Vector3(0.34, 0.045, 0.22)), wood, Vector3(0, 0.215, 0))
+	Felt.add(stool, Felt.box(Vector3(0.30, 0.035, 0.03)), wood, Vector3(0, 0.10, 0))
+	for x: int in [-1, 1]:
+		for z: int in [-1, 1]:
+			Felt.add(stool, Felt.box(Vector3(0.04, 0.20, 0.04)), wood, Vector3(0.13 * x, 0.10, 0.075 * z), Vector3.ONE, Vector3(-6 * z, 0, 6 * x))
+	# Worn pale where the same small feet always go.
+	for x: int in [-1, 1]:
+		Felt.add(stool, _round(0.045), Felt.material(Color("ecc48c"), false), Vector3(0.065 * x, 0.236, 0.0), Vector3(0.8, 0.12, 1.2))
+	Felt.add(stool, Felt.box(Vector3(0.085, 0.036, 0.012)), Felt.patterned(Felt.Pattern.GINGHAM, CREAM, PINK, 40.0), Vector3(-0.09, 0.213, -0.112), Vector3.ONE, Vector3(0, 0, 8))
+
+
+## Her cousins invited Pepita to a spa. She gives it five stars.
+func _renata_cousins(shot: Shot) -> void:
+	var room := shot.room
+	_snap(shot, Vector3(0.10, 1.86, -0.92), Vector3(0.0, 1.05, 0.02), 36.0, -5, Vector3(0, 1.12, 0.10), 0.009)
+	_air(room, Color("ffe3c8"), 0.45, Color("f3c98b"))
+	_sun(room, Vector3(-48, 150, 0), Color("ffd9a6"), 0.6)
+	_bulb(room, shot.from + Vector3(0.35, 0.25, 0.0), Color("fff1e2"), 0.8, 4.0, true)
+	_kitchen(room)
+	Felt.add(room, Felt.box(Vector3(3.6, 0.06, 2.0)), Felt.patterned(Felt.Pattern.GINGHAM, Color("e88a9c"), Color("fbe0d8"), 7.0), Vector3(0, 0.95, 0.3))
+	Felt.add(room, Felt.lathe([Vector2(0.0, 0.016), Vector2(0.25, 0.018), Vector2(0.36, 0.045), Vector2(0.37, 0.038), Vector2(0.26, 0.0), Vector2(0.0, 0.0)], 0, 0.0, 96), Felt.shiny(Color("5fb7b4"), 0.35), Vector3(0, 0.98, 0))
+	Felt.stitch_ring(room, Vector3(0, 1.012, 0), 0.31, 52, Vector3(0.022, 0.006, 0.006), false, CREAM)
+	var friend := _sit(shot, Pepita.new()) as Pepita
+	friend.position = Vector3(0.0, 1.055, -0.20)
+	friend.rotation.x = deg_to_rad(68)
+	friend.mouth = 0.8
+	friend.hold = {"head": Vector3(-0.30, 0.0, 0.10), "arm-1_1": Vector3(0, 0, 0.12), "arm1_1": Vector3(0, 0, -0.12)}
+	friend.look_at_point(shot.from)
+	var warm := _place(friend, Node3D.new(), Vector3(0, 0.095, 0.004))
+	Felt.add(warm, _wrap(0.205, 0.094), Felt.patterned(Felt.Pattern.DOTS, Color("f6dda6"), Color("d9a05c"), 17.0))
+	for wedge: Array in [[Vector3(0.0, 1.06, 0.225), Vector3(-30, 0, 0), 0.13], [Vector3(0.20, 1.03, 0.13), Vector3(-25, 60, 0), 0.105], [Vector3(-0.20, 1.03, 0.13), Vector3(-25, -60, 0), 0.105], [Vector3(0.24, 1.02, -0.09), Vector3(-30, 105, 0), 0.095], [Vector3(-0.24, 1.02, -0.08), Vector3(-30, -100, 0), 0.095]]:
+		_lime(room, wedge[0], wedge[1], wedge[2])
+	_place(room, Decor.make(&"candles", 1), Vector3(0.52, 0.98, 0.38), Vector3(0, 180, 0), 0.7)
+	_place(room, Decor.make(&"vase", 0), Vector3(-0.55, 0.98, 0.42), Vector3(0, 180, 0), 0.6)
+
+
+## A round tortilla rolled around the Y axis, its loose edge lapping in front.
+func _wrap(half: float, girth: float) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const ROWS := 28
+	const STEPS := 72
+	for face in 2: # Outside, then inside.
+		for row in ROWS + 1:
+			var y := lerpf(-0.55, 0.55, row / float(ROWS))
+			var wide := sqrt(1.0 - y * y) * PI * 1.22
+			for i in STEPS + 1:
+				var angle := lerpf(-wide, wide, i / float(STEPS))
+				var out := girth * (1.0 + 0.055 * angle / PI) + 0.004 * sin(y * 14.0 + angle * 2.0) - 0.004 * face
+				tool.set_uv(Vector2(angle * girth, y * half))
+				tool.add_vertex(Vector3(sin(angle + 0.5) * out, y * half, cos(angle + 0.5) * out))
+		var first := face * (ROWS + 1) * (STEPS + 1)
+		for row in ROWS:
+			for i in STEPS:
+				var k := first + row * (STEPS + 1) + i
+				var up := k + STEPS + 1
+				for corner: int in ([k, k + 1, up, up, k + 1, up + 1] if face else [k, up, k + 1, k + 1, up, up + 1]):
+					tool.add_index(corner)
+	tool.generate_normals()
+	return tool.commit()
+
+
+## A plump wedge of lime, its cut side toward -Z.
+func _lime(parent: Node3D, at: Vector3, angles: Vector3, size: float) -> void:
+	var lime := _place(parent, Node3D.new(), at, angles)
+	var stand := _place(lime, Node3D.new(), Vector3.ZERO, Vector3(-90, 0, 0))
+	for layer: Array in [[1.0, 0.0, 0.075, "5f9e3c"], [0.90, 0.004, 0.080, "f1f5cf"]]:
+		var half := PackedVector2Array()
+		for i in 33:
+			half.append(Vector2.from_angle(PI * i / 32.0) * size * layer[0])
+		Felt.add(stand, Cutout.extrude(half, layer[2]), Felt.material(Color(layer[3]), false), Vector3(0, layer[1], 0))
+	for i in 4:
+		var angle := (i + 0.5) / 4.0 * PI
+		var middle := Vector2.from_angle(angle) * size * 0.46
+		Felt.add(stand, _round(size * 0.30), Felt.material(Color("a9d65a"), false), Vector3(middle.x, 0.084, middle.y), Vector3(1.25, 0.12, 0.72), Vector3(0, -rad_to_deg(angle), 0))
