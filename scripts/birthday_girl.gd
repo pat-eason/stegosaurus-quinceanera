@@ -26,6 +26,16 @@ var _hop := 0
 var _lift := 0.0
 
 
+func finish_bones() -> void:
+	super()
+	Felt.close_up = true
+
+
+func merge_parts() -> void:
+	super()
+	Felt.close_up = false
+
+
 static func cloth(color: Color, dots: Color, dot_size := 0.27, dot_scale := 14.0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/patchwork.gdshader")

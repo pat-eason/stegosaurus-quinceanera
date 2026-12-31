@@ -105,12 +105,18 @@ func _build_head() -> void:
 func _build_sunflower() -> void:
 	_sunflower = Node3D.new()
 	holder_at_origin("jaw").add_child(_sunflower)
-	_sunflower.position = Vector3(0.045, 1.235, -0.60)
-	_sunflower.rotation_degrees = Vector3(-62, 18, -20)
+	# Held in the corner of her mouth by the stem.
+	var bite := Vector3(0.030, 1.268, -0.535)
+	var tip := Vector3(0.135, 1.262, -0.605)
+	var stem := Felt.add(_sunflower, Felt.pill(0.0085, bite.distance_to(tip) + 0.02), Felt.material(Color("5b8f45"), false), (bite + tip) / 2.0)
+	stem.basis = Basis(Quaternion(Vector3.UP, (tip - bite).normalized()))
+	var bloom := Node3D.new()
+	_sunflower.add_child(bloom)
+	bloom.position = tip
+	bloom.basis = Basis(Quaternion(Vector3.UP, Vector3(0.45, 0.12, -1.0).normalized()))
 	for i in 11:
-		Felt.add(_sunflower, Felt.leaf(0.022, 0.085, 0.008), Felt.material(Color("f3b63f") if i % 2 else Color("f7cb57"), false), Vector3.ZERO).basis = Basis(Vector3.UP, TAU * i / 11.0) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(Vector3.ONE)
-	Felt.add(_sunflower, Felt.ball(0.042), Felt.material(Color("6b3d25"), false), Vector3(0, 0.006, 0), Vector3(1, 0.42, 1))
-	Felt.add(_sunflower, Felt.pill(0.008, 0.16), Felt.material(Color("5b8f45"), false), Vector3(0, -0.03, 0.06), Vector3.ONE, Vector3(64, 0, 0))
+		Felt.add(bloom, Felt.leaf(0.022, 0.080, 0.008), Felt.material(Color("f3b63f") if i % 2 else Color("f7cb57"), false)).basis = Basis(Vector3.UP, TAU * i / 11.0) * Basis(Vector3.RIGHT, PI / 2)
+	Felt.add(bloom, Felt.ball(0.040), Felt.material(Color("6b3d25"), false), Vector3(0, 0.006, 0), Vector3(1, 0.42, 1))
 	Felt.merge(_sunflower)
 	_sunflower.visible = false
 
