@@ -24,7 +24,6 @@ var wild := false
 
 var _head_at := Vector3.ZERO
 var _fork_side := 1
-var _cake: Node3D
 var _reach := 1.0
 var _dinner := 0.001
 var _playing := 1.0
@@ -113,12 +112,6 @@ func _ready() -> void:
 		[mouth + Vector3(0.02, -0.09, -0.16), 0.012, 0.004]], ["tongue1", "tongue2"], pink, 8, 3)
 	flop("tongue1", "tongue2", 0.04, 1.0, 0.2, 0.18)
 	flop("tail1", "tail3", 0.05, 1.4, 0.2, 0.0)
-	# In the rehearsal room the eye target also signals a clear path to cake.
-	var room := get_parent()
-	while room and not room is RehearsalRoom:
-		room = room.get_parent()
-	if room:
-		_cake = room.guests.get(&"cake")
 	merge_parts()
 
 
@@ -255,12 +248,6 @@ func pose(delta: float) -> void:
 func act(delta: float) -> void:
 	var state := mood
 	var way := toward_cause()
-	if mood == Mood.WAITING and is_instance_valid(_cake) and eyes[0].target.is_equal_approx(
-			_cake.global_position + Vector3.UP * 0.5):
-		state = Mood.UNMET
-		way = to_local(eyes[0].target)
-		way.y = 0
-		way = way.normalized()
 	var beat := sin(clock * 5.2)
 	var sway := sin(clock * 2.3)
 	var lift := 0.0
