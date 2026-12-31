@@ -3,8 +3,8 @@ extends Puppet
 ## A light puppet for the back rows, about a twentieth of a main guest. It is
 ## built and posed like the others, then recorded by Crowd and never shown.
 
-enum { BODY = 1, SKIN, ACCENT, CLOTH, EYE, PUPIL }
-enum Act { CHAT, DANCE, CHEER, DOZE, GASP, FAINT, LAUGH }
+enum { BODY = 1, SKIN, ACCENT, CLOTH, EYE, PUPIL, MUZZLE, BUTTON, FRILL, SHOE }
+enum Act { CHAT, DANCE, CHEER, DOZE, GASP, FAINT, LAUGH, SULK, FOLD, WHISPER }
 
 const POSES := 24
 const OUTFITS := 4
@@ -22,12 +22,10 @@ const SHAPES := [
 const HOP := [0.0, 0.82, 1.06, 0.98, 0.58, 0.0]
 
 var shape := 0
-## One mesh for each outfit, from the party hat on.
+## One mesh for each outfit, starting with the kids.
 var meshes: Array[ArrayMesh] = []
 ## Every pose as three texels a bone.
 var recording: Image
-## Where the patterned scrap is sewn, along the body.
-var band := Vector2.ZERO
 
 var _parts := []
 var _neck: Array[String] = []
@@ -64,29 +62,40 @@ func _build() -> void:
 	bone("hat", "head", at + Vector3(0, look.head * 0.85, 0.0))
 	var tail := chain("tail", "hips", [Vector3(0, 0.19, 0.12), Vector3(0, 0.13, 0.26), Vector3(0, 0.15, 0.37)])
 	for side: int in [-1, 1]:
-		var short := 0.55 if look.name == "rex" else 1.0
+		var short := 0.66 if look.name == "rex" else 1.0
 		chain("arm%d_" % side, "chest", [Vector3(0.135 * side * wide, 0.53, -0.03), Vector3(0.155 * side * wide, 0.53 - 0.13 * short, -0.04)])
 	finish_bones()
 
 	var rings := [[at + Vector3(0, 0.01, 0.02), 0.06, 0.06]]
 	for i in range(points.size() - 2, -1, -1):
 		rings.append([points[i], 0.065, 0.065])
-	rings.append_array([[Vector3(0, 0.48, 0.0), 0.135 * wide, 0.12], [Vector3(0, 0.32, 0.01), 0.175 * wide, 0.16],
-		[Vector3(0, 0.17, 0.01), 0.165 * wide, 0.155], [Vector3(0, 0.06, 0.01), 0.10 * wide, 0.10]])
 	var spine: Array[String] = ["head"]
 	for i in range(_neck.size() - 1, -1, -1):
 		spine.append(_neck[i])
 	spine.append_array(["chest", "hips"])
-	var length := at.distance_to(points[0]) + 0.02
-	band = Vector2(length + 0.21, length + 0.36)
-	_soft(tube(rings, spine, null, 12, 2), BODY)
+	# Shirt, waistcoat, party dress and a short flared coat.
+	var cuts := [Vector4(0.14, 0.13, 0.142, 0.10), Vector4(0.165, 0.192, 0.18, 0.11),
+		Vector4(0.13, 0.128, 0.204, 0.241), Vector4(0.15, 0.165, 0.196, 0.134)]
+	for outfit in OUTFITS:
+		var shoulders: float = cuts[outfit].x
+		var middle: float = cuts[outfit].y
+		var hem: float = cuts[outfit].z
+		var foot: float = cuts[outfit].w
+		var body := rings.duplicate()
+		body.append_array([[Vector3(0, 0.51, 0), shoulders * wide, shoulders * 0.84],
+			[Vector3(0, 0.34, -0.015), middle * wide, middle],
+			[Vector3(0, 0.15, 0), hem * wide, hem * 0.90],
+			[Vector3(0, 0.08, 0), foot * wide, foot * 0.92]])
+		_soft(tube(body, spine, null, 12, 2), BODY, outfit + 1)
 	_soft(tube([[Vector3(0, 0.2, 0.06), 0.10, 0.10], [Vector3(0, 0.13, 0.26), 0.06, 0.06], [Vector3(0, 0.17, 0.42), 0.012, 0.012]], tail, null, 7, 2), SKIN)
 	for side: int in [-1, 1]:
 		var arm: Array[String] = ["arm%d_1" % side, "arm%d_2" % side]
 		var hand: Vector3 = _rest[arm[1]] + (_rest[arm[1]] - _rest[arm[0]]) * 0.9
-		_soft(tube([[_rest[arm[0]], 0.036, 0.036], [_rest[arm[1]], 0.030, 0.030], [hand, 0.032, 0.032]], arm, null, 6, 2), SKIN)
-		_add(arm[1], _ball(8), SKIN, hand, Vector3(0.05, 0.05, 0.045))
-		_add("hips", _ball(8), SKIN, Vector3(0.09 * side * wide, 0.035, -0.05), Vector3(0.075, 0.045, 0.105))
+		_soft(tube([[_rest[arm[0]], 0.05, 0.05], [_rest[arm[1]], 0.038, 0.038], [hand, 0.04, 0.04]], arm, null, 6, 2), SKIN)
+		_add(arm[1], _ball(6), SKIN, hand, Vector3(0.058, 0.057, 0.052))
+		_add("hips", _ball(8), SHOE, Vector3(0.096 * side * wide, 0.046, -0.061), Vector3(0.081, 0.06, 0.115))
+		_add("chest", _ball(6), BUTTON, Vector3(0.135 * side * wide, 0.542, -0.069),
+			Vector3(0.041, 0.041, 0.022), Vector3(32, -30 * side, 0), Color("ebac48"))
 		flop(arm[0], arm[1], 0.1, 1.6, 0.25, 0.12, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
 	flop("tail1", "tail3", 0.08, 1.2, 0.2, 0.15)
 	flop("hat", "hat", 0.1, 3.0, 0.2, 0.05, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
@@ -98,21 +107,35 @@ func _build() -> void:
 func _build_head(look: Dictionary, at: Vector3) -> void:
 	var size: float = look.head
 	var snout: float = look.snout
-	_add("head", _ball(12), SKIN, at + Vector3(0, size * 0.35, 0), Vector3(size * 1.02, size * 0.9, size))
-	_add("head", _ball(10), SKIN, at + Vector3(0, -0.002, -size * 0.75 - snout * 0.4), Vector3(snout, snout * 0.55, snout * 1.15))
+	_add("head", _ball(10), SKIN, at + Vector3(0, size * 0.35, 0), Vector3(size * 1.02, size * 0.9, size))
+	_add("head", _ball(10), MUZZLE, at + Vector3(0, -0.002, -size * 0.75 - snout * 0.4), Vector3(snout, snout * 0.55, snout * 1.15))
 	_add("jaw", _ball(8), 0, at + Vector3(0, -0.03, -size * 0.6 - snout * 0.35), Vector3(snout * 0.86, snout * 0.26, snout * 1.0), Vector3.ZERO, Color("a03a48"))
-	_add("jaw", _ball(8), SKIN, at + Vector3(0, -0.047, -size * 0.6 - snout * 0.35), Vector3(snout * 0.9, snout * 0.27, snout * 1.02))
+	_add("jaw", _ball(8), MUZZLE, at + Vector3(0, -0.047, -size * 0.6 - snout * 0.35), Vector3(snout * 0.9, snout * 0.27, snout * 1.02))
 	for side: int in [-1, 1]:
+		var tip := at + Vector3(snout * 0.36 * side, snout * 0.29, -size * 0.75 - snout * 1.24)
+		_add("head", _ball(6), 0, tip, Vector3(0.012, 0.010, 0.012), Vector3.ZERO, Color("573341"))
 		# Never quite a matching pair.
 		var big := size * (0.60 if side > 0 else 0.53)
 		var spot := at + Vector3(size * 0.56 * side, size * 0.80, -size * 0.66)
 		_add("head", _ball(10), EYE, spot, Vector3(big, big, big * 0.75), Vector3.ZERO, Color("faf7f0"), 0, Vector4(spot.x, spot.y, spot.z, big))
-		_add("head", _ball(8), PUPIL, spot + Vector3(0, 0, -big * 0.70), Vector3(big * 0.54, big * 0.54, big * 0.2), Vector3.ZERO, Color("0a0a0c"), 0, Vector4(spot.x, spot.y, spot.z, big))
+		_add("head", _ball(8), PUPIL, spot + Vector3(0, 0, -big * 0.70), Vector3(big * 0.54, big * 0.54, big * 0.2), Vector3.ZERO, Color("291b19"), 0, Vector4(spot.x, spot.y, spot.z, big))
+		var brow := spot + Vector3(0, big * 0.84, -big * 0.51)
+		_add("head", _ball(6), 0, brow, Vector3(big * 0.83, 0.015, 0.017),
+			Vector3(0, 0, 19 * side), Color("452533"), 2)
+		_add("head", _ball(6), 0, brow, Vector3(big * 0.88, 0.018, 0.019),
+			Vector3(0, 0, -12 * side), Color("227878"), 3, Vector4(0, brow.y, 0, -5))
+		var lash := brow + Vector3(big * side * 0.82, -0.005, -0.005)
+		_add("head", _ball(6), 0, lash, Vector3(0.024, 0.008, 0.009),
+			Vector3(0, 0, 34 * side), Color("392039"), 3, Vector4(0, brow.y, 0, -5))
+		var rim := Felt.lathe([Vector2(0.89, 0), Vector2(1.02, 0.08), Vector2(1.09, -0.12)], 0, 0, 12)
+		_add("head", rim, 0, spot + Vector3(0, 0, -big * 0.77), Vector3.ONE * big,
+			Vector3(-90, 0, 0), Color("dc952e"), 4)
 	match look.name:
 		"horned":
-			_add("head", Felt.tube(0.24, 0.17, 0.03), ACCENT, at + Vector3(0, size * 0.75, size * 0.55), Vector3.ONE, Vector3(78, 0, 0))
+			_add("head", _frill(), FRILL, at + Vector3(0, size * 0.86, size * 0.58),
+				Vector3(1, 1, 0.95), Vector3(-68, 0, 0))
 			for side: int in [-1, 1]:
-				_add("head", _cone(0.028, 0.14), 0, at + Vector3(size * 0.62 * side, size * 1.45, -size * 0.45), Vector3.ONE, Vector3(-32, 0, -14 * side), CREAM)
+				_add("head", _cone(0.028, 0.14), 0, at + Vector3(size * 0.91 * side, size * 1.28, -size * 0.67), Vector3.ONE, Vector3(-50, 0, -48 * side), CREAM)
 			_add("head", _cone(0.024, 0.08), 0, at + Vector3(0, 0.06, -size - snout * 0.75), Vector3.ONE, Vector3(-28, 0, 0), CREAM)
 		"duckbill":
 			_add("head", _ball(8), ACCENT, at + Vector3(0, size * 1.2, size * 0.95), Vector3(0.04, 0.05, 0.15), Vector3(-32, 0, 0))
@@ -139,21 +162,29 @@ func _build_head(look: Dictionary, at: Vector3) -> void:
 ## Each guest wears one of these.
 func _build_outfits(look: Dictionary, at: Vector3) -> void:
 	var size: float = look.head
-	var top := at + Vector3(0, size * 1.12, 0.0)
+	var top := at + Vector3(0, size * 1.21, 0.0)
 	var nose := at + Vector3(0, 0.0, -size * 0.75 - look.snout * 1.35)
-	# 1: a party hat, worn crooked.
-	_add("hat", _cone(size * 0.62, 0.21), CLOTH, top + Vector3(0.015, 0.085, 0), Vector3.ONE, Vector3(6, 0, -13), Color.WHITE, 1)
-	_add("hat", _ball(6), ACCENT, top + Vector3(0.04, 0.19, 0.01), Vector3.ONE * 0.034, Vector3.ZERO, Color.WHITE, 1)
+	# One crooked paper cone for either outfit. The shader picks the hat.
+	for outfit in [1, 2]:
+		_add("hat", _cone(size * 0.81, 0.26), CLOTH, top + Vector3(0.046, 0.105, 0.01),
+			Vector3.ONE, Vector3(5, 0, -21), Color.WHITE, outfit, Vector4(0, top.y, 0, -2))
+		_add("hat", _ball(6), ACCENT, top + Vector3(0.093, 0.226, 0.02),
+			Vector3.ONE * 0.044, Vector3.ZERO, Color.WHITE, outfit, Vector4(0, top.y, 0, -3))
+	# A cap with the bill over one ear.
+	_add("hat", _dome(), CLOTH, top, Vector3(size * 1.07, size * 0.82, size), Vector3(0, 0, -14), Color.WHITE, 1)
+	_add("hat", _ball(8), ACCENT, top + Vector3(size * 0.92, 0.019, -size * 0.28),
+		Vector3(size * 0.98, 0.018, size * 0.65), Vector3(0, 20, 6), Color.WHITE, 1)
 	# 2: an uncle, with a wide straw hat and a big moustache.
-	_add("hat", _dome(), 0, top + Vector3(0, size * 0.42, 0.03), Vector3(size * 0.72, 0.13, size * 0.72), Vector3.ZERO, Color("e8c477"), 2)
-	_add("hat", _ball(12), 0, top + Vector3(0, size * 0.42, 0.03), Vector3(size * 1.6, 0.022, size * 1.6), Vector3(9, 0, 6), Color("e8c477"), 2)
-	_add("hat", Felt.tube(size * 0.74, size * 0.72, 0.03), ACCENT, top + Vector3(0, size * 0.42 + 0.026, 0.03), Vector3.ONE, Vector3.ZERO, Color.WHITE, 2)
+	_add("hat", _dome(), 0, top + Vector3(0, size * 0.16, 0.032), Vector3(size * 0.72, 0.13, size * 0.72), Vector3.ZERO, Color("be895a"), 2)
+	_add("hat", _ball(10), 0, top + Vector3(0, size * 0.16, 0.032), Vector3(size * 1.39, 0.024, size * 1.39), Vector3(10, 0, 4), Color("be895a"), 2)
+	var ribbon := Felt.lathe([Vector2(size * 0.72, 0.015), Vector2(size * 0.74, -0.015)], 0, 0, 10)
+	_add("hat", ribbon, ACCENT, top + Vector3(0, size * 0.16 + 0.026, 0.032), Vector3.ONE, Vector3.ZERO, Color.WHITE, 2)
 	for side: int in [-1, 1]:
-		_add("head", _ball(8), 0, nose + Vector3(0.052 * side, -0.004, 0.02), Vector3(0.066, 0.022, 0.024), Vector3(0, 0, 18 * side), Color("3b2320"), 2)
+		_add("head", _ball(8), 0, nose + Vector3(0.061 * side, -0.017, -0.015), Vector3(0.079, 0.033, 0.033), Vector3(0, 0, 18 * side), Color("3b2320"), 2, Vector4(0, nose.y - 0.017, nose.z, -4))
 	# 3: an aunt, with a bow and beads.
 	for side: int in [-1, 1]:
-		_add("hat", _ball(8), ACCENT, top + Vector3(0.062 * side, 0.02, -0.02), Vector3(0.068, 0.05, 0.026), Vector3(0, 0, 24 * side), Color.WHITE, 3)
-	_add("hat", _ball(6), CLOTH, top + Vector3(0, 0.015, -0.035), Vector3.ONE * 0.026, Vector3.ZERO, Color.WHITE, 3)
+		_add("hat", _ball(8), ACCENT, top + Vector3(0.062 * side + 0.036, 0.038, -0.012), Vector3(0.081, 0.064, 0.036), Vector3(0, 0, 24 * side), Color.WHITE, 3)
+	_add("hat", _ball(6), CLOTH, top + Vector3(0.036, 0.033, -0.038), Vector3.ONE * 0.026, Vector3.ZERO, Color.WHITE, 3)
 	for i in 7:
 		var angle := lerpf(-1.7, 1.7, i / 6.0)
 		_add("chest", _ball(6), 0, Vector3(sin(angle) * 0.128 * look.wide, 0.545 - cos(angle) * 0.035, -cos(angle) * 0.128), Vector3.ONE * 0.025, Vector3.ZERO, Color("f3b63f"), 3)
@@ -165,6 +196,22 @@ func _build_outfits(look: Dictionary, at: Vector3) -> void:
 
 
 # --- Making one mesh --------------------------------------------------------
+
+static func _frill() -> ArrayMesh:
+	# Pull the piping into scallops on both sides of the felt.
+	var mesh := Felt.lathe([Vector2(0, -0.025), Vector2(0.21, 0), Vector2(0.251, 0.022),
+		Vector2(0.24, -0.017), Vector2(0, -0.061)], 0, 0, 24)
+	var arrays := mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in vertices.size():
+		var wave := 1.0 + 0.115 * cos(TAU * (i % 25) / 3.0)
+		vertices[i].x *= wave
+		vertices[i].z *= wave
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	mesh.clear_surfaces()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
 
 static func _ball(around: int) -> SphereMesh:
 	var ball := SphereMesh.new()
@@ -185,22 +232,31 @@ static func _dome() -> SphereMesh:
 
 static func _cone(radius: float, tall: float) -> CylinderMesh:
 	var cone := Felt.tube(radius, 0.004, tall)
-	cone.radial_segments = 9
+	cone.radial_segments = 8
+	cone.rings = 0
 	cone.cap_top = false
 	return cone
 
 
-func _soft(node: MeshInstance3D, part: int) -> void:
-	_parts.append([node.mesh.surface_get_arrays(0), part, Color.WHITE, 0, Vector4.ZERO, -1])
+func _soft(node: MeshInstance3D, part: int, outfit := 0) -> void:
+	_parts.append([node.mesh.surface_get_arrays(0), part, Color.WHITE, outfit, Vector4.ZERO, -1])
 	node.free()
 
 
 ## Places a stiff part in puppet space, on a bone.
 func _add(bone_name: String, shape_mesh: Mesh, part: int, at: Vector3, scaled := Vector3.ONE, turned := Vector3.ZERO,
 		color := Color.WHITE, outfit := 0, eye := Vector4.ZERO) -> void:
+	# Positive w carries eye size. Negative w marks adjustable details.
+	if bone_name == "hat" and outfit <= 2 and eye.w == 0:
+		eye = Vector4(at.x, at.y, at.z, -1)
 	if shape_mesh is CylinderMesh:
 		shape_mesh.radial_segments = mini(shape_mesh.radial_segments, 12)
 	var arrays := shape_mesh.surface_get_arrays(0) if shape_mesh is ArrayMesh else (shape_mesh as PrimitiveMesh).get_mesh_arrays()
+	if part in [BUTTON, PUPIL, MUZZLE]:
+		var uv := PackedVector2Array()
+		for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			uv.append(Vector2(point.x, point.y))
+		arrays[Mesh.ARRAY_TEX_UV] = uv
 	var place := Transform3D(Basis.from_euler(turned * (PI / 180.0)) * Basis.from_scale(scaled), at)
 	arrays[Mesh.ARRAY_VERTEX] = place * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 	arrays[Mesh.ARRAY_NORMAL] = Transform3D(place.basis.inverse().transposed(), Vector3.ZERO) * (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)
@@ -215,6 +271,8 @@ func _write_mesh(outfit: int) -> ArrayMesh:
 	var eyes_at := PackedFloat32Array()
 	var holds := PackedFloat32Array()
 	var indices := PackedInt32Array()
+	var head: Vector3 = _rest.head
+	var face := [skeleton.find_bone("head"), skeleton.find_bone("jaw"), skeleton.find_bone("hat")]
 	for part: Array in _parts:
 		if part[3] != 0 and part[3] != outfit:
 			continue
@@ -225,12 +283,13 @@ func _write_mesh(outfit: int) -> ArrayMesh:
 			uvs.append_array(arrays[Mesh.ARRAY_TEX_UV])
 		uvs.resize(points.size())
 		var many := points.size() - start
+		var pivot := head.y if part[5] in face else 0.0
 		for i in many:
 			normals.append((arrays[Mesh.ARRAY_NORMAL][i] as Vector3).normalized())
 			colors.append(Color(part[2], part[1] / 10.0))
 			eyes_at.append_array([part[4].x, part[4].y, part[4].z, part[4].w])
 			if part[5] >= 0:
-				holds.append_array([part[5], 0, 1.0, 0])
+				holds.append_array([part[5], 0, 1.0, pivot])
 			else:
 				holds.append_array(_two_strongest(arrays, i))
 		if arrays[Mesh.ARRAY_INDEX] != null:
@@ -316,7 +375,27 @@ func _play(act: int, i: int) -> void:
 	var slide := Vector3.ZERO
 	var lean := Vector3.ZERO
 	turn("chest", Vector3.ZERO)
+	turn("tail1", Vector3.ZERO)
 	match act:
+		Act.SULK:
+			lean = Vector3(-0.14, 0.28, -0.13)
+			_bend_neck(Vector3(-0.11, -0.48, 0.29 + sin(beat) * 0.06))
+			_arms(0.15, -0.12, 0.15)
+			turn("jaw", Vector3.ZERO)
+		Act.FOLD:
+			lean = Vector3(0.05, sin(beat) * 0.12, 0)
+			_bend_neck(Vector3(-0.24, -0.24, 0.13 * sin(beat * 2.0)))
+			for side: int in [-1, 1]:
+				turn("arm%d_1" % side, Vector3(1.48 + side * 0.23, 0, 0.08 * side))
+				turn("arm%d_2" % side, Vector3(0.20, 0, -side * 1.04))
+			turn("jaw", Vector3.ZERO)
+		Act.WHISPER:
+			lean = Vector3(-0.03, 0, 0.055)
+			_bend_neck(Vector3(0.06, 0.26, -0.19))
+			_arms(0.35, 0.12, 0.56)
+			turn("arm1_1", Vector3(1.38, 0, 0.17))
+			turn("arm1_2", Vector3(1.59, 0, -0.3))
+			turn("jaw", Vector3(-0.5 if i % 4 < 2 and i < 14 else -0.08, 0, 0))
 		Act.CHAT:
 			lean = Vector3(0, sin(beat) * 0.12, sin(beat) * 0.05)
 			_bend_neck(Vector3(-0.08 + 0.10 * sin(beat * 3.0), sin(beat * 2.0) * 0.35, sin(beat) * 0.16))
@@ -351,24 +430,31 @@ func _play(act: int, i: int) -> void:
 			var shiver := 0.05 * (1.0 if i % 2 else -1.0) if i > 5 else 0.0
 			lean = Vector3(back * 0.6, 0, shiver * 0.5)
 			_bend_neck(Vector3(back * 0.6, shiver, 0))
-			_arms(0.2 if i < 2 else 1.75 + shiver, 0.0 if i < 2 else 0.7, 1.2)
+			_arms(0.2 if i < 2 else 0.56 + shiver, 0.0 if i < 2 else 1.92, 0.95)
 			turn("jaw", Vector3(-0.1 if i < 2 else -0.95, 0, 0))
 		Act.FAINT:
 			var fall: float = [0.0, 0.25, 0.32, 0.30, 0.22, 0.36, 0.72, 1.25, 1.62, 1.42, 1.56, 1.5][mini(i, 11)]
-			lean = Vector3(fall, 0, 0.12 * minf(fall, 1.0))
-			lift = -0.13 * clampf(fall - 0.4, 0.0, 1.0) + (0.02 * sin(beat * 2.0) if i > 11 else 0.0)
-			slide = Vector3(0, 0, 0.1 * clampf(fall - 0.4, 0.0, 1.0))
-			_bend_neck(Vector3(0.5 if i > 5 else 0.2, 0, 0.3))
-			_arms(1.5 if i > 5 else 1.0, 0.0 if i > 5 else 1.9, 0.6 if i < 6 else 0.0)
+			# Land on the seat with feet up and the tail tucked to one side.
+			var down := clampf((fall - 0.35) / 1.15, 0.0, 1.0)
+			lean = Vector3(fall * 0.66, 0, 0.06 * down)
+			turn("chest", Vector3(0.29 * down, 0, 0))
+			turn("tail1", Vector3(-1.85 * down, 0.82 * down, 0))
+			var seat := 0.044 if SHAPES[shape].name == "plated" else 0.006
+			lift = seat * down
+			slide.z = -0.16 * down
+			_bend_neck(Vector3(0.22 - 0.58 * down, 0, 0.28 * down))
+			_arms(0.48 if i > 5 else 1.0, 0.45 if i > 5 else 1.9, 0.6 if i < 6 else 0.0)
 			turn("jaw", Vector3(-0.7, 0, 0))
 		Act.LAUGH:
-			var shake := 1.0 if i % 4 < 2 else 0.0
-			lean = Vector3(0.12 - 0.22 * shake, 0, 0.05 * sin(beat))
-			lift = 0.03 * shake
-			_bend_neck(Vector3(0.35 - 0.5 * shake, 0, 0.15 * sin(beat)))
-			_arms(0.1, 0.9, 1.3)
-			turn("arm1_1", Vector3(1.65, 0, 0.1))
-			turn("arm1_2", Vector3(0.05, 0, 0))
+			var shake := 0.5 + 0.5 * sin(beat * 3.0)
+			lean = Vector3(-0.04, 0.11, 0.035 * sin(beat))
+			turn("chest", Vector3(-0.24 - 0.34 * shake, 0, 0.12 * sin(beat)))
+			lift = 0.012 + 0.015 * shake
+			slide.z = 0.095 * shake
+			_bend_neck(Vector3(0.27 - 0.34 * shake, 0, 0.22 * sin(beat)))
+			_arms(0.0, 0.96, 1.3)
+			turn("arm1_1", Vector3(1.28, 0, 1.15))
+			turn("arm-1_2", Vector3(0.2, 0, 1.32))
 			turn("jaw", Vector3(-0.75 + 0.3 * shake, 0, 0))
 	turn("hips", lean)
 	skeleton.set_bone_pose_position(0, _rest["hips"] + slide + Vector3.UP * lift)
