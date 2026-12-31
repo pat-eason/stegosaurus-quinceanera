@@ -62,10 +62,10 @@ func _ready() -> void:
 	hud.play_pressed.connect(play)
 	hud.undo_pressed.connect(undo)
 	hud.reset_pressed.connect(reset)
-	hud.tilt_toggled.connect(func(on: bool) -> void: _tilt.visible = on)
+	hud.tilt_toggled.connect(set_tilt_shift)
 	hud.fuzz_changed.connect(Felt.set_fuzz)
-	get_viewport().size_changed.connect(_frame_room)
-	_frame_room()
+	get_viewport().size_changed.connect(frame_room)
+	frame_room()
 	_refresh()
 
 
@@ -412,15 +412,19 @@ func _build_light() -> void:
 	world.environment = environment
 	add_child(world)
 	camera = Camera3D.new()
-	camera.fov = 17.0 # A long lens from far away flattens the room like a photo of a toy.
 	camera.far = 80.0
 	add_child(camera)
 
 
+func set_tilt_shift(on: bool) -> void:
+	_tilt.visible = on
+
+
 ## Fits the room and the waiting guests beside the panel on any screen shape.
-func _frame_room() -> void:
+func frame_room() -> void:
 	var view := get_viewport().get_visible_rect().size
 	var free := 1.0 - hud.panel_share()
+	camera.fov = 17.0 # A long lens from far away flattens the room like a photo of a toy.
 	var half := tan(deg_to_rad(camera.fov / 2.0))
 	var aspect := view.x / view.y
 	var distance := maxf(6.2 / (2.0 * half), 6.9 / (2.0 * half * aspect * free))
