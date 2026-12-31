@@ -8,6 +8,7 @@ const LENS := 17.0 # A long lens from far away flattens the set like a photo of 
 
 var camera := Camera3D.new()
 var world := Node3D.new()
+var film: Film
 var _glide: Tween
 var activity: Activity
 
@@ -56,6 +57,8 @@ func _init() -> void:
 	_tilt.mouse_filter = MOUSE_FILTER_IGNORE
 	_tilt.set_anchors_preset(PRESET_FULL_RECT)
 	layer.add_child(_tilt)
+	film = Film.new(camera, _tilt)
+	world.add_child(film)
 	_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	_frame.texture_repeat = TEXTURE_REPEAT_ENABLED
 	_frame.z_index = 1
@@ -69,7 +72,7 @@ func _init() -> void:
 
 
 func refresh() -> void:
-	_tilt.visible = Party.settings.tilt
+	_tilt.visible = Party.settings.tilt or film.rolling
 	_fit()
 	queue_redraw()
 	_frame.queue_redraw()
@@ -117,7 +120,7 @@ func _process(delta: float) -> void:
 
 ## Points the camera so the activity's area fills the window on any screen shape.
 func frame(seconds := 0.6) -> void:
-	if not activity or size.y < 1.0:
+	if not activity or size.y < 1.0 or film.rolling:
 		return
 	var area := activity.area()
 	var half := tan(deg_to_rad(LENS / 2.0))

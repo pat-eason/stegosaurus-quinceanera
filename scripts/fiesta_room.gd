@@ -49,9 +49,24 @@ func bowl_spot() -> Vector3:
 	return center(Vector2i(0, rules.mark.y)) + Vector3(-1.45, BOARD, 0.75)
 
 
+## Where she waits: the front left corner, or the clearest place near it when
+## the punch bowl got there first.
 func estela_spot() -> Vector3:
 	var room := bounds()
-	return Vector3(room.position.x + 1.45, BOARD, room.end.y - 1.15)
+	var bowl := bowl_spot()
+	var corner := Vector3(room.position.x + 1.45, BOARD, room.end.y - 1.15)
+	var best := corner
+	var most := -INF
+	for spot: Vector3 in [corner, Vector3(bowl.x + 2.0, BOARD, room.end.y - 0.95), Vector3(room.position.x + 1.45, BOARD, bowl.z - 2.0)]:
+		var clear := minf(spot.distance_to(bowl) - 0.9, 0.9)
+		for cell in rules.spots + [rules.mark]:
+			clear = minf(clear, spot.distance_to(center(cell)) - 0.4)
+		if spot == corner:
+			clear += 0.25
+		if clear > most:
+			most = clear
+			best = spot
+	return best
 
 
 ## The carpet from its far end to her mark, one point for each tile.

@@ -362,7 +362,7 @@ func _process(delta: float) -> void:
 
 func main_button() -> Array:
 	match state:
-		State.PLAYING: return ["Stop", "undo", true]
+		State.PLAYING: return ["Skip", "play", not stage().film.hurrying] if stage().film.rolling else ["Stop", "undo", true]
 		State.TROUBLE: return ["Fix it", "undo", true]
 		State.PARTY: return ["Next" if _more() else "Finish", "done", true]
 	return ["Play", "play", _full()]
@@ -372,6 +372,9 @@ func main() -> void:
 	match state:
 		State.PLANNING: _perform()
 		State.PARTY: _next()
+		State.PLAYING when stage().film.rolling:
+			stage().film.hurry()
+			changed.emit()
 		_: stop()
 
 

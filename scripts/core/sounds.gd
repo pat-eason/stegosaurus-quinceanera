@@ -10,6 +10,7 @@ var _next := 0
 var _loaded := {}
 var _music := AudioStreamPlayer.new()
 var _fade: Tween
+var _bend := 1.0
 
 
 func _ready() -> void:
@@ -34,7 +35,7 @@ func play(sound: StringName, pitch := 1.0) -> void:
 	var voice := _voices[_next]
 	_next = (_next + 1) % _voices.size()
 	voice.stream = _loaded[sound]
-	voice.pitch_scale = pitch * randf_range(0.95, 1.05)
+	voice.pitch_scale = pitch * _bend * randf_range(0.95, 1.05)
 	voice.volume_db = -8.0
 	voice.play()
 
@@ -45,6 +46,19 @@ func party(on: bool) -> void:
 		_fade.kill()
 	_fade = create_tween()
 	_fade.tween_property(_music, "volume_db", PARTY if on else QUIET, 0.8)
+
+
+## The band stops dead, until the next call to party().
+func hush() -> void:
+	if _fade:
+		_fade.kill()
+	_music.volume_db = -60.0
+
+
+## Slow motion drags the music down with it, like a finger on a record.
+func bend(pitch: float) -> void:
+	_bend = pitch
+	_music.pitch_scale = pitch
 
 
 func refresh() -> void:

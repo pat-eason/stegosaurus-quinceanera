@@ -21,6 +21,12 @@ const WISHES := [
 
 var stage := StageView.new()
 var part: StringName
+## While a film plays, only the button to skip it stays on screen.
+var watching := false:
+	set(value):
+		if watching != value:
+			watching = value
+			_refresh()
 
 var _quilt := Quilt.new()
 var _heading := FeltPatch.new(&"rosa")
@@ -121,6 +127,8 @@ func go(to: StringName) -> void:
 			PlayLog.close(old.progress(), "went back to the title")
 		stage.activity = null
 		old.queue_free()
+	stage.film.finish()
+	watching = false
 	stage.clear_tags()
 	quiet()
 	Sounds.party(false)
@@ -256,7 +264,8 @@ func _refresh() -> void:
 	var words := now.main_button()
 	if words.slice(0, 2) != _main_words:
 		_main_words = words.slice(0, 2)
-		_main.write(words[0], words[1], &"big")
+		_main.wear(&"sky" if watching else &"marigold", 5.0 if watching else 9.0)
+		_main.write(words[0], words[1], &"label" if watching else &"big")
 	_main.disabled = not words[2]
 	_main.visible = words[0] != ""
 	var quieter := now.side_button()
@@ -266,7 +275,10 @@ func _refresh() -> void:
 		_side.write(quieter[0], quieter[1], &"big" if part == &"title" else &"label")
 	_side.disabled = not quieter[2]
 	_side.visible = quieter[0] != ""
-	_undo.visible = part not in [&"title", &"table"]
+	_undo.visible = part not in [&"title", &"table"] and not watching
+	_back.visible = part != &"title" and not watching
+	_hint.visible = _back.visible
+	_settings.visible = not watching
 	_undo.disabled = not now.can_undo()
 	_show_prompts()
 	_layout_buttons.call_deferred()
@@ -379,7 +391,7 @@ func _layout_buttons() -> void:
 	_back.size = _back.get_combined_minimum_size()
 	_back.position = Vector2(edge.x, top) + (Vector2(26, 24) if Cloth.compact and not stage.activity.wide else Vector2.ZERO)
 	_heading.padding = Vector4(18, 8, 18, 10) if Cloth.compact else Vector4(26, 11, 26, 14)
-	_heading.visible = part != &"title" and not Cloth.compact
+	_heading.visible = part != &"title" and not Cloth.compact and not watching
 	_heading.size = _heading.get_combined_minimum_size()
 	_heading.position = _back.position + Vector2(_back.size.x + 16.0, 3.0)
 	var bottom := size.y - edge.w
@@ -396,6 +408,8 @@ func _layout_buttons() -> void:
 		_side.position = Vector2(size.x / 2.0 + 14.0, _main.position.y)
 	elif on_stage: # In the bottom corner.
 		_main.position = Vector2(size.x - edge.z - _main.size.x, bottom - _main.size.y - 6.0)
+		if watching: # Down in the black bar, off the picture.
+			_main.position.y = size.y - _main.size.y - 5.0
 		_side.position = Vector2(_main.position.x - _side.size.x - 16.0, _main.position.y + (_main.size.y - _side.size.y) / 2.0)
 	else:
 		var tray_wide := _tray.size.x

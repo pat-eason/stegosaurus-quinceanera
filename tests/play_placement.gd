@@ -44,7 +44,15 @@ func _one_puzzle() -> void:
 		await _seat_all(activity, PlacementRules.plan_from(shows[disaster]))
 		await _pause(1.4 if film else 0.1)
 		await _press_main()
+		if disaster == "bonk" and not film:
+			await _pause(1.5)
+			_check(game.stage.film.rolling, "a film should be playing")
+			_check(not game._back.visible, "only Skip should be on screen")
+			if int(puzzle.number) % 2 == 0: # See half of them to the end.
+				await _press_main()
+				_check(game.stage.film.hurrying, "Skip should hurry it along")
 		await _until(func() -> bool: return activity.state == Placement.State.TROUBLE, "%s in %d" % [disaster, puzzle.number])
+		_check(not game.stage.film.rolling and game._back.visible, "the film should be over")
 		_check(activity._found[0][0] == StringName(disaster), "expected %s, saw %s" % [disaster, activity._found])
 		await _pause(3.5 if film else 0.2)
 		await _press_main()
