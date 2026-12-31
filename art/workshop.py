@@ -23,9 +23,15 @@ def box(w, h, round_=5):
     """Outlines are drawn as distance from the middle by angle."""
     return lambda a: (np.abs(np.cos(a) / (w / 2)) ** round_ + np.abs(np.sin(a) / (h / 2)) ** round_) ** (-1 / round_)
 def oval(w, h): return box(w, h, 2)
-def cloud(w, h, puffs=5):
-    o = oval(w, h)
-    return lambda a: o(a) * (0.86 + 0.20 * np.abs(np.sin((a + 0.3) * puffs / 2)))
+def cloud(w, h):
+    """Five puffs on a flat bottom."""
+    puffs = [(-0.31, -0.10, 0.19), (0.31, -0.12, 0.19), (-0.13, 0.10, 0.20), (0.11, 0.17, 0.21), (0.02, -0.12, 0.23)]
+    def f(a):
+        c, s = np.cos(a), np.sin(a); far = 0 * a
+        for x, y, r in puffs:
+            on, off = x * c + y * s, x * s - y * c; far = np.maximum(far, np.where(np.abs(off) < r, on + np.sqrt(np.maximum(r * r - off * off, 0)), 0))
+        return far * np.sqrt((w * c) ** 2 + (h * 1.25 * s) ** 2)
+    return f
 
 
 def snoutish(z, half, top, bottom, narrow, power=2.4):

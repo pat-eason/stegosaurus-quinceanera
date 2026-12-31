@@ -21,7 +21,7 @@ sock = Chain(rows((312, 655, 0, 98), (355, 692, 0, 114), (430, 735, 0, 160), (56
 L = sock.length[-1]; at_x = lambda x: np.interp((np.asarray(x) - 800) * K, sock.c[:, 2], sock.length)
 panel = lambda s: interp(s, at_x((312, 355, 430, 560, 715, 870, 1000, 1115, 1235, 1355, 1465, 1520)), (0.95, 0.92, 0.92, 0.84, 0.74, 0.72, 0.74, 0.80, 0.82, 0.80, 0.62, 0.30))
 def body_cloth(P, N):
-    s, a = sock.where(P); return np.where((P[:, 2] < (300 - 800) * K) & (P[:, 1] > (1243 - 660) * K) & (np.abs(a) < 1.6), MOUTH, np.where((np.abs(a) < panel(s)) & (s < at_x(1520)), CREAM, GREEN))
+    s, a = sock.where(P); return np.where((P[:, 2] < (300 - 800) * K) & (P[:, 1] > (1243 - 640) * K) & (np.abs(P[:, 0]) < 0.075), MOUTH, np.where((np.abs(a) < panel(s)) & (s < at_x(1520)), CREAM, GREEN))
 spine_ = w.run("head", tip=q(250, 560)) + w.run("neck2", "head")[:1] + w.run("neck1", "neck2")[:1] + w.run("chest", "neck1")[:1] + w.run("chest", tip=q(820, 700)) + w.run("hips", tip=q(840, 700)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=q(1560, 645))
 body = w.part(sock, q(150, 1010, -300), q(1580, 290, 300), 15000, spine_, body_cloth, voxel=0.0052, soft=0.034, lumps=0.0014)
 s_ = np.linspace(at_x(322), at_x(1520), 300)
@@ -56,13 +56,13 @@ z = np.linspace(0.6, 2.35, 70)
 w.seam(head, lay(head_shape, np.tile([q(235, 530)], (70, 1)), np.stack([z * 0, np.sin(z), -np.cos(z)], 1), far=0.25, many=90), slant=0.0)
 
 zs = tuple((x - 800) * K for x in (76, 110, 170, 230, 285, 325))
-jaw_shape = snoutish(zs, wide(58, 98, 126, 138, 128, 100), up(636, 628, 612, 582, 552, 560), up(676, 696, 708, 704, 680, 650), -0.10, 2.15)
-def jaw_scoop(P): return smax(jaw_shape(P), -ball(q(205, 580), (0.100, 0.066, 0.108))(P), 0.012)
+jaw_shape = snoutish(zs, wide(58, 98, 126, 138, 128, 100), up(652, 644, 626, 590, 552, 560), up(690, 710, 722, 714, 684, 650), -0.10, 2.15)
+def jaw_scoop(P): return smax(jaw_shape(P), -ball(q(203, 590), (0.100, 0.068, 0.110))(P), 0.012)
 def jaw_cloth(P, N):
-    r = np.hypot(P[:, 0] / 0.108, (P[:, 2] - (212 - 800) * K) / 0.116); return np.where((r < 1) & (N[:, 1] > -0.2) & (P[:, 1] > (1243 - 672) * K), MOUTH, JAW)
+    r = np.hypot(P[:, 0] / 0.108, (P[:, 2] - (212 - 800) * K) / 0.116); return np.where((r < 1) & (N[:, 1] > -0.2) & (P[:, 1] > (1243 - 688) * K), MOUTH, JAW)
 bite = [(w.id("jaw"), A(*q(260, 600)), A(*q(120, 660)))]
 jaw = w.part(jaw_scoop, q(50, 730, -170), q(345, 520, 170), 5000, bite, jaw_cloth, voxel=0.0036, lumps=0.0012)
-def tongue(P): return smax(ball(q(195, 640), (0.066, 0.024, 0.086))(P), -Chain([(0, *q(110, 612)[1:], 0.004), (0, *q(270, 600)[1:], 0.004)], many=12)(P), 0.012)
+def tongue(P): return smax(ball(q(190, 652), (0.068, 0.026, 0.088))(P), -Chain([(0, *q(105, 622)[1:], 0.004), (0, *q(270, 612)[1:], 0.004)], many=12)(P), 0.012)
 w.part(tongue, q(80, 690, -90), q(320, 590, 90), 900, bite, TONGUE, voxel=0.0036)
 
 # ---------------------------------------------------------------- legs
@@ -94,16 +94,19 @@ def spade(wd, h):
     side = spline([(0.30 * wd, -0.030), (0.42 * wd, 0.18 * h), (0.49 * wd, 0.42 * h), (0.43 * wd, 0.64 * h), (0.24 * wd, 0.86 * h), (0.0, h)], 16)
     return np.concatenate([side, side[:-1][::-1] * A(-1, 1)])
 PLATES = []
-for x0, y0, x1, y1, wd, side, lean in ((432, 596, 402, 488, 100, 34, 0.42), (520, 556, 488, 388, 130, 52, 0.46), (640, 446, 598, 252, 170, -52, 0.36), (735, 368, 738, 132, 175, 54, 0.32),
-                                       (915, 326, 965, 52, 238, 0, 0.0), (1058, 402, 1172, 208, 172, 0, 0.0), (1172, 530, 1268, 352, 168, 0, 0.0), (1284, 612, 1322, 494, 104, 0, 0.0)):
-    for s in ((-1, 1) if x0 < 600 else (np.sign(side) or 1,)):
-        i = len(PLATES); base, tip = A(*q(x0, y0, abs(side) * s)), A(*q(x1, y1, abs(side) * s)); tall = np.linalg.norm(tip - base)
-        grow_ = unit(tip - base) + A(lean * s, 0, 0); parent = "neck2" if x0 < 460 else "neck1" if x0 < 560 else "chest" if x0 < 800 else "hips" if x0 < 1100 else "tail1" if x0 < 1200 else "tail2"
-        w.bone("plate%d" % i, parent, base); PLATES.append(i); rim = (12 if wd > 90 else 9.5) * K
-        f, edge_, creases = slab(base, grow_, (s, 0, -0.85) if side else (1, 0, 0), spade(wd * K, tall * 0.95), rim, 0.0165)
-        reach = np.linalg.norm([tall + 0.03, wd * K * 0.6]); mid = base + unit(grow_) * tall / 2
-        p = w.part(f, mid - reach * 0.66, mid + reach * 0.66, 2200 if wd > 90 else 1300, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0040, lumps=0.0009)
+# Three pairs fan out over her shoulders, then five stand in a row down her back.
+for x0, lean, tall, wd, aim_ in ((402, 0.56, 100, 100, (0.62, -0.20)), (505, 0.46, 158, 128, (0.62, -0.18)), (630, 0.33, 214, 168, (0.60, -0.16)),
+                                 (752, 0.0, 205, 170, (0, -0.06)), (915, 0.0, 268, 236, (0, 0.18)), (1058, 0.0, 205, 172, (0, 0.48)), (1172, 0.0, 186, 164, (0, 0.54)), (1286, 0.0, 118, 102, (0, 0.34))):
+    for s in ((-1, 1) if lean else (0,)):
+        i = len(PLATES); deep = interp(x0, (400, 505, 630, 752, 915, 1058, 1172, 1286), (700, 730, 700, 668, 640, 636, 664, 686))
+        base = lay(sock, A(q(x0, deep)), unit(A([s * np.sin(lean) + 1e-6, np.cos(lean), 0])), far=0.5, many=120)[0] - A(s * 0.010, 0.012, 0)
+        grow_ = unit(A(s * aim_[0], 1, aim_[1])); tall *= K; parent = "neck2" if x0 < 460 else "neck1" if x0 < 560 else "chest" if x0 < 800 else "hips" if x0 < 1100 else "tail1" if x0 < 1200 else "tail2"
+        w.bone("plate%d" % i, parent, base); rim = (12 if wd > 110 else 9.5) * K; face = A(s, 0, -0.75) if s else A(1, 0, 0)
+        f, edge_, creases = slab(base, grow_, face, spade(wd * K, tall * 0.95), rim, 0.0165); PLATES.append((base, grow_, face, tall))
+        reach = tall / 2 + 0.05; mid = base + grow_ * tall / 2
+        p = w.part(f, mid - reach, mid + reach, 2200 if wd > 110 else 1300, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0040, lumps=0.0009)
         for line in creases: w.seam(p, line, closed=True, puff=0.0004, dent=0.0020, sew=False)
+        tall /= K
 for s in (-1, 1):
     for r in (((1400, 640, 26, 36), (1412, 590, 48, 41), (1428, 520, 84, 33), (1442, 458, 112, 15)), ((1470, 660, 24, 32), (1500, 625, 52, 38), (1552, 578, 94, 30), (1598, 540, 122, 14))):
         spike = Chain(rows(*r), belly=A(1, 0, 0), many=40)

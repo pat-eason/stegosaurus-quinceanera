@@ -8,8 +8,8 @@ const MAGENTA := Color("d8246f")
 const MANGO := Color("f6a821")
 const ORANGE := Color("ef7a27")
 # The dress was cut for this stance. See STANCE in art/valentina_dress.py.
-const GOWN_STANCE := {"hips": Vector3(0.70, 0, 0), "leg-1_1": Vector3(-0.70, 0, 0), "leg1_1": Vector3(-0.70, 0, 0), "tail1": Vector3(-0.30, 0, 0),
-	"tail2": Vector3(-0.22, 0, 0), "tail3": Vector3(0.10, 0, 0), "neck1": Vector3(-0.30, 0, 0), "neck2": Vector3(-0.18, 0, 0), "head": Vector3(-0.22, 0, 0)}
+const GOWN_STANCE := {"hips": Vector3(0.70, 0, 0), "leg-1_1": Vector3(-0.70, 0, 0), "leg1_1": Vector3(-0.70, 0, 0), "tail1": Vector3(-0.51, 0, 0),
+	"tail2": Vector3(-0.36, 0, 0), "tail3": Vector3(0.10, 0, 0), "neck1": Vector3(-0.30, 0, 0), "neck2": Vector3(-0.18, 0, 0), "head": Vector3(-0.22, 0, 0)}
 const DOTS := Color("cfeee6")
 
 ## Her quince dress and tiara. She stands taller in it, for the same reason anyone does.

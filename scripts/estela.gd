@@ -4,13 +4,21 @@ extends BirthdayGirl
 ## roughly; spring bones make her plates wobble and her tail follow through.
 ## She faces local -Z and is about two tiles long, nose to tail.
 
-const PLATES := 10
+const PLATES := 11
 
 ## Extra sideways swing of the tail, used by the twirl.
 var tail_swing := 0.0
 ## Holds the tail dead straight for the moment it hits something.
 var striking := false
 
+## Her round 1 gown, crown and one slipper.
+var gown := false:
+	set(on):
+		gown = on
+		if _gown:
+			_gown.visible = on
+
+var _gown: MeshInstance3D
 var _held := Transform3D.IDENTITY
 var _rise := Vector3.ZERO
 var _lean := Vector3.ZERO
@@ -28,6 +36,8 @@ var _sorry_pose := 0
 
 func _ready() -> void:
 	wear("estela")
+	_gown = wear("estela", "dress")
+	gown = gown
 	finish_bones()
 	var head := holder_at_origin("head")
 	for side: int in [-1, 1]:

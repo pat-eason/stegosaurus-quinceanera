@@ -16,7 +16,7 @@ func _initialize():
 	cam.current = true
 	await process_frame
 	var girls: Array[BirthdayGirl] = []
-	for i in 4:
+	for i in (1 if args.has("hero") else 4):
 		var g = load("res://scripts/%s.gd" % who).new()
 		root.add_child(g)
 		g.set("posing", true)
@@ -26,7 +26,7 @@ func _initialize():
 		g.rotation.y = [PI/2, PI, 0, PI*0.80][i]
 	# Camera distances are for a 1.41 m toy.
 	var size := _stage(girls) / 1.41
-	var eyes := girls[1].eyes[0].global_position.y / size
+	var eyes := girls[-1].eyes[0].global_position.y / size
 	if args.has("hero"): # Square pictures of one girl, for showing.
 		for g in girls:
 			g.rotation.y = PI
