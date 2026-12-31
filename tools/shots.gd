@@ -3,6 +3,7 @@ extends Node
 ## godot --path . --resolution 1280x720 res://tools/shots.tscn -- --no-save --out=<folder> --open=dress [steps...]
 ## Each step is an action name to press (such as confirm), "shot:name", "plan:piece=column,row;…", or
 ## "wait:seconds". --pad=xbox, playstation or nintendo shows that pad's prompts.
+## --puzzle=3 opens that puzzle.
 
 var _game: Game
 
@@ -19,6 +20,8 @@ func _ready() -> void:
 			Controls.family = family
 			if family != Controls.Family.KEYS:
 				Party.settings.prompts = family
+		elif argument.begins_with("--puzzle="):
+			Party.made.puzzle = int(argument.trim_prefix("--puzzle="))
 		elif not argument.begins_with("--"):
 			steps.append(argument)
 	DirAccess.make_dir_recursive_absolute(out)

@@ -1,0 +1,759 @@
+class_name PartyShow
+extends Placement
+## Acts out the plan: Estela's entrance, her twirl, and every way it can go
+## wrong. The rules decide what happens. This only makes it worth watching.
+
+const TOLD := {
+	&"bonk": ["Estela", "%s! I'm so sorry! My tail does that!"],
+	&"petals": ["Estela", "The flowers! I can put them back. Can I put them back?"],
+	&"sneeze": ["Primo", "Ah… ah… ACHÚ! …Sorry, everyone."],
+	&"cannot_see": ["Abuela", "Ah, much better. Best seat in the house."],
+	&"pop": ["Estela", "They were very nice balloons. They were."],
+	&"clash": ["Tía", "I am POLKA. I am a POLKA DOT."],
+	&"tripped": ["Papá", "I'm fine! The shoes are fine! Has anybody seen the shoes?"],
+	&"missing_stripes": ["Tía", "I regret nothing. The view is lovely."],
+}
+
+
+## What Abuela says when it all goes right, one for each puzzle.
+const WINS := [
+	"She missed me! I saw everything. Every single second.",
+	"She missed everybody. I'm not crying, you're crying.",
+	"Her first heels. Look at him. Look at her. Pass me a tissue.",
+	"That one goes over the fireplace. Nobody blinked. Nobody popped.",
+]
+
+## Bits stuck to somebody, to be picked off afterwards.
+var _stuck: Array[Node] = []
+
+
+## Acts out the plan. The same plan always goes the same way, and only the
+## first thing to go wrong plays in full.
+func _perform() -> void:
+	if not _full() or state != State.PLANNING:
+		return
+	_let_go()
+	_arrange(false)
+	_take += 1
+	var take := _take
+	state = State.PLAYING
+	_found = rules.mishaps(plan)
+	_point()
+	Party.made.tries += 1
+	Party.save()
+	Sounds.party(true)
+	_thinking = 0.01
+	game.quiet()
+	rebuild.emit()
+	_clear(_threads)
+	var first: StringName = _found[0][0] if not _found.is_empty() else &""
+	if first == &"sneeze":
+		await _sneeze(_found[0][1], take)
+		return
+	if first == &"clash":
+		await _clash(take)
+		return
+	if not await _entrance(take):
+		return
+	if first in [&"bonk", &"petals", &"pop"]:
+		await _twirl(_found[0][1], take)
+		return
+	if not await _spin(PI, PI + TAU, 1.5, take):
+		return
+	match first:
+		&"cannot_see": await _climb(take)
+		&"tripped": await _trip(take)
+		&"missing_stripes": await _float_away(take)
+		_: await _party(take)
+
+
+## Shows the final picture, with a thread from cause to victim, until the
+## player is ready to fix it.
+func _trouble(disaster: StringName, take: int) -> void:
+	state = State.TROUBLE
+	Controls.buzz(0.4, 0.2)
+	var told: Array = TOLD.get(disaster, ["Estela", "Oh no."])
+	var victim: StringName = _found[0][1]
+	var words: String = told[1]
+	if disaster == &"bonk":
+		words = words % String(NAMES[victim]).to_upper()
+	rebuild.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if take != _take:
+		return
+	var fresh := Scrapbook.paste(photo_name(disaster, victim), stage().photo())
+	Sounds.play(&"snip", 0.6) # The camera.
+	say(told[0], words + ("  (New scrapbook photo!)" if fresh else ""), &"fix", 60.0)
+
+
+## Each guest in the punch is a photo of its own.
+static func photo_name(disaster: StringName, victim: StringName) -> StringName:
+	if disaster == &"bonk" and victim != &"primo":
+		return StringName("placing_bonk_%s" % victim)
+	return StringName("placing_%s" % disaster)
+
+
+static func photo_names() -> Array:
+	var names: Array = TOLD.keys().map(func(d: StringName) -> StringName: return StringName("placing_%s" % d))
+	for guest: StringName in [&"abuela", &"papa", &"tia"]:
+		names.append(photo_name(&"bonk", guest))
+	return names
+
+
+func stop() -> void:
+	_take += 1
+	for tween in _tweens:
+		if tween.is_valid():
+			tween.kill()
+	_tweens.clear()
+	Sounds.play(&"fold", 0.8)
+	game.quiet()
+	state = State.PLANNING
+	Sounds.party(false)
+	_flying = null
+	_watched = Vector3.INF
+	_clear(_leftovers)
+	for bit in _stuck:
+		bit.queue_free()
+	_stuck.clear()
+	_bowl.dry()
+	for piece: StringName in _nodes:
+		var node: Node3D = _nodes[piece]
+		node.transform = Transform3D(Basis(Vector3.UP, PI), node.position)
+		if node is Guest:
+			node.calm()
+			if node.puppet() is Primo:
+				var primo: Primo = node.puppet()
+				primo.flung = false
+				primo.soaked = false
+				primo.sneeze = 0.0
+		else:
+			node.regrow()
+			node.visible = true
+		node.boing(4.0) # Shaking it off.
+	_moods.clear()
+	for piece in rules.pieces:
+		_moods[piece] = [-1, Vector2i(-1, -1)]
+	_estela_waits()
+	_frame_room()
+	_arrange()
+	_point()
+	rebuild.emit()
+	if Controls.steers():
+		if not _found.is_empty() and plan.has(_found[0][1]):
+			_at = rules.spots.find(plan[_found[0][1]])
+		stage().grab_focus()
+
+
+func _entrance(take: int) -> bool:
+	var path := room.carpet()
+	hop(_estela, path[0], _secs(0.6), 0.35)
+	_tween(_estela).tween_property(_estela, "rotation:y", 0.0, _secs(0.5))
+	if not await _beat(0.75, take):
+		return false
+	for i in range(1, path.size()):
+		var way := path[i] - path[i - 1]
+		var walk := _tween(_estela).set_parallel()
+		walk.tween_property(_estela, "position", path[i], _secs(0.42 * way.length()))
+		var angle := _estela.rotation.y + angle_difference(_estela.rotation.y, atan2(-way.x, -way.z))
+		walk.tween_property(_estela, "rotation:y", angle, _secs(0.25))
+		if not await _beat(0.42 * way.length(), take):
+			return false
+	# Turns to beam at everyone.
+	_tween(_estela).tween_property(_estela, "rotation:y", PI, _secs(0.45)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_estela.cheering = true
+	Sounds.play(&"chime")
+	return await _beat(0.8, take)
+
+
+## One turn on her mark. Her tail points along (sin, cos) of her angle.
+func _spin(from: float, to: float, seconds: float, take: int) -> bool:
+	_estela.cheering = false
+	Sounds.play(&"whoosh")
+	var spin := _tween(_estela).set_parallel()
+	spin.tween_property(_estela, "rotation:y", to, _secs(seconds)).from(from).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	spin.tween_property(_estela, "tail_swing", 0.0, _secs(seconds)).from(-0.3)
+	return await _beat(seconds + 0.2, take)
+
+
+## The angle she must reach for her tail to touch a cell.
+func _angle_to(cell: Vector2i) -> float:
+	return _angle_of(room.center(cell) - room.center(rules.mark))
+
+
+func _angle_of(way: Vector3) -> float:
+	return fposmod(atan2(way.x, way.z), TAU)
+
+
+func _twirl(victim: StringName, take: int) -> void:
+	var struck: Node3D = _nodes[victim]
+	var contact := _angle_to(plan[victim])
+	while contact < PI + 0.5:
+		contact += TAU
+	var over := struck.position.lerp(_bowl.position, 0.5)
+	var points: Array[Vector3] = [_estela.position, struck.position, _bowl.position, Vector3(over.x, 1.85, over.z)]
+	if struck is Guest:
+		_frame_on(points, 0.75, 0.9, -34.0)
+	else: # Nothing here goes in the punch, so come closer and look over her.
+		_frame_on([_estela.position, struck.position, struck.position + Vector3(0, 0.9, 0)] as Array[Vector3], 0.75, 1.7, -46.0)
+	# Build-up: the tail is slow to stop. The victim follows it, left and right.
+	_flying = null
+	_estela.cheering = true
+	var drift := _tween(_estela)
+	for way: float in [0.28, -0.38]:
+		drift.tween_property(_estela, "tail_swing", way, _secs(0.45)).set_trans(Tween.TRANS_SINE)
+	drift.parallel().tween_property(_estela, "rotation:y", PI - 0.95, _secs(0.45)).set_trans(Tween.TRANS_SINE)
+	var tail := _estela.skeleton.find_bone("tail4")
+	for i in 11:
+		_watched = _estela.skeleton.global_transform * _estela.skeleton.get_bone_global_pose(tail).origin
+		if not await _beat(0.09, take):
+			return
+	struck.boing(-3.0) # Oh. Oh no.
+	Sounds.play(&"gasp")
+	if not await _beat(0.34, take):
+		return
+	# Hit: the tail comes all the way round, and holds on contact.
+	_estela.cheering = false
+	Sounds.play(&"whoosh")
+	var strike := maxf(0.32, 0.12 * (contact - PI + 0.95))
+	_estela.striking = true # A straight tail, so it plainly touches him.
+	_tween(_estela).tween_property(_estela, "tail_swing", 0.0, _secs(0.12)).set_delay(_secs(strike - 0.12))
+	_tween(_estela).tween_property(_estela, "rotation:y", contact, _secs(strike)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if not await _beat(strike, take):
+		return
+	# On twos she may still hold the pose before the hit. Nothing gets bonked
+	# until the frame where her tail is seen to land.
+	while true:
+		await get_tree().process_frame
+		if take != _take:
+			return
+		if Pace.ticks(get_process_delta_time()):
+			break
+	Sounds.play(&"bonk")
+	Controls.buzz(1.0, 0.25)
+	if struck is FlowerVase:
+		await _petals(struck, take)
+		return
+	if struck is Balloons:
+		await _burst(struck, take)
+		return
+	var guest: Guest = struck
+	var out := Vector3(plan[victim].x - rules.mark.x, 0, plan[victim].y - rules.mark.y).normalized()
+	guest.feel(Puppet.Mood.LIMP)
+	if guest.puppet() is Primo:
+		(guest.puppet() as Primo).flung = true
+	_flying = guest
+	guest.carried = true
+	guest.transform = _tumble(guest.position + out * 0.05, guest.basis * Basis.from_scale(Vector3(1.2, 0.75, 1.2)), out, 0.35)
+	if not await _beat(0.23, take):
+		return
+	guest.scale = Vector3.ONE
+	# Anyone hit on the far side rides her tail round until it points at the punch.
+	var letting_go := _angle_of(_bowl.position - _estela.position)
+	var ride := fposmod(letting_go - contact, TAU)
+	if ride > 0.7 and ride < TAU - 0.7:
+		guest.carried = false # On the same beat as her tail.
+		var facing := guest.rotation.y
+		Sounds.play(&"whoosh", 1.2)
+		var seconds := 0.25 + ride * 0.12
+		_tween(_estela).tween_property(_estela, "rotation:y", contact + ride, _secs(seconds))
+		_tween(guest).tween_method(func(angle: float) -> void:
+			var aside := Vector3(sin(angle), 0, cos(angle))
+			guest.transform = _tumble(_estela.position + aside * 1.05 + Vector3(0, 0.12, 0), Basis(Vector3.UP, facing + angle - contact), aside, 0.6),
+			contact, contact + ride, _secs(seconds))
+		if not await _beat(seconds, take):
+			return
+		contact += ride
+		guest.carried = true
+	_estela.striking = false
+	_tween(_estela).tween_property(_estela, "rotation:y", ceilf((contact - PI) / TAU) * TAU + PI, _secs(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	Sounds.play(&"boing", 1.3)
+	await _fly_to_punch(guest, take)
+
+
+## A turn about the hips, tipping over in the direction of travel.
+func _tumble(at: Vector3, facing: Basis, way: Vector3, angle: float) -> Transform3D:
+	var tip := Basis(Vector3.UP.cross(way).normalized(), angle) * facing
+	return Transform3D(tip, at + HIPS - tip * HIPS)
+
+
+func _fly_to_punch(guest: Guest, take: int) -> void:
+	var from := guest.position
+	var facing := Basis(Vector3.UP, PI)
+	var to := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.25, 0)
+	var way := Vector3(to.x - from.x, 0, to.z - from.z).normalized()
+	_tween(guest).tween_method(func(t: float) -> void:
+		var here := from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.10, 0)
+		guest.transform = _tumble(here, facing, way, 0.35 + t * (TAU + PI - 0.35)), 0.0, 1.0, _secs(0.88))
+	if not await _beat(0.88, take):
+		return
+	Sounds.play(&"splash")
+	Controls.buzz(1.0, 0.4)
+	_bowl.splash(1.0)
+	for piece: StringName in _nodes:
+		if _nodes[piece] != guest:
+			_nodes[piece].boing(-3.5)
+	_estela.sorry = true
+	var guilt := atan2(_estela.position.x - to.x, _estela.position.z - to.z)
+	_tween(_estela).tween_property(_estela, "rotation:y", _estela.rotation.y + clampf(angle_difference(_estela.rotation.y, guilt), -0.85, 0.85), _secs(0.28)).set_trans(Tween.TRANS_SINE)
+	# Only his feet show, kicking.
+	var dive := Basis(Vector3.RIGHT, PI) * facing
+	var above := _bowl.position + Vector3(0, PunchBowl.SURFACE + 0.55, 0.1)
+	for i in 11:
+		guest.transform = Transform3D(Basis(Vector3.BACK, sin(i * 2.4) * 0.30) * dive, above - Vector3(0, maxf(i - 4, 0) * 0.14, 0))
+		if not await _beat(0.085, take):
+			return
+	guest.visible = false
+	if not await _beat(0.55, take): # Nothing at all.
+		return
+	_bowl.bubble()
+	Sounds.play(&"blub")
+	if not await _beat(0.65, take):
+		return
+	# And up he comes.
+	guest.visible = true
+	var seat := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.50, 0.22)
+	guest.transform = Transform3D(Basis(Vector3.RIGHT, -0.32) * Basis(Vector3.UP, PI * 0.96), seat - Vector3(0, 0.9, 0))
+	if guest.puppet() is Primo:
+		(guest.puppet() as Primo).flung = false
+		(guest.puppet() as Primo).soaked = true
+	else: # Goes straight back to knitting, or polishing. In the punch.
+		guest.feel(Puppet.Mood.WAITING)
+	_bowl.splash(0.12)
+	Sounds.play(&"pop", 0.7)
+	_tween(guest).tween_property(guest, "position", seat, _secs(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not await _beat(0.64, take):
+		return
+	if guest.puppet() is Primo:
+		(guest.puppet() as Primo).blink()
+	if not await _beat(0.35, take):
+		return
+	_react_nearest(guest)
+	var points: Array[Vector3] = [_bowl.position, _estela.position + Vector3(0, 1.0, 0)]
+	_frame_on(points, 0.65, 1.7, -35.0)
+	if not await _beat(1.2, take):
+		return
+	var home := room.center(plan[_found[0][1]])
+	_leave_mark(home)
+	_loose_thread(home, _estela.position)
+	_tape_it()
+	_trouble(&"bonk", take)
+
+
+func _react_nearest(guest: Node3D) -> void:
+	var best: Node3D
+	for piece: StringName in _nodes:
+		var other: Node3D = _nodes[piece]
+		if other is Guest and other != guest and (not best or other.position.distance_to(guest.position) < best.position.distance_to(guest.position)):
+			best = other
+	if best:
+		var way := guest.position - best.position
+		_tween(best).tween_property(best, "rotation:y", lerp_angle(PI, atan2(-way.x, -way.z), 0.6), 0.25)
+		best.boing(3.0)
+
+
+## A faded cut-out of felt where somebody used to stand.
+func _leave_mark(at: Vector3) -> void:
+	var gone := Felt.material(Color("a9c9c4"), false)
+	Felt.add(_leftovers, Cutout.extrude(Cutout.circle(0.33, 30, 7, 0.02), 0.012), gone, at + Vector3(0, 0.004, 0))
+	Felt.stitch_ring(_leftovers, at + Vector3(0, 0.022, 0), 0.27, 16, Vector3(0.06, 0.016, 0.02))
+	for side: int in [-1, 1]: # Two little footprints.
+		Felt.add(_leftovers, Felt.ball(0.075), Felt.material(Color("7fa8a4"), false), at + Vector3(0.1 * side, 0.018, 0.02), Vector3(0.8, 0.12, 1.35))
+
+
+func _petals(vase: FlowerVase, take: int) -> void:
+	vase.boing(-4.0)
+	if not await _beat(0.17, take):
+		return
+	vase.burst()
+	_estela.striking = false
+	Sounds.play(&"boing", 1.4)
+	_tween(_estela).tween_property(_estela, "rotation:y", ceilf((_estela.rotation.y - PI) / TAU) * TAU + PI, _secs(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not await _beat(1.0, take):
+		return
+	_estela.sorry = true
+	Sounds.play(&"gasp")
+	if not await _beat(1.0, take):
+		return
+	_loose_thread(vase.position, _estela.position)
+	_tape_it()
+	_trouble(&"petals", take)
+
+
+## The first time her tail surprises everyone, she marks how far it reaches.
+func _tape_it() -> void:
+	if not Party.made.taped:
+		Party.made.taped = true
+		Party.save()
+		_lay_tape()
+		Sounds.play(&"paper")
+
+
+## One balloon after another, everybody flinching each time.
+func _burst(balloons: Balloons, take: int) -> void:
+	balloons.boing(-4.0)
+	if not await _beat(0.2, take):
+		return
+	while balloons.pop_next():
+		Sounds.play(&"pop", 0.6)
+		Controls.buzz(0.6, 0.1)
+		for piece: StringName in _nodes:
+			if _nodes[piece] is Guest:
+				_nodes[piece].boing(-3.0)
+		if not await _beat(0.42, take):
+			return
+	_estela.striking = false
+	_tween(_estela).tween_property(_estela, "rotation:y", ceilf((_estela.rotation.y - PI) / TAU) * TAU + PI, _secs(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not await _beat(0.8, take):
+		return
+	_estela.sorry = true
+	Sounds.play(&"gasp")
+	if not await _beat(0.9, take):
+		return
+	_loose_thread(balloons.position, _estela.position)
+	_tape_it()
+	_trouble(&"pop", take)
+
+
+func _sneeze(who: StringName, take: int) -> void:
+	var guest: Guest = _nodes[who]
+	var vase: FlowerVase = _nodes[&"flowers"]
+	var points: Array[Vector3] = [guest.position, vase.position]
+	_frame_on(points, 0.8, 2.6)
+	var primo := guest.puppet() as Primo
+	_watched = guest.position + Vector3(0, 0.9, 0)
+	vase.puff_toward(guest.position + Vector3(0, 0.85, 0.2))
+	if not await _beat(0.9, take):
+		return
+	for swell: float in [0.5, 1.0]:
+		Sounds.play(&"ah", 0.8 + swell * 0.4)
+		_tween(primo).tween_property(primo, "sneeze", swell, _secs(0.4))
+		guest.boing(2.0)
+		if not await _beat(0.62, take):
+			return
+	primo.sneeze = -1.0
+	Sounds.play(&"achoo")
+	Controls.buzz(1.0, 0.3)
+	guest.boing(-5.0)
+	vase.go_bald()
+	var here: Vector2i = plan[who]
+	for piece in rules.pieces:
+		if piece == who or not plan[piece] in rules.beside(here) or not _nodes[piece] is Guest:
+			continue
+		var blown: Guest = _nodes[piece]
+		var away := (blown.position - guest.position).normalized()
+		blown.boing(-3.0)
+		_tween(blown).tween_property(blown, "position", blown.position + away * 0.85, _secs(0.4)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tween(blown).tween_property(blown, "rotation:x", -0.35 * signf(away.z if absf(away.z) > 0.5 else 1.0), _secs(0.3))
+	var recoil := (guest.position - vase.position).normalized() * 0.4
+	_tween(guest).tween_property(guest, "position", guest.position + recoil, _secs(0.35)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not await _beat(1.1, take):
+		return
+	primo.sneeze = 0.0
+	if not await _beat(0.5, take):
+		return
+	_loose_thread(guest.position, vase.position)
+	_trouble(&"sneeze", take)
+
+
+func _climb(take: int) -> void:
+	var abuela: Guest = _nodes[&"abuela"]
+	var tall := _who(_found[0][2][0], plan)
+	var blocker: Node3D = _nodes[tall]
+	var points: Array[Vector3] = [abuela.position, blocker.position + Vector3(0, 1.0, 0), _estela.position]
+	_frame_on(points, 0.8)
+	for way: float in [0.4, -0.4]: # She leans. So do they.
+		_tween(blocker).tween_property(blocker, "rotation:z", way * 0.7, _secs(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Sounds.play(&"hmm", 1.0 if way > 0.0 else 1.15)
+		if not await _beat(0.62, take):
+			return
+	_tween(blocker).tween_property(blocker, "rotation:z", 0.0, _secs(0.15))
+	var top := blocker.position + Vector3(0, 1.0 if blocker is Balloons else 0.88, 0.05)
+	hop(abuela, top, _secs(0.55), 0.7)
+	Sounds.play(&"boing")
+	if not await _beat(0.58, take):
+		return
+	Sounds.play(&"deep_pat")
+	blocker.boing(-6.0)
+	abuela.boing(-3.0)
+	if not await _beat(0.5, take):
+		return
+	abuela.dancing = true
+	_leave_mark(room.center(plan[&"abuela"]))
+	_loose_thread(room.center(plan[&"abuela"]), blocker.position)
+	if not await _beat(0.9, take):
+		return
+	_trouble(&"cannot_see", take)
+
+
+## The dots leave the balloons for the one dress in the room that can't have
+## them. She faints, gets up, checks again, and faints again.
+func _clash(take: int) -> void:
+	var tia: Guest = _nodes[&"tia"]
+	var balloons: Balloons = _nodes[&"dots"]
+	var points: Array[Vector3] = [tia.position, balloons.position]
+	_frame_on(points, 0.8, 2.2)
+	_watched = balloons.position + Vector3(0, 0.8, 0)
+	var way := balloons.position - tia.position
+	var toward := lerp_angle(PI, atan2(-way.x, -way.z), 0.55)
+	_tween(tia).tween_property(tia, "rotation:y", toward, _secs(0.3))
+	tia.boing(3.0)
+	Sounds.play(&"gasp")
+	if not await _beat(0.7, take):
+		return
+	_tween(balloons).tween_property(balloons, "position", balloons.position - way * 0.22, _secs(0.5)).set_trans(Tween.TRANS_SINE)
+	Sounds.play(&"hmm", 1.3)
+	if not await _beat(0.75, take):
+		return
+	balloons.shed_dots(tia.position + Vector3(0, 0.45, 0))
+	Sounds.play(&"whoosh")
+	if not await _beat(0.55, take):
+		return
+	# Stuck fast, all over the stripes.
+	var body := tia.puppet().holder_at_origin("chest")
+	for i in 11:
+		var angle := i * 2.4
+		var high := 0.12 + 0.052 * i
+		var wide := lerpf(0.46, 0.25, clampf(high / 0.55, 0.0, 1.0))
+		var dot := Felt.add(body, Felt.ball(0.105), Felt.material(PlaySet.CREAM if i % 3 else PlaySet.GOLD, false),
+			Vector3(sin(angle) * wide, high, cos(angle) * wide), Vector3(1, 1, 0.3))
+		dot.rotation.y = angle
+		_stuck.append(dot)
+		Sounds.play(&"pat", 1.0 + i * 0.05)
+		tia.boing(-0.8)
+		if not await _beat(0.05, take):
+			return
+	if not await _beat(0.5, take):
+		return
+	for last: bool in [false, true]:
+		Sounds.play(&"gasp", 1.2)
+		tia.feel(Puppet.Mood.LIMP)
+		var fall := _tween(tia).set_parallel()
+		fall.tween_property(tia, "rotation:x", PI * 0.46, _secs(0.45)).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		fall.tween_property(tia, "position:y", 0.12, _secs(0.4))
+		if not await _beat(0.45, take):
+			return
+		Sounds.play(&"deep_pat")
+		tia.boing(-4.0)
+		if last:
+			break
+		if not await _beat(0.6, take):
+			return
+		tia.feel(Puppet.Mood.UNMET, balloons.position)
+		var rise := _tween(tia).set_parallel()
+		rise.tween_property(tia, "rotation:x", 0.0, _secs(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		rise.tween_property(tia, "position:y", 0.0, _secs(0.3))
+		if not await _beat(0.75, take):
+			return
+	if not await _beat(0.8, take):
+		return
+	_loose_thread(room.center(plan[&"tia"]), room.center(plan[&"dots"]))
+	_trouble(&"clash", take)
+
+
+## Papá tries every way out, then goes over the top. All four heels go up.
+func _trip(take: int) -> void:
+	var papa: Guest = _nodes[&"papa"]
+	var home := room.center(plan[&"papa"])
+	var closed: Array[Vector2i] = []
+	closed.assign(_found[0][2])
+	var points: Array[Vector3] = [papa.position, _estela.position, papa.position + Vector3(0, 1.2, -0.6)]
+	_frame_on(points, 0.8, 1.8)
+	_watched = Vector3.INF
+	_flying = papa
+	closed.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - rules.mark).length() > (b - rules.mark).length())
+	for cell in closed:
+		var way := room.center(cell) - home
+		var go := _tween(papa)
+		go.tween_property(papa, "rotation:y", lerp_angle(papa.rotation.y, atan2(-way.x, -way.z), 1.0), _secs(0.18))
+		go.tween_property(papa, "position", home + way * 0.42, _secs(0.25))
+		go.tween_property(papa, "position", home, _secs(0.25))
+		if not await _beat(0.45, take):
+			return
+		Sounds.play(&"pat", 0.7)
+		papa.boing(-3.0)
+		if _nodes.get(_who(cell, plan)):
+			_nodes[_who(cell, plan)].boing(-2.0)
+		if not await _beat(0.4, take):
+			return
+	var blocker: Vector2i = closed[-1] if not closed.is_empty() else plan[&"papa"]
+	var over := room.center(blocker) - home
+	Sounds.play(&"hmm")
+	if not await _beat(0.35, take):
+		return
+	hop(papa, home + over * 0.8 + Vector3(0, 0.45, 0), _secs(0.45), 0.55)
+	Sounds.play(&"boing")
+	if not await _beat(0.45, take):
+		return
+	Sounds.play(&"bonk", 1.2)
+	papa.feel(Puppet.Mood.LIMP)
+	var under: Node3D = _nodes.get(_who(blocker, plan))
+	if under:
+		under.boing(-6.0)
+	_tween(papa).tween_property(papa, "rotation:x", -PI * 0.42, _secs(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# One heel for every head in reach, the rest for the floor.
+	var landings: Array[Vector3] = []
+	for piece: StringName in _nodes:
+		if _nodes[piece] != papa and _nodes[piece] is Guest:
+			landings.append(_nodes[piece].position + Vector3(0, 1.08, 0))
+	landings.append(_estela.position + Vector3(0, 1.22, 0.55))
+	for i in range(landings.size(), 4):
+		landings.append(home + Vector3(cos(i * 2.2) * 0.8, 0.0, 0.5 + sin(i * 2.2) * 0.4))
+	for i in 4:
+		var shoe := Node3D.new()
+		_leftovers.add_child(shoe)
+		(papa.puppet() as Papa)._add_shoe(shoe, Vector3.ZERO, Vector3(0, 40 + i * 70, 0), 3.0)
+		var from := papa.position + Vector3(0, 0.6, 0)
+		var to := landings[i]
+		shoe.position = from
+		_tween(shoe).tween_method(func(t: float) -> void:
+			shoe.position = from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.5, 0)
+			shoe.rotation.x = t * TAU * 2.0, 0.0, 1.0, _secs(0.8 + i * 0.24))
+	if not await _beat(0.8, take):
+		return
+	for i in 4:
+		Sounds.play(&"pat", 1.0 + i * 0.12)
+		for piece: StringName in _nodes:
+			if _nodes[piece].position.distance_to(landings[i] - Vector3(0, 1.08, 0)) < 0.2:
+				_nodes[piece].boing(-4.0)
+		if not await _beat(0.24, take):
+			return
+	_estela.sorry = true
+	if not await _beat(0.8, take):
+		return
+	_leave_mark(home)
+	_loose_thread(home, room.center(blocker))
+	_trouble(&"tripped", take)
+
+
+## Tía fetches the striped balloons herself. They have other plans.
+func _float_away(take: int) -> void:
+	var tia: Guest = _nodes[&"tia"]
+	var balloons: Balloons = _nodes[&"stripes"]
+	var home := room.center(plan[&"tia"])
+	var points: Array[Vector3] = [tia.position, balloons.position, balloons.position + Vector3(0, 1.9, 0)]
+	_frame_on(points, 0.9, 1.2, -36.0)
+	_watched = Vector3.INF
+	tia.boing(3.0)
+	Sounds.play(&"hmm", 1.3)
+	if not await _beat(0.9, take):
+		return
+	_flying = tia
+	var way := balloons.position - home
+	var beside := balloons.position - way.normalized() * 0.42
+	tia.rotation.y = atan2(-way.x, -way.z)
+	for i in range(1, 5): # Marches straight over.
+		hop(tia, home.lerp(beside, i / 4.0), _secs(0.17), 0.12)
+		Sounds.play(&"pat", 1.2)
+		if not await _beat(0.19, take):
+			return
+	tia.feel(Puppet.Mood.MET)
+	_tween(tia).tween_property(tia, "rotation:y", PI, _secs(0.2))
+	Sounds.play(&"chime")
+	if not await _beat(0.8, take):
+		return
+	balloons.lift_off()
+	Sounds.play(&"whoosh", 0.7)
+	for node: Node3D in [tia, balloons]:
+		_tween(node).tween_property(node, "position:y", 1.15, _secs(1.7)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not await _beat(1.0, take):
+		return
+	Sounds.play(&"gasp")
+	tia.boing(-3.0)
+	if not await _beat(1.2, take):
+		return
+	_estela.sorry = true
+	_leave_mark(home)
+	_loose_thread(home, room.center(plan[&"stripes"]))
+	_trouble(&"missing_stripes", take)
+
+
+# --- When it goes right -----------------------------------------------------
+
+func _party(take: int) -> void:
+	match String(rules.puzzle.moment):
+		"The changing of the shoes":
+			if not await _shoes(take):
+				return
+		"The family photo":
+			if not await _family_photo(take):
+				return
+	_celebrate()
+
+
+## Papá walks to her along the way that was kept open. Nobody jokes about this.
+func _shoes(take: int) -> bool:
+	var papa: Guest = _nodes[&"papa"]
+	var points: Array[Vector3] = [papa.position, _estela.position + Vector3(0, 0.8, 0)]
+	_frame_on(points, 1.0, 1.6)
+	_estela.cheering = false
+	for cell in rules.way_to_her(plan, plan[&"papa"]).slice(1):
+		var to := room.center(cell)
+		var way := to - papa.position
+		_tween(papa).tween_property(papa, "rotation:y", papa.rotation.y + angle_difference(papa.rotation.y, atan2(-way.x, -way.z)), _secs(0.2))
+		hop(papa, to, _secs(0.5), 0.07)
+		Sounds.play(&"pat", 0.8)
+		if not await _beat(0.52, take):
+			return false
+	var facing := _estela.position - papa.position
+	_tween(papa).tween_property(papa, "rotation:y", papa.rotation.y + angle_difference(papa.rotation.y, atan2(-facing.x, -facing.z)), _secs(0.25))
+	_tween(_estela).tween_property(_estela, "rotation:y", PI + clampf(angle_difference(PI, atan2(facing.x, facing.z)), -1.0, 1.0), _secs(0.4))
+	if not await _beat(0.5, take):
+		return false
+	_tween(papa).tween_property(papa, "rotation:x", -0.45, _secs(0.4)).set_trans(Tween.TRANS_SINE) # A bow.
+	if not await _beat(0.5, take):
+		return false
+	for i in 4:
+		var shoe := Node3D.new()
+		_leftovers.add_child(shoe)
+		(papa.puppet() as Papa)._add_shoe(shoe, Vector3.ZERO, Vector3.ZERO, 2.2)
+		shoe.position = papa.position + Vector3(0, 0.5, 0)
+		var foot := _estela.to_global(Vector3(0.2 if i % 2 else -0.2, 0.0, -0.35 if i < 2 else 0.3))
+		shoe.rotation.y = _estela.rotation.y
+		hop(shoe, foot, _secs(0.35), 0.3)
+		if not await _beat(0.4, take):
+			return false
+		Sounds.play(&"chime", 0.8 + i * 0.12)
+	_tween(papa).tween_property(papa, "rotation:x", 0.0, _secs(0.3))
+	return await _beat(0.5, take)
+
+
+## Everybody holds still, for once.
+func _family_photo(take: int) -> bool:
+	var points: Array[Vector3] = [_estela.position + Vector3(0, 1.0, 0)]
+	for piece: StringName in _nodes:
+		points.append(_nodes[piece].position)
+	_frame_on(points, 0.9, 1.0, -36.0)
+	_watched = stage().camera.global_position
+	for count in 3:
+		Sounds.play(&"pat", 1.0 + count * 0.2)
+		if not await _beat(0.5, take):
+			return false
+	Sounds.play(&"snip", 0.6)
+	game.flash()
+	_watched = Vector3.INF
+	return await _beat(0.6, take)
+
+
+func _celebrate() -> void:
+	state = State.PARTY
+	var number := int(Party.made.puzzle)
+	if number not in Party.made.solved:
+		Party.made.solved.append(number)
+	Party.save()
+	Sounds.play(&"fanfare")
+	Controls.buzz(0.8, 0.5)
+	_confetti.restart()
+	_estela.cheering = true
+	var points: Array[Vector3] = [_estela.position + Vector3(0, 1.2, 0)]
+	for piece: StringName in _nodes:
+		points.append(_nodes[piece].position)
+		_nodes[piece].boing(4.0)
+		if _nodes[piece] is Guest:
+			_nodes[piece].dancing = true
+	_frame_on(points, 1.1, 1.0, -37.0)
+	_sew_feelings(plan)
+	var words: String = WINS[clampi(int(rules.puzzle.number) - 1, 0, WINS.size() - 1)]
+	say("Abuela", words, &"done", 12.0)
+	rebuild.emit()

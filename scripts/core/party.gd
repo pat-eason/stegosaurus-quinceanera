@@ -12,7 +12,7 @@ const FRESH := {
 	"dish": "cake", "icing": 0, "topper": 0,
 	"banner": "garland", "paper": 0, "snips": [],
 	"seats": {},
-	"puzzle": 2, "places": {}, "taped": false, "solved": [],
+	"puzzle": 1, "places": {}, "taped": false, "solved": [],
 }
 const SETTINGS := {
 	"tilt": true, "fuzz": 0, "poses": Pace.ON_TWOS, "clear": false, "calm": false, "sound": true, "prompts": -1, "fps": false,

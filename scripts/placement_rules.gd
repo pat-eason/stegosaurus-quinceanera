@@ -109,19 +109,28 @@ func blockers(plan: Dictionary, from: Vector2i, to: Vector2i) -> Array[Vector2i]
 	return cells
 
 
-## True when empty tiles lead all the way to her, around corners if needed.
-func can_walk(plan: Dictionary, from: Vector2i) -> bool:
+## The empty tiles that lead to her, around corners if needed, ending beside
+## her mark. Starts with where they stand. Empty when every way is closed.
+func way_to_her(plan: Dictionary, from: Vector2i) -> Array[Vector2i]:
 	var taken := plan.values()
-	var seen := {from: true}
+	var came := {from: from}
 	var line: Array[Vector2i] = [from]
 	while not line.is_empty():
-		for cell in beside(line.pop_front()):
+		var here: Vector2i = line.pop_front()
+		for cell in beside(here):
 			if cell == mark:
-				return true
-			if not seen.has(cell) and cell not in taken and not FIXED.has(at(cell)):
-				seen[cell] = true
+				var path: Array[Vector2i] = [here]
+				while path[0] != from:
+					path.push_front(came[path[0]])
+				return path
+			if not came.has(cell) and cell not in taken and not FIXED.has(at(cell)):
+				came[cell] = here
 				line.append(cell)
-	return false
+	return []
+
+
+func can_walk(plan: Dictionary, from: Vector2i) -> bool:
+	return not way_to_her(plan, from).is_empty()
 
 
 ## What bothers a guest where they stand, as [disaster, cells to blame], or an

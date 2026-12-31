@@ -28,21 +28,23 @@ func show_wish(wish: String, met: bool) -> void:
 			_dot(-.147,0,.08,.111,.083,"ffffff")
 			_dot(-.14,0,.104,.061,.074,INK)
 			_dot(-.119,.028,.129,.017,.017,CREAM)
-			_dot(.124,-.018,.08,.116,.111,"629947")
-			for side in [-1,1]:
-				_dot(.124+side*.049,.008,.107,.017,.026,INK)
-			_dot(.124,-.065,.115,.106,.052,"a9d765")
-			for side in [-1,1]:
-				_dot(.124+side*.037,-.061,.14,.012,.009,INK)
-			for i in 3:
-				_dot(.064+i*.06,.11,.084,.032,.058 if i==1 else .042,"ffad0a",30-i*30)
+			_face(.124)
 		"far:flowers":
 			_dot(.203,0,.082,.072,.079,"e02c3c")
 			_dot(.182,.028,.106,.019,.014,CREAM)
 		"walk":
-			for i in 2:
-				_dot(i*.18-.09,i*.096-.048,.08,.067,.11,INK,15-i*30)
-				_dot(i*.18-.09,i*.096-.16,.08,.054,.028,INK)
+			_face(.155)
+			_dot(-.237,.031,.08,.047,.066,INK,22)
+			_dot(-.249,-.046,.08,.016,.078,INK)
+			_dot(-.179,-.026,.08,.113,.033,INK,-44)
+			_dot(-.115,-.088,.08,.086,.037,INK)
+			_dot(-.113,-.055,.105,.04,.025,"cf2857",24)
+			for i in 4:
+				_dot(-.108+i*.038,.038+.061*sin(i*.88),.08,.013,.024,INK,-31-i*38)
+		"far:dots", "near:stripes":
+			var near := wish == "near:stripes"
+			_balloon(-.102 if near else -.202,near)
+			_dress(.099 if near else .193)
 	if wish.begins_with("far:"):
 		for s in [-1,1]:
 			for y in [-1,1]:
@@ -60,6 +62,42 @@ func show_wish(wish: String, met: bool) -> void:
 		cake.scale = Vector3.ONE*.34
 		cake.rotation.y = PI # The front of the cake is -Z.
 		cake.set_process(false)
+
+
+func _face(x: float) -> void:
+	_dot(x,-.018,.08,.116,.111,"629947")
+	for side in [-1,1]:
+		_dot(x+side*.049,.008,.107,.017,.026,INK)
+	_dot(x,-.065,.115,.106,.052,"a9d765")
+	for side in [-1,1]:
+		_dot(x+side*.037,-.061,.14,.012,.009,INK)
+	for i in 3:
+		_dot(x-.06+i*.06,.11,.084,.032,.058 if i==1 else .042,"ffad0a",30-i*30)
+
+
+func _dress(x: float) -> void:
+	var at := Vector3(x,0,.089)
+	Felt.add(_art,Pantry.turned([0,130,82,107,61,27,121,-102,0,-102]),Pantry.plain(INK),at-Vector3.BACK*.018,Vector3(1,1,.28))
+	var cloth := Felt.wrapped(Felt.Pattern.STRIPES,Tia.CREAM,Tia.BERRY,5)
+	Felt.add(_art,Pantry.turned([0,120,70,103,49,27,108,-94,0,-94]),cloth,at,Vector3(1,1,.32),Vector3(0,18,0))
+	for s: int in [-1,1]:
+		_dot(x+s*.068,.076,.085,.03,.051,"bf2a66",s*32)
+	_dot(x,.116,.121,.035,.023,CREAM)
+	_dot(x,.021,.121,.06,.016,INK)
+	_dot(x,-.094,.122,.113,.019,"bf2a66")
+
+
+func _balloon(x: float, striped: bool) -> void:
+	_dot(x,-.096,.076,.011,.068,INK,-12)
+	_dot(x,-.063,.088,.029,.02,INK)
+	if striped:
+		_dot(x,.047,.066,.113,.122,INK)
+		var cloth := Felt.wrapped(Felt.Pattern.STRIPES,Tia.CREAM,Tia.BERRY,5)
+		Felt.add(_art,Felt.ball(.101),cloth,Vector3(x,.047,.09),Vector3(1,1.1,.4))
+	else:
+		_dot(x,.047,.086,.1,.108,"007779")
+		for i in 4:
+			_dot(x+.046*cos(i*PI/2+.4),.047+.052*sin(i*PI/2+.4),.109,.024,.024,CREAM)
 
 
 func _dot(x: float,y: float,z: float,w: float,h: float,color: String,angle := 0.0) -> void:

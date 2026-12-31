@@ -5,7 +5,7 @@ extends Control
 
 const ACTIVITIES := {
 	&"title": preload("res://scripts/activities/title.gd"),
-	&"puzzle": preload("res://scripts/activities/placement.gd"),
+	&"puzzle": preload("res://scripts/activities/party_show.gd"),
 	&"table": preload("res://scripts/activities/planning_table.gd"),
 	&"location": preload("res://scripts/activities/pop_up_set.gd"),
 	&"dress": preload("res://scripts/activities/dressmaking.gd"),
@@ -185,6 +185,20 @@ func say(who: String, words: String, mood := &"plain", seconds := 6.0) -> void:
 
 func quiet() -> void:
 	_note.visible = false
+
+
+## A camera flash over everything.
+func flash() -> void:
+	if Party.settings.calm:
+		return
+	var light := ColorRect.new()
+	light.color = Color("fff8e6")
+	light.mouse_filter = MOUSE_FILTER_IGNORE
+	light.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(light)
+	var fade := light.create_tween()
+	fade.tween_property(light, "color:a", 0.0, 0.7).set_ease(Tween.EASE_IN)
+	fade.tween_callback(light.queue_free)
 
 
 func apply_settings() -> void:
