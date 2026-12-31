@@ -21,19 +21,16 @@ void fragment() {
 	vec3 base = COLOR.rgb * (0.83 + 0.085 * barbs + (wool - 0.5) * 1.55 + (nap - 0.5));
 	base += vec3(0.085, 0.07, 0.05) * smoothstep(0.55, 0.70, wool);
 
-	// A row of round stitches in a shallow fold.
-	float along = UV.y * UV2.y * 76.0;
-	float width = max(fwidth(x), 0.001);
-	float blur = max(fwidth(along), 0.001);
-	float tip = max(abs(fract(along) - 0.5) - 0.22, 0.0);
-	float dist = length(vec2(x * 48.0, tip * 7.0));
-	float aa = max(0.16, width * 26.0 + blur * 2.0);
-	float stitch = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, dist);
-	stitch *= (1.0 - smoothstep(0.03, 0.09, width)) * (1.0 - smoothstep(0.22, 0.58, blur));
-	float fold = (1.0 - smoothstep(0.0, 0.09, abs(x))) * (1.0 - smoothstep(0.8, 0.98, UV.y));
-	fold *= 1.0 - smoothstep(0.06, 0.16, width);
-	base *= 1.0 - fold * 0.34;
-	base = mix(base, mix(COLOR.rgb, vec3(1.0, 0.82, 0.54), 0.46), stitch * fold);
+	// A pale rib with finer ones curving off it, needled into the wool.
+	float thin = max(fwidth(x), 0.0012);
+	float rib = 1.0 - smoothstep(0.012, 0.022 + thin, abs(x + 0.012 * sin(UV.y * 9.0 + UV2.x * 30.0)));
+	float slope = UV.y * UV2.y * 46.0 - across * across * 1.1 - across * 0.9 + (wool - 0.5) * 0.9 + UV2.x * 5.0;
+	float blur = fwidth(slope);
+	float side = (1.0 - smoothstep(0.05, 0.10 + blur, abs(fract(slope) - 0.5))) * (1.0 - smoothstep(0.3, 0.7, blur));
+	side *= smoothstep(0.98, 0.70, across) * smoothstep(0.35, 0.60, nap + 0.10);
+	float ends = smoothstep(0.02, 0.10, UV.y) * smoothstep(0.98, 0.86, UV.y);
+	base *= 1.0 - 0.20 * smoothstep(0.10, 0.02, abs(x));
+	base = mix(base, mix(COLOR.rgb, vec3(1.0, 0.86, 0.62), 0.62), max(rib * 0.85, side * 0.55) * ends);
 	ALBEDO = max(base, vec3(0.0)) * mix(0.44, 1.0, smoothstep(0.0, 0.56, UV.y));
 	ROUGHNESS = 1.0;
 }

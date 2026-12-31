@@ -8,19 +8,20 @@ q, K, near = girl.q, girl.K, girl.near
 IVORY, LACE, GOLD, RIBBON, PEARL, ROSE, FLAME, WAX = hexa("ecdab2"), hexa("f3e6c8"), hexa("d9a441"), hexa("d8a648"), hexa("f4e6d2"), hexa("e8788c"), hexa("ffc65a"), hexa("f3dcae")
 t = Wrap(girl.w, "renata_dress", {}, girl.body, girl.sock); skin = lambda P: dict(zip("jw", skin_weights(np.atleast_2d(P), girl.body.skin, girl.body.soft)))
 waist, neck = near(276, 535), near(250, 442)
+t.hoops = (neck, waist, A(*q(150, 462)), A(*q(152, 556)), A(*q(392, 392)), A(*q(442, 440)))
 t.cut(lambda k: (np.full(k.shape, waist), k), q(330, 0)[2], opening=(-2, -1), fall=1.30, out=0.60)
 def blossom(at, n, **on):
     t.flower(at, n, 0.034, GOLD, PEARL, kind="gilded", **on); x, y, z = (k[0] for k in frame(n[None]))
     for side in (-1, 1):  # Two leaves.
         d = unit(x * side - y * 0.5); t.bead(at + d * 0.060, (0.024, 0.011, 0.004), GOLD * 0.86, np.stack([d, np.cross(z, d), z], 1), seg=8, **on)
-def fancy(tier, P, N, j, w, here): t.scatter(P, N, j, w, here, PEARL, blossom if tier in (0, 2) else None, every=0.215, gap=0.052, loose=2, size=0.0070)
-t.skirt(0, width=lambda b: 0.47 + 0 * b, reach=lambda b: 0.44 + 0.06 * b, hem=None, tiers=4, satin=[IVORY, LACE, IVORY, LACE], trim=GOLD, step=0.0105, tulle=LACE, fancy=fancy, lining=IVORY)
+def fancy(tier, P, N, j, w, here): t.scatter(P, N, j, w, here, PEARL, blossom, every=0.235, gap=0.052, loose=2, size=0.0070)
+t.skirt(0, width=lambda b: 0.57 + 0 * b, reach=lambda b: 0.55 + 0.07 * b, hem=None, tiers=2, scallop=(11, 0.060), satin=[IVORY, LACE], trim=GOLD, step=0.0105, tulle=hexa("f0dfae"), fancy=fancy, lining=IVORY * 1.35)
 
 # The bodice, and a frill off her shoulders.
 a = np.linspace(-np.pi, np.pi, 110, endpoint=False); top = neck + 0.030 * np.exp(-(a / 0.5) ** 2); rows = []
 for k in np.linspace(0, 1, 18): rows.append(t.ring(top + (waist - top) * k, a, 0.0085)[0])
 G = np.stack(rows); t.sheet("satin", G, IVORY, True, away=G.mean((0, 1)), **skin(G.reshape(-1, 3)))
-t.ruff(lambda a: neck + 0.030 * np.exp(-(a / 0.5) ** 2) - 0.004, [(LACE, "satin", 0.070, -0.55, 26, 0.0), (LACE, "satin", 0.050, 0.10, 23, -0.006)]); p, j, w = t.frill
+t.ruff(lambda a: neck + 0.030 * np.exp(-(a / 0.5) ** 2) - 0.004, [(LACE, "satin", 0.070, -0.45, 58, 0.0), (LACE, "satin", 0.046, 0.10, 52, -0.006)], 900, 0.009); p, j, w = t.frill
 t.cord(p, 0.0030, GOLD, True, j=j, w=w)
 for k in (-0.75, 0.75):  # Rose panels with crossed laces, either side of her back.
     e = np.linspace(-0.11, 0.11, 6); rows = [t.ring(neck + 0.03 + (waist - neck - 0.035) * v + 0 * e, np.pi + k + e, 0.0115)[0] for v in np.linspace(0, 1, 12)]
@@ -32,11 +33,11 @@ for k in (-0.75, 0.0, 0.75):
             v = np.linspace(0, 1, 7); p, _ = t.ring(steps[i] + (steps[i + 1] - steps[i]) * v, np.pi + k + side * 0.15 * (1 - 2 * v), 0.0160); t.cord(p, 0.0036, GOLD, **skin(p))
     for s in steps:
         for side in (-1, 1): p, _ = t.ring(np.array([s]), np.array([np.pi + k + side * 0.15]), 0.0150); t.bead(p[0], 0.0062, GOLD, seg=8, **skin(p))
-t.sash(waist - 0.010, 0.015, RIBBON); t.bow(waist - 0.012, RIBBON, lift=0.070, size=1.35)
+t.sash(waist - 0.010, 0.015, RIBBON); t.bow(waist - 0.012, RIBBON, lift=0.080, size=1.75)
 p, n = t.ring(np.array([neck + 0.055]), np.zeros(1), 0.014); t.flower(p[0], n[0], 0.026, GOLD, PEARL, kind="gilded", **skin(p))
 
 # A frill where her tail comes through.
-t.ruff(near(468, 545), [(LACE, "satin", 0.060, 0.25, 17, 0.0), (LACE, "satin", 0.045, -0.35, 15, 0.012)]); p, j, w = t.frill; t.cord(p, 0.0030, GOLD, True, j=j, w=w)
+t.ruff(near(536, 546), [(LACE, "satin", 0.060, 0.25, 38, 0.0), (LACE, "satin", 0.045, -0.35, 34, 0.012)], 600, 0.008); p, j, w = t.frill; t.cord(p, 0.0030, GOLD, True, j=j, w=w)
 
 for s in (-1, 1):  # Puffed sleeves with a gold bow, and lace cuffs.
     flip = A(s, 1, 1); c = A(*q(276, 503, 113)); puff = ball(c, (0.066, 0.060, 0.064))

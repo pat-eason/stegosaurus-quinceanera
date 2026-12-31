@@ -9,6 +9,8 @@ uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
 varying vec3 across;
 varying vec3 sheen;
 varying float gather;
+varying float cool;
+varying float contrast;
 
 void vertex() {
 	// The lining grows from a small ring to a wide hem.
@@ -24,40 +26,84 @@ void fragment() {
 	float ribbon = smoothstep(0.7, 1.0, UV2.x);
 	float open = FRONT_FACING ? UV2.y : COLOR.a;
 	// Follow a row of cloth around each fold.
-	vec3 row = (dFdx(VERTEX) * dFdy(UV.y) - dFdy(VERTEX) * dFdx(UV.y)) * 1024.0;
+	vec3 dx = dFdx(VERTEX) * 32.0;
+	vec3 dy = dFdy(VERTEX) * 32.0;
+	vec3 row = (dx * dFdy(UV.y) - dy * dFdx(UV.y)) * 32.0;
+	// Fitted panels have more rows per meter than hanging silk.
+	float drop = length(cross(dx, dy)) / max(length(row), 0.00001);
+	float loose = smoothstep(0.32, 0.75, drop);
 	row -= NORMAL * dot(row, NORMAL);
 	across = row * inversesqrt(max(dot(row, row), 1e-8));
 	NORMAL = normalize(NORMAL + across * gather * 0.40);
 
-	vec2 yarn = UV * vec2(255.0, mix(205.0, 28.0, ribbon));
-	vec2 fade = 1.0 - smoothstep(vec2(0.18), vec2(0.5), fwidth(yarn));
-	vec2 weave = cos(TAU * yarn) * fade;
-	float nap = texture(fibers, UV * vec2(4.2, mix(1.7, 0.55, ribbon))).r - 0.5;
-	float thread = 1.0 + dot(weave, vec2(0.045, 0.055 + 0.055 * ribbon)) + nap * 1.25;
-	vec3 dye = COLOR.rgb * mix(vec3(0.39, 0.28, 0.36), vec3(1.0), open);
-	vec3 cloth = dye * vec3(0.94, mix(1.25, 0.99, smoothstep(0.08, 0.40, dye.g)), 0.95) + vec3(0.01, 0.002, 0.005);
-	vec3 tape = dye * vec3(1.01, 0.88, 1.16) + vec3(0.04, 0.035, 0.04);
-	// A narrow woven edge on both sides of the ribbon.
-	float border = abs(abs(UV.y - 0.5) - 0.42);
-	float width = max(fwidth(UV.y), 0.006);
-	float trim = 1.0 - smoothstep(0.0, 0.03 + width, border);
-	tape *= 1.0 + 0.35 * trim * (1.0 - smoothstep(0.02, 0.10, width));
-	ALBEDO = mix(cloth, tape, ribbon) * thread * (1.0 + 0.21 * gather);
-	sheen = mix(dye * 0.85 + vec3(0.05, 0.06, 0.06), dye * 0.12 + vec3(0.09, 0.08, 0.055), ribbon);
-	sheen *= open * thread * (1.0 - 0.45 * smoothstep(0.16, 0.85, length(fwidth(NORMAL))));
+	vec3 dye = COLOR.rgb;
+	float rose = smoothstep(0.0, 0.05, dye.b - dye.g) * smoothstep(0.0, 0.3, dye.r - dye.b);
+	float berry = rose * (1.0 - smoothstep(0.03, 0.18, dye.g));
+	float ivory = smoothstep(0.16, 0.42, dye.b) * smoothstep(0.0, 0.10, dye.g - dye.b);
+	cool = smoothstep(0.02, 0.15, dye.b - dye.r);
+	vec3 cloth = dye * (1.0 + 0.18 * rose);
+	cloth.g += mix(0.014, 0.002, loose) * berry;
+	cloth += vec3(0.007, 0.012, 0.058) * cool;
+	cloth *= mix(vec3(1.0), vec3(1.16, 1.04, 0.98), ivory);
+	vec3 shade = mix(vec3(0.25), vec3(0.82, 0.62, 0.45), ivory);
+	cloth *= mix(shade, vec3(1.0), open);
+	// More dye shows through in the valleys between the bright folds.
+	contrast = berry * loose * (1.0 - ribbon);
+	cloth *= mix(vec3(1.0), vec3(0.84, 1.0, 0.75), berry * loose);
+	// Fitted cloth has no deep folds, so its color is the skirt's average.
+	cloth += vec3(0.05, 0.022, 0.05) * berry * (1.0 - loose);
+	cloth *= mix(1.0, 0.62, contrast);
+
+	// A few long curls among the shorter fibers.
+	vec2 cloth_uv = UV * vec2(1.0, mix(1.0, 0.16, ribbon));
+	float curl = texture(fibers, cloth_uv * 1.65).r - 0.52;
+	float fine = texture(fibers, cloth_uv * 4.6 + 0.23).r - 0.52;
+	float nap = (curl * 0.92 + fine * 0.78) * (1.0 - 0.42 * ivory);
+	float thread = max(0.5, 1.0 + nap + fine * ribbon * 1.6);
+	cloth += (dye * 0.15 + 0.27) * max(curl - 0.065, 0.0) * (1.0 - ivory);
+
+	vec3 silk = dye * 0.58 + 0.046 + berry * vec3(2.30, 0.27, 0.57);
+	silk *= mix(0.30, 0.86, loose) * (1.0 - 0.63 * ivory);
+	silk *= mix(1.0, open, contrast);
+
+	float along = UV.x * 65.0;
+	float step_width = fwidth(along);
+	float width = fwidth(UV.y);
+	if (ribbon > 0.0) {
+		// Pale running stitches along both edges.
+		float wheat = smoothstep(0.04, 0.25, dye.g - dye.b);
+		vec3 tape = dye * vec3(1.16, 1.13, 1.05) + vec3(0.016, 0.013, 0.016);
+		tape += wheat * vec3(0.20, 0.14, 0.20);
+		tape *= mix(0.38, 1.0, open);
+		tape += smoothstep(0.10, 0.21, fine) * (tape * 0.25 + 0.08);
+		float border = abs(abs(UV.y - 0.5) - 0.43);
+		float trim = 1.0 - smoothstep(0.006, 0.023 + width * 0.5, border);
+		float stitch = 1.0 - smoothstep(0.21, 0.39, abs(fract(along) - 0.5));
+		stitch = mix(0.60, stitch, 1.0 - smoothstep(0.15, 0.45, step_width));
+		tape += (tape * 0.65 + 0.19) * trim * stitch * (1.0 - smoothstep(0.035, 0.12, width));
+		cloth = mix(cloth, tape, ribbon);
+		silk = mix(silk, dye * 0.12 + 0.05, ribbon);
+	}
+	ALBEDO = cloth * thread * (1.0 + 0.17 * gather);
+	sheen = silk * open * thread;
+	sheen *= 1.0 - 0.68 * smoothstep(0.12, 0.72, length(fwidth(NORMAL)));
 	ROUGHNESS = mix(0.72, 0.93, ribbon);
 	SPECULAR = 0.12;
-	AO = mix(0.52, 1.0, open);
+	AO = mix(0.52 + 0.34 * ivory, 1.0, open);
 }
 
 void light() {
 	float nl = dot(NORMAL, LIGHT);
 	vec3 light = LIGHT_COLOR * (ATTENUATION / PI);
-	DIFFUSE_LIGHT += light * (0.05 + max(nl, 0.0) * 0.92);
-	// Broad along the fold, narrow across it.
+	// A little scattered light keeps cool dyes visible under warm lamps.
+	light = mix(light, vec3(dot(light, vec3(0.33))), 0.48 * cool);
+	float lit = max(nl, 0.0);
+	DIFFUSE_LIGHT += light * (0.05 + mix(0.92 * lit, lit * lit, contrast));
+	// A soft band of light with a bright center down the fold.
 	vec3 half_way = normalize(VIEW + LIGHT);
 	float tilt = dot(across, half_way);
 	float facing = clamp(dot(NORMAL, half_way), 0.0, 1.0);
-	float silk = facing * facing / (1.0 + 10.0 * tilt * tilt);
-	SPECULAR_LIGHT += light * sheen * SPECULAR_AMOUNT * silk * silk * smoothstep(-0.1, 0.55, nl);
+	float band = 1.0 / (1.0 + 29.0 * tilt * tilt);
+	float silk = facing * facing * facing * band * (0.16 + 0.34 * contrast + 1.30 * band);
+	SPECULAR_LIGHT += light * sheen * SPECULAR_AMOUNT * silk * smoothstep(-0.14, 0.42, nl);
 }

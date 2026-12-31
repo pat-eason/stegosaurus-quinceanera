@@ -75,8 +75,8 @@ func wear(who: String, piece := "") -> MeshInstance3D:
 ## A smooth, glossy eye with a smaller pupil than the guests have.
 func add_eye(parent: Node3D, at: Vector3, radius: float, turned := Vector3.ZERO) -> GooglyEye:
 	var eye := GooglyEye.create(radius)
-	eye.pupil = 0.44
-	eye.glow = 0.35
+	eye.pupil = 0.41
+	eye.glow = 0.18
 	eye.position = at
 	eye.rotation = turned
 	parent.add_child(eye)

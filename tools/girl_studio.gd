@@ -34,7 +34,7 @@ func _initialize():
 			g.position = Vector3.ZERO
 			g.look_at_point(Vector3(-1.5, 1.4, 6.0))
 		var up := 1.13 if args.has("gown") else 1.0
-		var hero := {"turn": [Vector3(-4.6, 1.5, 5.4), .64, 16.5], "front": [Vector3(0, 1.1, 7.0), .66, 13.5], "back": [Vector3(-3.9, 1.7, -5.9), .62, 16.5], "face": [Vector3(-1.05, eyes + .25, 2.7), eyes - .02, 14.0 * up]}
+		var hero := {"turn": [Vector3(-4.6, 1.5, 5.4), .64, 16.5], "front": [Vector3(0, 1.1, 7.0), .66, 13.5], "back": [Vector3(-3.9, 1.7, -5.9), .62, 16.5], "side": [Vector3(-6.7, 1.3, 2.2), .62, 17.5], "face": [Vector3(-1.05, eyes + .25, 2.7), eyes - .02, 14.0 * up]}
 		for s in hero:
 			cam.position = hero[s][0] * size
 			cam.look_at(Vector3(0, hero[s][1] * size * (1.0 if s != "face" else up), 0.0))
@@ -43,7 +43,11 @@ func _initialize():
 				cam.position = face + Vector3(-1.05, 0.25, 2.5) * size * up
 				cam.look_at(face)
 			cam.fov = hero[s][2]
-			for i in 14: await process_frame
+			# Let her settle without drawing. This needs --fixed-fps.
+			RenderingServer.render_loop_enabled = false
+			for i in 11: await process_frame
+			RenderingServer.render_loop_enabled = true
+			for i in 3: await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(folder + "/%s.png" % s)
 		quit()

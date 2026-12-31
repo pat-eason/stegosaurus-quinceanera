@@ -34,12 +34,12 @@ for s in (-1, 1):  # Dark spots over her hips, the same on both sides.
     w.patch(body, q(1130, 640, 20 * s), (0.96 * s, 0.10, 0.27), oval(0.062, 0.112), SPOT, turn=0.25 * s, gap=0.0165)
     w.patch(body, q(1112, 545, 20 * s), (0.85 * s, 0.50, 0.20), oval(0.026, 0.036), SPOT, sew=False)
 w.patch(body, q(755, 640, -60), (-0.96, 0.18, -0.06), box(0.118, 0.108), CHECK, turn=-0.18, depth=0.11, length=0.0150)
-w.patch(body, q(690, 600, 60), (0.90, 0.34, -0.10), box(0.104, 0.116), CALICO, turn=0.22, depth=0.11, length=0.0150)
+w.patch(body, q(690, 600, 60), (0.90, 0.34, -0.10), box(0.088, 0.098), CALICO, turn=0.22, depth=0.11, length=0.0150)
 
 # ---------------------------------------------------------------- head
 zs = tuple((x - 800) * K for x in (45, 80, 130, 200, 260, 330)); up = lambda *y: tuple((1243 - k) * K for k in y); wide = lambda *x: tuple(k * K for k in x)
 snout = snoutish(zs, wide(92, 104, 114, 122, 122, 110), up(488, 470, 452, 440, 446, 480), up(590, 592, 588, 580, 572, 600), 0.20, 2.3)
-EYE = [(A(*q(238, 446, 94 * s)), 54 * K, unit(A(0.36 * s, 0.08, -0.93))) for s in (-1, 1)]
+EYE = [(A(*q(238, 436, 89 * s)), 57 * K, unit(A(0.36 * s, 0.08, -0.93))) for s in (-1, 1)]
 nape = Chain(rows((235, 530, 0, 98), (300, 600, 0, 104), (350, 680, 0, 108)), many=30)
 lip = lambda z: interp(z, [(x - 800) * K for x in (45, 110, 170, 230, 262)], up(578, 582, 576, 562, 548))
 def head_shape(P):
@@ -56,7 +56,7 @@ z = np.linspace(0.6, 2.35, 70)
 w.seam(head, lay(head_shape, np.tile([q(235, 530)], (70, 1)), np.stack([z * 0, np.sin(z), -np.cos(z)], 1), far=0.25, many=90), slant=0.0)
 
 zs = tuple((x - 800) * K for x in (76, 110, 170, 230, 285, 325))
-jaw_shape = snoutish(zs, wide(58, 98, 126, 138, 128, 100), up(652, 644, 626, 590, 552, 560), up(690, 710, 722, 714, 684, 650), -0.10, 2.15)
+jaw_shape = snoutish(zs, wide(58, 98, 126, 138, 128, 100), up(652, 644, 626, 590, 552, 560), up(690, 710, 722, 714, 684, 650), -0.10, 1.85)
 def jaw_scoop(P): return smax(jaw_shape(P), -ball(q(203, 590), (0.100, 0.068, 0.110))(P), 0.012)
 def jaw_cloth(P, N):
     r = np.hypot(P[:, 0] / 0.108, (P[:, 2] - (212 - 800) * K) / 0.116); return np.where((r < 1) & (N[:, 1] > -0.2) & (P[:, 1] > (1243 - 688) * K), MOUTH, JAW)
@@ -97,12 +97,13 @@ PLATES = []
 # Three pairs fan out over her shoulders, then five stand in a row down her back.
 for x0, lean, tall, wd, aim_ in ((402, 0.56, 100, 100, (0.62, -0.20)), (505, 0.46, 158, 128, (0.62, -0.18)), (630, 0.33, 214, 168, (0.60, -0.16)),
                                  (752, 0.0, 205, 170, (0, -0.06)), (915, 0.0, 268, 236, (0, 0.18)), (1058, 0.0, 205, 172, (0, 0.48)), (1172, 0.0, 186, 164, (0, 0.54)), (1286, 0.0, 118, 102, (0, 0.34))):
+    lean, aim_ = lean * 0.65, (aim_[0] * 0.78, aim_[1])  # Close to her spine, as in the art.
     for s in ((-1, 1) if lean else (0,)):
         i = len(PLATES); deep = interp(x0, (400, 505, 630, 752, 915, 1058, 1172, 1286), (700, 730, 700, 668, 640, 636, 664, 686))
         base = lay(sock, A(q(x0, deep)), unit(A([s * np.sin(lean) + 1e-6, np.cos(lean), 0])), far=0.5, many=120)[0] - A(s * 0.010, 0.012, 0)
         grow_ = unit(A(s * aim_[0], 1, aim_[1])); tall *= K; parent = "neck2" if x0 < 460 else "neck1" if x0 < 560 else "chest" if x0 < 800 else "hips" if x0 < 1100 else "tail1" if x0 < 1200 else "tail2"
         w.bone("plate%d" % i, parent, base); rim = (12 if wd > 110 else 9.5) * K; face = A(s, 0, -0.75) if s else A(1, 0, 0)
-        f, edge_, creases = slab(base, grow_, face, spade(wd * K, tall * 0.95), rim, 0.0165); PLATES.append((base, grow_, face, tall))
+        f, edge_, creases = slab(base, grow_, face, spade(wd * K, tall * 0.95), rim, 0.030 if x0 == 915 else 0.0185); PLATES.append((base, grow_, face, tall))
         reach = tall / 2 + 0.05; mid = base + grow_ * tall / 2
         p = w.part(f, mid - reach, mid + reach, 2200 if wd > 110 else 1300, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0040, lumps=0.0009)
         for line in creases: w.seam(p, line, closed=True, puff=0.0004, dent=0.0020, sew=False)

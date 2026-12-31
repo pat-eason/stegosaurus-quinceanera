@@ -28,7 +28,7 @@ func _ready() -> void:
 	gait = {"leg-1_1": 0.8, "leg1_1": -0.8}
 	var head := holder_at_origin("head")
 	for side: int in [-1, 1]:
-		add_eye(head, Vector3(0.0649 * side, 1.3302, -0.3461), 0.0508, Vector3(0.05, -0.10 * side, 0))
+		add_eye(head, Vector3(0.0584 * side, 1.3194, -0.3461), 0.0562, Vector3(0.05, -0.10 * side, 0))
 	flop("tail2", "tail3", 0.14, 3.8, 0.32, 0.08, SkeletonModifier3D.BONE_DIRECTION_PLUS_Z)
 	merge_parts()
 
@@ -72,7 +72,7 @@ func pose(delta: float) -> void:
 	elif sorry:
 		want = -1.0
 	# A pout is a nearly shut mouth, with the brows up in the middle.
-	turn("jaw", _poses.get("jaw", Vector3.ZERO) + Vector3(0.15 * maxf(-want, 0.0) - mouth * 0.3, 0, 0))
+	turn("jaw", _poses.get("jaw", Vector3.ZERO) + Vector3(0.15 * maxf(-want, 0.0) - 0.12 * clampf(want * 2.0, 0.0, 1.0) - mouth * 0.3, 0, 0))
 	for side: int in [-1, 1]:
 		turn("brow%d" % side, Vector3(0, 0, -side * (0.05 - 0.13 * want + 0.04 * sin(clock * 1.7))))
 		shift("brow%d" % side, Vector3(0, (0.010 if side < 0 else 0.0) + 0.008 * maxf(want, 0.0) + 0.004 * sin(clock * 2.1), 0))
