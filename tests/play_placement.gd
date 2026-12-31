@@ -32,7 +32,7 @@ func _whole_stage() -> void:
 		await _pause(3.5 if film else 0.2)
 		await _press_main()
 		_check(activity.state == Placement.State.PLANNING, "Fix it should go back to placing")
-		await _pause(1.4 if film else 0.3)
+		await _pause(1.4 if film else 1.2) # The camera pulls back first.
 		for piece: StringName in activity.plan:
 			_check(activity._nodes[piece].position.distance_to(activity._seat(piece)) < 0.05, "%s isn't back after %s" % [piece, disaster])
 	_check(Party.made.taped, "there should be tape down")

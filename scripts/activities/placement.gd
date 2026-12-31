@@ -134,8 +134,8 @@ func _frame_room(seconds := 0.8) -> void:
 
 
 ## Eases toward cause and victim together, never the victim alone.
-func _frame_on(points: Array[Vector3], seconds := 0.9, margin := 2.3) -> void:
-	pitch = -39.0 # Down to puppet height for the show.
+func _frame_on(points: Array[Vector3], seconds := 0.9, margin := 2.3, tilt := -39.0) -> void:
+	pitch = tilt # Down to puppet height for the show.
 	var box := AABB(points[0], Vector3.ZERO)
 	for point in points:
 		box = box.expand(point)
@@ -779,15 +779,16 @@ func _twirl(victim: StringName, take: int) -> void:
 	var contact := _angle_to(plan[victim])
 	while contact < PI + 0.5:
 		contact += TAU
-	var points: Array[Vector3] = [_estela.position, struck.position, _bowl.position + Vector3(0, 0.9, 0)]
-	_frame_on(points, 1.0)
+	var over := struck.position.lerp(_bowl.position, 0.5)
+	var points: Array[Vector3] = [_estela.position, struck.position, _bowl.position, Vector3(over.x, 1.85, over.z)]
+	_frame_on(points, 0.75, 0.9, -34.0)
 	# Build-up: the tail is slow to stop. The victim follows it, left and right.
 	_flying = null
 	_estela.cheering = true
 	var drift := _tween(_estela)
-	for way: float in [0.32, -0.34]:
-		drift.tween_property(_estela, "tail_swing", way, _secs(0.42)).set_trans(Tween.TRANS_SINE)
-	drift.parallel().tween_property(_estela, "rotation:y", PI - 0.75, _secs(0.45)).set_trans(Tween.TRANS_SINE)
+	for way: float in [0.28, -0.38]:
+		drift.tween_property(_estela, "tail_swing", way, _secs(0.45)).set_trans(Tween.TRANS_SINE)
+	drift.parallel().tween_property(_estela, "rotation:y", PI - 0.95, _secs(0.45)).set_trans(Tween.TRANS_SINE)
 	var tail := _estela.skeleton.find_bone("tail4")
 	for i in 11:
 		_watched = _estela.skeleton.global_transform * _estela.skeleton.get_bone_global_pose(tail).origin
@@ -795,14 +796,16 @@ func _twirl(victim: StringName, take: int) -> void:
 			return
 	struck.boing(-3.0) # Oh. Oh no.
 	Sounds.play(&"gasp")
-	if not await _beat(0.22, take):
+	if not await _beat(0.34, take):
 		return
 	# Hit: the tail comes all the way round, and holds on contact.
 	_estela.cheering = false
 	Sounds.play(&"whoosh")
-	_tween(_estela).tween_property(_estela, "tail_swing", -0.2, _secs(0.3))
-	_tween(_estela).tween_property(_estela, "rotation:y", contact, _secs(0.16 * (contact - PI + 0.75))).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	if not await _beat(0.16 * (contact - PI + 0.75), take):
+	var strike := maxf(0.32, 0.12 * (contact - PI + 0.95))
+	_estela.striking = true # A straight tail, so it plainly touches him.
+	_tween(_estela).tween_property(_estela, "tail_swing", 0.0, _secs(0.12)).set_delay(_secs(strike - 0.12))
+	_tween(_estela).tween_property(_estela, "rotation:y", contact, _secs(strike)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if not await _beat(strike, take):
 		return
 	Sounds.play(&"bonk")
 	Controls.buzz(1.0, 0.25)
@@ -815,10 +818,10 @@ func _twirl(victim: StringName, take: int) -> void:
 		(guest.puppet() as Primo).flung = true
 	_flying = guest
 	guest.carried = true
-	guest.scale = Vector3(1.15, 0.82, 1.15)
-	guest.transform = _tumble(guest.position + out * 0.12, guest.basis, out, 0.5)
-	if not await _beat(0.17, take):
+	guest.transform = _tumble(guest.position + out * 0.05, guest.basis * Basis.from_scale(Vector3(1.2, 0.75, 1.2)), out, 0.35)
+	if not await _beat(0.23, take):
 		return
+	_estela.striking = false
 	guest.scale = Vector3.ONE
 	_tween(_estela).tween_property(_estela, "rotation:y", ceilf((contact - PI) / TAU) * TAU + PI, _secs(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	Sounds.play(&"boing", 1.3)
@@ -837,9 +840,9 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	var to := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.25, 0)
 	var way := Vector3(to.x - from.x, 0, to.z - from.z).normalized()
 	_tween(guest).tween_method(func(t: float) -> void:
-		var here := from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.35, 0)
-		guest.transform = _tumble(here, facing, way, 0.5 + t * (TAU + PI - 0.5)), 0.0, 1.0, _secs(0.95))
-	if not await _beat(0.95, take):
+		var here := from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.10, 0)
+		guest.transform = _tumble(here, facing, way, 0.35 + t * (TAU + PI - 0.35)), 0.0, 1.0, _secs(0.88))
+	if not await _beat(0.88, take):
 		return
 	Sounds.play(&"splash")
 	Controls.buzz(1.0, 0.4)
@@ -847,21 +850,23 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	for piece: StringName in _nodes:
 		if _nodes[piece] != guest:
 			_nodes[piece].boing(-3.5)
+	_estela.sorry = true
+	var guilt := atan2(_estela.position.x - to.x, _estela.position.z - to.z)
+	_tween(_estela).tween_property(_estela, "rotation:y", _estela.rotation.y + clampf(angle_difference(_estela.rotation.y, guilt), -0.85, 0.85), _secs(0.28)).set_trans(Tween.TRANS_SINE)
 	# Only his feet show, kicking.
 	var dive := Basis(Vector3.RIGHT, PI) * facing
 	var above := _bowl.position + Vector3(0, PunchBowl.SURFACE + 0.55, 0.1)
-	for i in 15:
-		guest.transform = Transform3D(Basis(Vector3.BACK, sin(i * 2.4) * 0.30) * dive, above - Vector3(0, maxf(i - 8, 0) * 0.12, 0))
+	for i in 11:
+		guest.transform = Transform3D(Basis(Vector3.BACK, sin(i * 2.4) * 0.30) * dive, above - Vector3(0, maxf(i - 4, 0) * 0.14, 0))
 		if not await _beat(0.085, take):
 			return
 	guest.visible = false
-	_estela.sorry = true
-	Sounds.play(&"gasp")
-	for i in 2: # Silence. A bubble. Another bubble.
-		_bowl.bubble()
-		Sounds.play(&"blub")
-		if not await _beat(0.38, take):
-			return
+	if not await _beat(0.55, take): # Nothing at all.
+		return
+	_bowl.bubble()
+	Sounds.play(&"blub")
+	if not await _beat(0.65, take):
+		return
 	# And up he comes.
 	guest.visible = true
 	var seat := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.50, 0.22)
@@ -871,16 +876,17 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 		(guest.puppet() as Primo).soaked = true
 	_bowl.splash(0.12)
 	Sounds.play(&"pop", 0.7)
-	_tween(guest).tween_property(guest, "position", seat, _secs(0.45)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if not await _beat(0.5, take):
+	_tween(guest).tween_property(guest, "position", seat, _secs(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if not await _beat(0.64, take):
 		return
-	guest.boing(2.0)
-	var witness := _react_nearest(guest)
+	if guest.puppet() is Primo:
+		(guest.puppet() as Primo).blink()
+	if not await _beat(0.35, take):
+		return
+	_react_nearest(guest)
 	var points: Array[Vector3] = [_bowl.position, _estela.position + Vector3(0, 1.0, 0)]
-	if witness:
-		points.append(witness.position)
-	_frame_on(points, 0.9, 2.0)
-	if not await _beat(0.9, take):
+	_frame_on(points, 0.65, 1.7, -35.0)
+	if not await _beat(1.2, take):
 		return
 	var home := room.center(plan[_found[0][1]])
 	_leave_mark(home)
@@ -893,7 +899,7 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	_trouble(&"bonk", take)
 
 
-func _react_nearest(guest: Node3D) -> Node3D:
+func _react_nearest(guest: Node3D) -> void:
 	var best: Node3D
 	for piece: StringName in _nodes:
 		var other: Node3D = _nodes[piece]
@@ -903,7 +909,6 @@ func _react_nearest(guest: Node3D) -> Node3D:
 		var way := guest.position - best.position
 		_tween(best).tween_property(best, "rotation:y", lerp_angle(PI, atan2(-way.x, -way.z), 0.6), 0.25)
 		best.boing(3.0)
-	return best
 
 
 ## A faded cut-out of felt where somebody used to stand.

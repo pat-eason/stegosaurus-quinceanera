@@ -263,6 +263,7 @@ func _whole_stage() -> void:
 		_check(Controls.family == PADS[device], "wrong prompts for the pad")
 	game.go(&"table") # Not part of the game any more, but still kept working.
 	await _until(func() -> bool: return game.part == &"table", "the table")
+	await _pause(0.8) # The tray slides in before it can be tapped.
 	_check(game._main.disabled, "the big day should be locked at first")
 	await _location()
 	await _dress()

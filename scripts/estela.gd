@@ -45,6 +45,8 @@ var cheering := false
 var tail_swing := 0.0
 ## She has just done something terrible: head down, jaw open, tail tucked away.
 var sorry := false
+## Holds the tail dead straight for the moment it hits something.
+var striking := false
 
 var _held := Transform3D.IDENTITY
 var _lift := Vector3.ZERO
@@ -103,7 +105,7 @@ func pose(delta: float) -> void:
 	turn("leg_fr", Vector3(-sin(_phase) * 0.6 * stride, 0, 0))
 	turn("leg_bl", Vector3(-sin(_phase) * 0.6 * stride, 0, 0))
 	for i in 4:
-		turn("tail%d" % (i + 1), Vector3(0, sin(_clock * 1.7 - i * 0.6) * 0.10 + tail_swing, 0))
+		turn("tail%d" % (i + 1), Vector3(0, (0.0 if striking else sin(_clock * 1.7 - i * 0.6) * 0.10) + tail_swing, 0))
 	turn("neck1", Vector3(sin(_clock * 1.3) * 0.05, sin(_clock * 0.9) * 0.10, 0))
 	var chatter := absf(sin(_clock * 9.0)) * 0.35 if cheering or stride > 0.3 else 0.0
 	turn("jaw", Vector3(-0.22 - chatter, 0, 0))
@@ -112,9 +114,9 @@ func pose(delta: float) -> void:
 		turn("chest", Vector3(-0.16, 0, 0))
 		turn("neck1", Vector3(-0.42, shiver, 0))
 		turn("neck2", Vector3(0.22, 0, 0.16))
-		turn("jaw", Vector3(-0.75, 0, 0))
+		turn("jaw", Vector3(-0.9, 0, 0))
 		for i in 4: # Hiding the evidence.
-			turn("tail%d" % (i + 1), Vector3(0.10, 0.42, 0))
+			turn("tail%d" % (i + 1), Vector3(0.10, 0.48, 0))
 
 
 func _build_body() -> void:

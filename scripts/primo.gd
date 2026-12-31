@@ -11,6 +11,8 @@ var flung := false
 var soaked := false
 var sneeze := 0.0
 
+var _blink_until := 0.0
+var _glad := 0.0 # How long he has been happy, for one little hop.
 var _nose: MeshInstance3D
 var _tears: Node3D
 var _slice: Node3D
@@ -92,9 +94,11 @@ func _shirt() -> void:
 
 
 func act(delta: float) -> void:
+	_glad = _glad + delta if mood == Mood.MET and not flung and not soaked else 0.0
+	position.y = 0.12 * sin(PI * minf(_glad / 0.32, 1.0))
 	var sick := mood == Mood.UNMET and not soaked and not flung
 	var windup := maxf(sneeze, 0.0)
-	var size := (1.9 if sick else 1.0) + windup * (0.55 if sick else 1.45)
+	var size := (2.15 if sick else 1.0) + windup * (0.55 if sick else 1.45)
 	_nose.scale = _nose.scale.lerp(Vector3.ONE * size, 1.0 - exp(-16.0 * delta))
 	_tears.visible = sick
 	_slice.visible = soaked
@@ -127,7 +131,7 @@ func act(delta: float) -> void:
 		aim("cap", Vector3(-0.16, 1.2, 0.56))
 		aim("neck", Vector3(0.14, sin(clock * 2.0) * 0.3, cos(clock * 2.0) * 0.32))
 		aim("jaw", Vector3(-0.42, 0, 0))
-		lids = 0.43 + 0.57 * pow(maxf(0, sin(clock * 1.7)), 4)
+		lids = 1.0 if clock < _blink_until else 0.43
 		for side: int in [-1, 1]:
 			aim_arm(side, 0.0, 1.9, 0.32, 0.65)
 			aim("arm%d_3" % side, Vector3(0.4, 0, -side * 1.2))
@@ -156,13 +160,19 @@ func act(delta: float) -> void:
 		aim("chest", Vector3(0.2 + breath * 0.13, 0, 0))
 		aim("neck", Vector3(0.11, 0.42, sin(clock * 6.0) * 0.13))
 		for side: int in [-1, 1]:
-			aim_arm(side, -0.16, 0.55 + breath * 0.26, 0.24)
+			aim_arm(side, -0.16, 0.95 + breath * 0.2, 0.24)
 	elif sick:
 		var way := toward_cause()
+		lids = 0.55
 		aim("hips", lean(way, -0.26))
-		aim("chest", lean(way, -0.39) + Vector3(0, sin(clock * 32.0) * 0.16, 0))
+		aim("chest", lean(way, -0.24) + Vector3(0, sin(clock * 32.0) * 0.16, 0))
 		aim("neck", Vector3(-0.19, -0.19, 0))
 		aim_arm(1, 1.46, -0.085, 0.84, 0.41)
 		aim_arm(-1, 0.7, 1.18, 0.44)
 	for eye in eyes:
 		eye.droop = lids
+
+
+## One slow blink, for when words fail him.
+func blink() -> void:
+	_blink_until = clock + 0.35

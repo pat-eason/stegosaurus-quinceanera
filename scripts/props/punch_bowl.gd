@@ -66,9 +66,9 @@ func _ready() -> void:
 
 
 func splash(power := 1.0) -> void:
-	_power = clampf(power,.5,1.6)
+	_power = clampf(power,.12,1.6)
 	_time = 0
-	_rain.instance_count = 16
+	_rain.instance_count = 16 if _power >= .25 else 0
 	_pose()
 
 
