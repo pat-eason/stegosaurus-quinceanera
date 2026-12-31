@@ -3,3 +3,9 @@
 build/
 *.tmp
 export_credentials.cfg
+# Store tiles and logo sizes: brand/build.py writes them again in seconds
+brand/export/logo/
+brand/export/playstation/
+brand/export/steam/
+brand/export/switch/
+brand/export/xbox/
