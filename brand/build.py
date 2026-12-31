@@ -161,7 +161,7 @@ def build_icons():
     (bundle / "Assets").mkdir(parents=True, exist_ok=True)
     front.save(bundle / "Assets/estela.png")
     Image.merge("RGBA", (light, light, light, front.getchannel("A"))).save(bundle / "Assets/estela-tinted.png")
-    r, g, b = (v / 255 for v in icon.resize((1, 1), LANCZOS, box=(0, 0, icon.width * .1, icon.height * .1)).getpixel((0, 0)))
+    r, g, b = (v / 255 for v in icon.resize((1, 1), LANCZOS, box=(icon.width * .92, 0, icon.width, icon.height * .08)).getpixel((0, 0)))
     (bundle / "icon.json").write_text(json.dumps({
         "fill": {"solid": f"srgb:{r:.5f},{g:.5f},{b:.5f},1.00000"},
         "groups": [{
