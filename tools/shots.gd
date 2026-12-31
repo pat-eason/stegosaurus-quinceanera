@@ -1,7 +1,8 @@
 extends Node
 ## Takes screenshots of the game. Run with:
 ## godot --path . --resolution 1280x720 res://tools/shots.tscn -- --no-save --out=<folder> --open=dress [steps...]
-## Each step is an action name to press (such as confirm), "shot:name", "plan:piece=column,row;…", or
+## Each step is an action name to press (such as confirm), "shot:name", "plan:piece=column,row;…",
+## "sweep:x,y,x,y", "put:decoration=x,y", "clean", or
 ## "wait:seconds". --pad=xbox, playstation or nintendo shows that pad's prompts.
 ## --puzzle=3 opens that puzzle.
 
@@ -41,6 +42,21 @@ func _ready() -> void:
 				plan[StringName(pair.get_slice("=", 0))] = Vector2i(int(cell[0]), int(cell[1]))
 			_game.stage.activity.plan = plan
 			_game.stage.activity._arrange()
+		elif step.begins_with("sweep:"): # sweep:200,400,700,500 in pixels
+			var at := step.trim_prefix("sweep:").split_floats(",")
+			_game.stage.activity.press(Vector2(at[0], at[1]))
+			for i in 12:
+				_game.stage.activity.drag(Vector2(at[0], at[1]).lerp(Vector2(at[2], at[3]), (i + 1) / 12.0))
+				await get_tree().process_frame
+		elif step == "clean": # Every job in the hall, done.
+			for dust: Dust in _game.stage.activity._dusty.values():
+				if not dust.done:
+					dust.finish()
+		elif step.begins_with("put:"): # put:vase=400,300 in pixels
+			var kind := step.trim_prefix("put:").get_slice("=", 0)
+			var to := step.get_slice("=", 1).split_floats(",")
+			_game.stage.activity._pull(kind, Vector2(to[0], to[1]))
+			_game.stage.activity._put_down()
 		else:
 			Controls.acted.emit(StringName(step))
 			await get_tree().create_timer(0.12).timeout

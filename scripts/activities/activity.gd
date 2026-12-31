@@ -21,6 +21,10 @@ var turned := -9.0
 var sharp := 0.42
 ## Fills the screen with the stage, with no tray beside it.
 var wide := false
+## Room at the bottom of the screen for things the activity floats there itself.
+var shelf := 0.0
+## How much higher still speech has to float to clear them.
+var clutter := 0.0
 
 
 func heading() -> String:
@@ -29,6 +33,15 @@ func heading() -> String:
 
 func area() -> Rect2:
 	return Rect2(Vector2.ZERO, reach)
+
+
+## How far the player got and what they are busy with, for the play log.
+func progress() -> String:
+	return ""
+
+
+func job() -> String:
+	return "playing"
 
 
 func focus_point() -> Vector3:
@@ -66,6 +79,12 @@ func prompts() -> Array:
 ## Handles a direction. False lets the highlight move off the stage.
 func move(_way: Vector2i) -> bool:
 	return false
+
+
+## Where the highlight goes from a control, for activities with buttons of their
+## own on the stage. Null leaves it to the game.
+func next_to(_from: Control, _way: Vector2i) -> Control:
+	return null
 
 
 func confirm() -> void:
@@ -170,6 +189,38 @@ func pop(node: Node3D, amount := 0.25) -> void:
 		return
 	node.scale = Vector3(1.0 + amount, 1.0 - amount, 1.0 + amount)
 	node.create_tween().tween_property(node, "scale", Vector3.ONE, 0.55).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## Paper confetti over an area, thrown with restart().
+func make_confetti(at: Vector3, over: Vector3) -> CPUParticles3D:
+	var confetti := CPUParticles3D.new()
+	confetti.emitting = false
+	confetti.one_shot = true
+	confetti.amount = 220
+	confetti.lifetime = 3.2
+	confetti.explosiveness = 0.9
+	confetti.position = at
+	confetti.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	confetti.emission_box_extents = over
+	confetti.spread = 60.0
+	confetti.initial_velocity_min = 1.0
+	confetti.initial_velocity_max = 2.6
+	confetti.gravity = Vector3(0, -2.6, 0)
+	confetti.angular_velocity_min = -300.0
+	confetti.angular_velocity_max = 300.0
+	var paper := BoxMesh.new()
+	paper.size = Vector3(0.10, 0.014, 0.07)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	paper.material = mat
+	confetti.mesh = paper
+	var colors := Gradient.new()
+	colors.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	colors.offsets = PackedFloat32Array([0.0, 0.25, 0.5, 0.75])
+	colors.colors = PackedColorArray([PlaySet.CORAL, PlaySet.GOLD, PlaySet.TEAL, PlaySet.LILAC])
+	confetti.color_initial_ramp = colors
+	add_child(confetti)
+	return confetti
 
 
 func stage() -> StageView:

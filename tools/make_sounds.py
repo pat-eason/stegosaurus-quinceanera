@@ -157,3 +157,7 @@ save("ah", ah(1.4), 0.5)
 burst = [v * math.exp(-i / RATE * 9) for i, v in enumerate(noise(0.5, 0.7))]
 save("achoo", mix((burst, 0, 1.6), (hum(330, 0.4, 0.55), 0.03, 0.55), (pat(90, 0.3), 0, 0.8)), 0.85)
 save("gasp", mix(([v * (i / (0.3 * RATE)) for i, v in enumerate(noise(0.3, 0.4))], 0, 0.8), (hum(420, 0.3, 1.3), 0.02, 0.35)), 0.45)
+
+# A dry straw swish, and a soft squeak of cloth on glass.
+save("sweep", [v * math.sin(math.pi * min(1, i / (0.22 * RATE))) ** 1.5 * (0.75 + 0.25 * math.sin(i / 60)) for i, v in enumerate(noise(0.22, 0.42))], 0.42)
+save("polish", mix(([v * math.sin(math.pi * min(1, i / (0.2 * RATE))) for i, v in enumerate(noise(0.2, 0.2))], 0, 1), (sweep(0.16, 900, 1250, 14), 0.03, 0.10)), 0.32)

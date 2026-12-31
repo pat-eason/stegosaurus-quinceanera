@@ -6,6 +6,7 @@ extends Control
 const ACTIVITIES := {
 	&"title": preload("res://scripts/activities/title.gd"),
 	&"puzzle": preload("res://scripts/activities/party_show.gd"),
+	&"hall": preload("res://scripts/activities/hall_party.gd"),
 	&"table": preload("res://scripts/activities/planning_table.gd"),
 	&"location": preload("res://scripts/activities/pop_up_set.gd"),
 	&"dress": preload("res://scripts/activities/dressmaking.gd"),
@@ -101,6 +102,8 @@ func _process(delta: float) -> void:
 		if _note_timer <= 0.0:
 			_note.visible = false
 			_place_floating()
+	if stage.activity and get_window().has_focus():
+		PlayLog.spend(stage.activity.job(), delta)
 	if _speed.visible:
 		_speed.text = "%d fps" % Engine.get_frames_per_second()
 
@@ -114,6 +117,8 @@ func go(to: StringName) -> void:
 	part = to
 	var old := stage.activity
 	if old:
+		if old.get_script() != ACTIVITIES[to]: # The next puzzle is the same sitting.
+			PlayLog.close(old.progress(), "went back to the title")
 		stage.activity = null
 		old.queue_free()
 	stage.clear_tags()
@@ -123,9 +128,11 @@ func go(to: StringName) -> void:
 	next.game = self
 	stage.world.add_child(next)
 	stage.activity = next
+	if to in [&"puzzle", &"hall"] and (not old or old.get_script() != ACTIVITIES[to]):
+		PlayLog.open(String(to))
 	next.changed.connect(_refresh)
 	next.rebuild.connect(_fill_tray)
-	next.left.connect(go.bind(&"title" if to == &"puzzle" else &"table"))
+	next.left.connect(go.bind(&"title" if to in [&"puzzle", &"hall"] else &"table"))
 	_heading.fill(Cloth.label(next.heading(), &"title", Cloth.on(&"rosa")))
 	_back.visible = to != &"title"
 	_hint.visible = to != &"title"
@@ -145,10 +152,22 @@ func go(to: StringName) -> void:
 	_focus_moved(null) # The highlight may already have been there.
 
 
+## Closing the window ends the sitting too.
+func _exit_tree() -> void:
+	if stage.activity:
+		PlayLog.close(stage.activity.progress(), "quit")
+	Things.clear()
+
+
+func retitle(words: String) -> void:
+	_heading.fill(Cloth.label(words, &"title", Cloth.on(&"rosa")))
+	_layout_buttons.call_deferred()
+
+
 func go_back() -> void:
 	if stage.activity.back():
 		return
-	if part in [&"table", &"puzzle"]:
+	if part in [&"table", &"puzzle", &"hall"]:
 		go(&"title")
 	elif part != &"title":
 		go(&"table")
@@ -243,7 +262,8 @@ func _refresh() -> void:
 	var quieter := now.side_button()
 	if quieter.slice(0, 2) != _side_words:
 		_side_words = quieter.slice(0, 2)
-		_side.write(quieter[0], quieter[1])
+		_side.wear(&"marigold" if part == &"title" else &"sky", 9.0 if part == &"title" else 5.0)
+		_side.write(quieter[0], quieter[1], &"big" if part == &"title" else &"label")
 	_side.disabled = not quieter[2]
 	_side.visible = quieter[0] != ""
 	_undo.visible = part not in [&"title", &"table"]
@@ -311,7 +331,7 @@ func _layout() -> void:
 	stage.framed = not alone
 	_quilt.visible = not alone
 	if alone: # The play set is the whole screen, and the buttons float over it.
-		stage.inset = edge + Vector4(0, 0.0 if part == &"title" else 6.0 if Cloth.compact else 56.0, 0, 0)
+		stage.inset = edge + Vector4(0, 0.0 if part == &"title" else 6.0 if Cloth.compact else 56.0, 0, stage.activity.shelf)
 		stage.position = Vector2.ZERO
 		stage.size = size
 	else:
@@ -325,6 +345,20 @@ func _layout() -> void:
 	_tray.size = _tray_room
 	_layout_buttons()
 	_place_floating()
+
+
+## The activity put something along the bottom, or took it away.
+func make_room() -> void:
+	stage.inset.w = _margins().w + stage.activity.shelf
+	stage.frame(0.5)
+	_place_floating()
+
+
+## The strip along the bottom that the big buttons leave free.
+func floor_area() -> Rect2:
+	var edge := _margins()
+	var first := _side if _side.visible else _main
+	return Rect2(edge.x, 0, first.position.x - edge.x - 18.0, size.y - edge.w)
 
 
 const FRAME_ROOM := 12.0
@@ -354,8 +388,12 @@ func _layout_buttons() -> void:
 	_main.size = _main.get_combined_minimum_size()
 	_side.size = _side.get_combined_minimum_size()
 	if alone:
-		_main.position = Vector2((size.x - _main.size.x) / 2.0, bottom - _main.size.y - (34.0 if Cloth.compact else 56.0))
-		_side.position = Vector2(size.x - edge.z - _side.size.x, _main.position.y + 6.0)
+		# Two choices of one size, so neither looks like the right one.
+		var wide := maxf(_main.size.x, _side.size.x)
+		_main.size.x = wide
+		_side.size = _main.size
+		_main.position = Vector2(size.x / 2.0 - wide - 14.0, bottom - _main.size.y - (34.0 if Cloth.compact else 56.0))
+		_side.position = Vector2(size.x / 2.0 + 14.0, _main.position.y)
 	elif on_stage: # In the bottom corner.
 		_main.position = Vector2(size.x - edge.z - _main.size.x, bottom - _main.size.y - 6.0)
 		_side.position = Vector2(_main.position.x - _side.size.x - 16.0, _main.position.y + (_main.size.y - _side.size.y) / 2.0)
@@ -381,7 +419,7 @@ func _place_floating() -> void:
 	var bottom := stage.position.y + stage.size.y - 18.0
 	if stage.activity.wide:
 		left = _margins().x
-		bottom = size.y - _margins().w - 6.0
+		bottom = size.y - _margins().w - 6.0 - stage.activity.shelf - stage.activity.clutter
 	if _prompts.visible:
 		_prompts.size = _prompts.get_combined_minimum_size()
 		_prompts.position = Vector2(left, bottom - _prompts.size.y)
@@ -459,6 +497,9 @@ func _reachable(under: Node) -> Array[Control]:
 
 ## The closest control in a direction, or null.
 func _beside(from: Control, way: Vector2i) -> Control:
+	var asked := stage.activity.next_to(from, way) if not _modal else null
+	if asked:
+		return asked
 	if from == stage and way.x > 0: # Into the tray, not onto whatever is widest.
 		var tray := _reachable(_choices)
 		if not tray.is_empty():
@@ -624,7 +665,7 @@ func _setting(grid: GridContainer, named: String, key: String, words: Array, val
 
 func _ask_start_over() -> void:
 	open_modal("Start a new party?", func(list: VBoxContainer) -> void:
-		list.add_child(Cloth.words("This unpicks Estela's dress, recipe, banner and seating.", &"body"))
+		list.add_child(Cloth.words("This clears the puzzles and the hall, ready for somebody new.", &"body"))
 		var row := Cloth.row(16)
 		list.add_child(row)
 		var keep := FeltButton.make("Keep this party", &"marigold")
