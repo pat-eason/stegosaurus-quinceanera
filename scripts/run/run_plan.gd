@@ -141,6 +141,8 @@ func _in_the_way(except: Array) -> Array:
 	var list := super(except)
 	for cell in _hall()._high:
 		list.append([room.center(cell), 0.42, 1.35])
+	for cell: Vector2i in _hall().chairs:
+		list.append([Vector3(room.center(cell).x, 0, room.center(cell).z), 0.45, 0.95])
 	return list
 
 

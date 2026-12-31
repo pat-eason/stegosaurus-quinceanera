@@ -203,6 +203,9 @@ func take_pictures() -> void:
 		camera.rotation_degrees = Vector3(0, 0, 0) if on_wall else Vector3(-55 if size_of.y < 0.1 else -24, 18, 0)
 		camera.position = middle + camera.basis.z * 5.0
 		camera.size = maxf(size_of.x, maxf(size_of.y, size_of.z * 0.7)) * 1.22
+		if on_wall and size_of.x > size_of.y * 2.2: # A garland shows its middle, or it would be a hair.
+			camera.size = maxf(size_of.y * 1.9, size_of.x * 0.42)
+			camera.position.y += (size_of.y - camera.size * 0.5) * 0.1
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		if not is_inside_tree():

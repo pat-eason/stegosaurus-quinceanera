@@ -20,10 +20,17 @@ const FURNITURE := [
 	["party_chair", Vector3(-3.5, 0, 0.5)], ["party_chair", Vector3(3.5, 0, 1.5)],
 	["vase", Vector3(-2.5, 0.5, 0.5)], ["vase", Vector3(3.5, 0.5, 0.5)],
 	["flower_column", Vector3(-1.5, 0, -2.5)], ["flower_column", Vector3(1.5, 0, -2.5)], ["balloons", Vector3(3.5, 0, -1.5)], ["jukebox", Vector3(2.5, 0, -2.5)],
-	["pinata_star", Vector3(0.5, 0, 0.5)], ["papel_picado", Vector3(-2.4, 2.15, -2.9)], ["fairy_lights", Vector3(2.4, 2.15, -2.9)], ["xv_medallion", Vector3(0, 2.15, -2.9)],
+	["pinata_star", Vector3(0.5, 2.55, 0.5)], ["papel_picado", Vector3(-2.4, 2.15, -2.9)], ["fairy_lights", Vector3(2.4, 2.15, -2.9)], ["xv_medallion", Vector3(0, 2.15, -2.9)],
 ]
 
 var _began := 0
+var _by_hand := "--film" in OS.get_cmdline_user_args() or "--by-hand" in OS.get_cmdline_user_args() # Everything, without Abuela.
+
+
+## macOS stops drawing a covered window, which would freeze the film.
+func _process(_delta: float) -> void:
+	if film and DisplayServer.get_name() != "headless" and not DisplayServer.window_can_draw():
+		RenderingServer.force_draw(false)
 
 
 func _mark(named: String) -> void:
@@ -31,6 +38,8 @@ func _mark(named: String) -> void:
 
 
 func _whole_stage() -> void:
+	if film and DisplayServer.get_name() != "headless": # The real mouse has nothing to do with this.
+		get_window().mouse_passthrough = true
 	if not _points():
 		Engine.time_scale = 2.0
 		await _act(&"down")
@@ -84,6 +93,15 @@ func _read_profile() -> void:
 
 ## Drags the page, or steps through it, until a post is the one being read.
 func _show_post(phone: Phone, which: int) -> void:
+	if film and device == "mouse": # A wheel, a notch at a time.
+		await _glide(phone.get_global_rect().get_center())
+		for i in 80:
+			if phone.at_end() or phone.cards[which].get_global_rect().position.y < phone._glass.get_global_rect().position.y + 110.0:
+				break
+			game.stage.activity.wheel(0.6)
+			await _pause(0.07)
+		await _pause(0.4)
+		return
 	for i in 60:
 		if phone.current == which and (not _points() or i > 0):
 			break
@@ -244,7 +262,13 @@ func _bring(hall: RunDecorate, kind: String, to: Vector3) -> void:
 		await _glide_to(hall, spot)
 		await _act(&"confirm")
 	await _pause(0.35 if film else 0.15)
+	if hall._held >= 0 and _points(): # Dropped it. A tap lets go, and then once more.
+		await _tap(spot)
+		await _pause(0.3)
+		await _drag((await _button_for(hall, kind)).get_global_rect().get_center(), spot)
+		await _pause(0.35)
 	_check(hall.things.size() == before + 1, "%s should be up" % kind)
+	_check(hall._held < 0, "%s should be let go" % kind)
 
 
 func _use_tool(hall: RunDecorate, tool: StringName) -> void:
@@ -268,7 +292,7 @@ func _ask_abuela() -> void:
 func _furnish(hall: RunDecorate) -> void:
 	await _pause(3.0 if film else 1.2)
 	_check(game._main.disabled, "nobody comes to an empty hall")
-	if film:
+	if _by_hand:
 		for of: Array in PAINT:
 			await _paint(hall, of[0], of[1], of[2])
 	else:
@@ -292,9 +316,9 @@ func _furnish(hall: RunDecorate) -> void:
 			await _act(&"confirm")
 		await _pause(0.1)
 		_check(hall._box_of().brush == 6, "should have picked up lilac dots, not %d" % hall._box_of().brush)
-	for of: Array in FURNITURE if film else FURNITURE.slice(0, 5):
+	for of: Array in FURNITURE if _by_hand else FURNITURE.slice(0, 5):
 		await _bring(hall, of[0], of[1])
-	if film:
+	if _by_hand:
 		for i in 12: # Anything still on the list, Abuela's way.
 			if not hall.ready_for_guests():
 				print("Abuela helps with ", hall.needs().filter(func(n: Array) -> bool: return n[2] < n[3]))

@@ -99,6 +99,7 @@ func _show() -> void:
 	var new_face: bool = _at == 0 or not _who or _who.get_meta(&"who") != step.who
 	if new_face:
 		_welcome(step.who)
+		_look_closer(step.who)
 	for old in _props.get_children():
 		old.queue_free()
 	_choices.clear()
@@ -116,6 +117,15 @@ func _show() -> void:
 	Party.save()
 	changed.emit()
 	rebuild.emit()
+
+
+## Estela needs room for two dresses. Everybody else gets a proper close-up.
+func _look_closer(who: StringName) -> void:
+	var alone := who != &"estela"
+	middle = Vector3(0, 0.3 if who == &"cousins" else 0.5, 0) if alone else Vector3(0, 0.62, 0)
+	reach = Vector2(2.6, 1.35 if who == &"cousins" else 1.6) if alone else Vector2(4.6, 2.35)
+	pitch = -9.0 if alone else -13.0
+	stage().frame(0.7)
 
 
 ## Hops in from the door, and whoever was there hops off.

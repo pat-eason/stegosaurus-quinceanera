@@ -69,6 +69,8 @@ func open_tab(which: int) -> void:
 
 func show_tools(on: bool, snapping: bool) -> void:
 	super(on, snapping)
+	for tool: Array in TOOLS.slice(0, 4): # Pictures only, so the tabs keep their room.
+		_buttons[tool[0]].write("", tool[2], &"small")
 	var painting := tab == 0
 	_buttons[&"snap"].visible = not painting
 	_buttons[&"redo"].visible = true

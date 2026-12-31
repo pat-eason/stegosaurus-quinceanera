@@ -30,6 +30,11 @@ var _hers := 0
 var _warned := ""
 
 
+func _init() -> void:
+	super()
+	middle += Vector3(-1.0, 0, 0) # The hall moves over, so the list never covers a wall.
+
+
 func _slot() -> Dictionary:
 	return Run.made().get("decor", {})
 
