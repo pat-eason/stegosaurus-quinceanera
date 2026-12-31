@@ -110,12 +110,18 @@ static func add(parent: Node, mesh: Mesh, mat: Material, at := Vector3.ZERO,
 	return node
 
 
+## Rounder small parts, for puppets that get close-ups.
+static var close_up := false
+
+
 static func ball(radius: float) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
 	# Small parts are only a few pixels wide in the room.
 	mesh.radial_segments = 8 if radius < 0.04 else (14 if radius < 0.1 else 24)
+	if close_up:
+		mesh.radial_segments = 14 if radius < 0.02 else (20 if radius < 0.04 else 28)
 	mesh.rings = mesh.radial_segments / 2
 	return mesh
 
@@ -151,6 +157,9 @@ static func pill(radius: float, height: float) -> CapsuleMesh:
 	mesh.height = height
 	mesh.radial_segments = 8 if radius < 0.04 else 14
 	mesh.rings = 2 if radius < 0.04 else 5
+	if close_up and radius > 0.015:
+		mesh.radial_segments = 16
+		mesh.rings = 6
 	return mesh
 
 
