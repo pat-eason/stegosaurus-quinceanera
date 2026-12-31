@@ -174,6 +174,16 @@ static func patterned(pattern: Pattern, color: Color, accent: Color, scale := 8.
 	return _plain[key]
 
 
+## The same, but wrapped around the mesh. Scale is how many repeats go around.
+static func wrapped(pattern: Pattern, color: Color, accent: Color, repeats: float) -> ShaderMaterial:
+	var key := "wrapped %s %s %s %s" % [pattern, color.to_html(), accent.to_html(), repeats]
+	if not _plain.has(key):
+		var mat: ShaderMaterial = patterned(pattern, color, accent, repeats).duplicate()
+		mat.set_shader_parameter(&"pattern_on_uv", true)
+		_plain[key] = mat
+	return _plain[key]
+
+
 static func set_pattern(mat: ShaderMaterial, pattern: Pattern, accent: Color, scale := 8.0,
 		accent_2 := Color("f3b63f")) -> void:
 	var pass_material := mat
