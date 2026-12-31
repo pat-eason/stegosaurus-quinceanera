@@ -1,3 +1,7 @@
+## Fix first: her jaw opens the wrong way
+
+When she talks, her chin swings up through her face (`brigida-jaw-bug.jpg`, at rest and with `mouth = 1`). This could scare a child, and it is worse than anything in the table below. On this skeleton negative X opens the jaw, as in the other three girls' scripts. `scripts/brigida.gd` uses positive X in every `aim("jaw", …)` and in the last `turn("jaw", …)`. Flip the sign of X in all of them, for chatting, chewing, cheering and sorry. Then lower the talking amount from 0.8 to about 0.5, like Estela.
+
 ## Could she scare a child?
 
 | Part | Up close | In dim light |

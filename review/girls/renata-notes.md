@@ -34,7 +34,7 @@ Use `art/renata.py` unless noted. One drawing unit is 2.1 mm before export. Smal
 
 1. **Seat the lower teeth along the smile.** Ours are a flat row that floats above the lip, with two strays on top. In the art five on each side sit in the lip and climb both sides of the grin to the corners. In `w.teeth(jaw_shape, …)`, use five pairs from 55 mm wide at the centre to 32 mm at the corners, about 30 mm showing. Use `w.tooth` to sink each root 4 mm into the curved `jaw_scoop` rim. Drop the 12 mm horizontal inset. The saved mesh has four pairs and the script three, so export again before judging.
 
-2. **Show the tongue.** In `scripts/renata.gd` → `pose()`, open the jaw from 0° to 6° down at `smile = 0.4`. Down is negative X here, so that is −0.10 rad. Keep the pout. Move `TONGUE` from `q(132,397)` to `q(115,386)`, 36 mm forward and 23 mm up.
+2. **Show the tongue.** In `scripts/renata.gd` → `pose()`, open the jaw from 0° to 6° down at `smile = 0.4`. Down is negative X here, so that is −0.10 rad. Keep the pout. When she talks (`mouth = 1`), the cream of her neck shows inside her mouth (`open-mouths.jpg`, right). Line the throat with `MOUTH` down to there. Move `TONGUE` from `q(132,397)` to `q(115,386)`, 36 mm forward and 23 mm up.
 
 3. **Space the upper teeth.** In `w.teeth(head_shape, …)`, cut seven pairs to five. Widen the round pegs from 40–30 to 58–38 mm, centre to edge. Increase `spread` from 1.06 to 1.12.
 
