@@ -55,6 +55,7 @@ func _make_dance_floor() -> void:
 		for i in 22:
 			var stitch := _put(_b, Felt.box(Vector3(.075, .012, .022)), turn * Vector3((i - 10.5) * .131, .02, 1.443))
 			stitch.rotation.y = PI / 2 * side
+	_running(Vector3(0, .03, 0), .548, 38, Vector3(.055, .012, .021), _dark)
 	var ring := Felt.hoop(.60, .64)
 	ring.rings = 36
 	ring.ring_segments = 4
@@ -67,18 +68,20 @@ func _make_dance_floor() -> void:
 func _make_guest_table() -> void:
 	var round_edge := Finery.edge(Vector2(.40, .40), .40, 132)
 	Finery.skirt(part, "tulle", Color(_pale), round_edge, .30, .012, .105, 22, .016)
-	Finery.skirt(part, "satin", Color(_a), round_edge, .475, .055, .075, 11, .02)
-	Finery.skirt(part, "satin", Color(_b), round_edge, .48, .19, .07, 11, .016, 6, .07)
-	Finery.hem_sequins(part, round_edge, .48, .19, .07, 11, .016, 6, .07)
+	Finery.skirt(part, "satin", Color(_a), round_edge, .475, .094, .075, 11, .02)
+	Finery.skirt(part, "satin", Color(_b), round_edge, .48, .19, .07, 11, .016, 6, .094)
+	Finery.hem_sequins(part, round_edge, .48, .19, .07, 11, .016, 6, .094, 2, .015)
 	_put(MILK, Felt.lathe([Vector2(0, .507), Vector2(.36, .507), Vector2(.405, .497), Vector2(.425, .465), Vector2(.42, .44)], 0, 0, 40), Vector3.ZERO)
 	Felt.stitch_ring(part, Vector3(0, .482, 0), .421, 36, Vector3(.05, .012, .012), true, Color(_a))
 	for i in 6: # Blossoms where the swags are caught up.
 		var turn := Basis(Vector3.UP, TAU * i / 6.0 + PI / 2)
 		_blossom(turn * Vector3(0, .445, .445), .052, _pale if i % 2 else _a, turn)
+	Felt.stitch_ring(part, Vector3(0, .509, 0), .365, 32, Vector3(.039, .012, .017), false, Color(_a))
 	for i in 4: # A place for everybody.
 		var a := PI / 2 * i
 		_tube(_pale, Vector3(sin(a) * .25, .511, cos(a) * .25), .085, .085, .01, Vector3.ZERO, 14)
-		_tube(MILK, Vector3(sin(a) * .25, .517, cos(a) * .25), .058, .058, .008, Vector3.ZERO, 14)
+		_oval(MILK, Vector3(sin(a) * .25, .517, cos(a) * .25), Vector3(.139, .018, .139))
+		_oval(_a, Vector3(sin(a) * .25, .528, cos(a) * .25), Vector3(.039, .014, .039))
 
 
 ## Five felt petals and a gold bead, facing whichever way it's turned.
@@ -104,6 +107,10 @@ func _make_party_chair() -> void:
 		Finery.sequins(part, [Vector3(x * .185, .85, -.195)], .042)
 	_oval(MILK, Vector3(0, .79, -.195), Vector3(.42, .11, .08), 0, 14)
 	_oval(_a, Vector3(0, .61, -.19), Vector3(.40, .27, .11), 0, 16)
+	_blossom(Vector3(0, .619, -.132), .071, _pale)
+	for i in 18:
+		var a := TAU*i/18
+		_box(MILK, Vector3(.169*sin(a), .61+.108*cos(a), -.16), Vector3(.012, .032, .014), 18-rad_to_deg(a))
 	Finery.bow(part, Vector3(0, .66, -.25), .25, Color(_b), Vector3(0, 180, 0))
 
 
@@ -112,9 +119,9 @@ func _make_party_chair() -> void:
 func _make_feast_table() -> void:
 	var long_edge := Finery.edge(Vector2(.915, .355), .07, 300)
 	Finery.skirt(part, "tulle", Color(_pale), long_edge, .30, .012, .10, 50, .015)
-	Finery.skirt(part, "satin", Color(_a), long_edge, .50, .05, .06, 26, .018)
-	Finery.skirt(part, "satin", Color(_b), long_edge, .51, .22, .066, 26, .014, 14, .09)
-	Finery.hem_sequins(part, long_edge, .51, .22, .066, 26, .014, 14, .09)
+	Finery.skirt(part, "satin", Color(_a), long_edge, .50, .095, .06, 26, .018)
+	Finery.skirt(part, "satin", Color(_b), long_edge, .51, .22, .066, 26, .014, 14, .112)
+	Finery.hem_sequins(part, long_edge, .51, .22, .066, 26, .014, 14, .112, 2, .015)
 	_put(MILK, _pad(Vector3(1.92, .055, .80)), Vector3(0, .513, 0))
 	var whip: Array[Transform3D] = []
 	for face in [-1, 1]:
@@ -125,9 +132,17 @@ func _make_feast_table() -> void:
 		Finery.bow(part, Vector3(x * .84, .44, .445), .17, Color(_pale))
 		_blossom(Vector3(x * .28, .45, .44), .06, _pale)
 	_blossom(Vector3(0, .45, .445), .075, _a)
-	_box(_b, Vector3(0, .543, 0), Vector3(1.86, .006, .3))
+	_soft(_b, Vector3(0, .543, 0), Vector3(1.86, .006, .3))
 	_sew(Vector3(0, .546, .13), 1.82, 30)
 	_sew(Vector3(0, .546, -.13), 1.82, 30)
+	var centers: Array[Vector3] = []
+	for i in 7:
+		var at := Vector3((i-3)*.247, .549, 0)
+		for j in 5:
+			var a := TAU*j/5
+			_oval(_a if i%2 else MILK, at+Vector3(sin(a), 0, cos(a))*.046, Vector3(.068, .013, .068))
+		centers.append(at+Vector3.UP*.009)
+	Finery.sequins(part, centers, .022)
 
 
 ## A box with soft edges.
@@ -181,6 +196,7 @@ func _make_pinata_star() -> void:
 		for j in [-1, 1]:
 			_box(_b if j == 1 else _a, p + d * .42 + Vector3(j * .03, -.07, .008), Vector3(.028, .16, .016), j * 19)
 	_flower(p + Vector3(0, 0, .167), .139, GOLD)
+	_stud(p+Vector3(0, 0, .201), .046, MILK)
 
 
 ## A very round relative who has no idea what a piñata is for.
@@ -197,7 +213,8 @@ func _make_pinata_dino() -> void:
 		_oval(_b, p + Vector3((i - 2) * .115, .24 - absf(i - 2) * .035, 0), Vector3(.12, .2 - absf(i - 2) * .03, .05), -(i - 2) * 9, 6)
 	for x in [-1, 1]:
 		for z in [-1, 1]:
-			_tube(_dark, p + Vector3(x * .17, -.25, z * .1), .05, .06, .16, Vector3.ZERO, 9)
+			_hank(_dark, p + Vector3(x * .17, -.25, z * .1), Vector3(.117, .16, .12), x*8)
+	_sew(p+Vector3(0, .038, .19), .32, 8)
 	for z in [-1, 1]:
 		_oval(MILK, p + Vector3(-.42, .18, z * .08), Vector3(.085, .085, .05), 0, 10)
 		_oval("2b1a2c", p + Vector3(-.43, .172, z * .105), Vector3(.04, .04, .02), 0, 8)
@@ -214,6 +231,7 @@ func _make_pinata_heart() -> void:
 		for point in shape:
 			small.append(point * (1.0 - i * .24))
 		_put([_a, _pale, _b][i], Cutout.extrude(small, .22 + i * .045), Vector3(0, -.6, -.11 - i * .0225), Vector3.ONE, FACE)
+	_stud(Vector3(0, -.59, .16), .058, MILK)
 	for x in range(-2, 3):
 		_box([_b, _pale, _a][absi(x)], Vector3(x * .05, -.92, 0), Vector3(.03, .16, .016), x * 7)
 

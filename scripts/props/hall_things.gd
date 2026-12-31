@@ -104,6 +104,13 @@ func _sew(p: Vector3, length: float, count: int, c := MILK) -> void:
 		_box(c, p+Vector3(length*((i+.5)/count-.5), 0, 0), Vector3(length*.56/count, .009, .01), 3*sin(i))
 
 
+# Short dashes merge into the wool surface with the rest of the piece.
+func _running(at: Vector3, radius: float, count: int, size: Vector3, c := MILK) -> void:
+	for i in count:
+		var a := TAU*i/count
+		_put(c, Felt.box(size), at+Vector3(sin(a), 0, cos(a))*radius, Vector3.ONE, Vector3(0, rad_to_deg(a), 0))
+
+
 func _flower(p: Vector3, r: float, c: String) -> void:
 	for i in 6:
 		var a := PI*i/3
@@ -119,15 +126,17 @@ func _star(p: Vector3, r: float, rot := FACE) -> void:
 
 
 func _stage() -> void:
-	_box(WINE, Vector3(0, .1, 0), Vector3(2.54, .2, 1.24))
+	_soft(WINE, Vector3(0, .1, 0), Vector3(2.54, .2, 1.24))
 	for i in 7:
-		_box(HONEY if i%2 else "c27039", Vector3(0, .21, (i-3)*.185), Vector3(2.6, .06, .182))
+		_soft(HONEY if i%2 else "c27039", Vector3(0, .21, (i-3)*.185), Vector3(2.6, .06, .182))
 		_oval(ROSE, Vector3((i-3)*.36, .14, .62), Vector3(.4, .186, .065), 0, 12)
 	_sew(Vector3(0, .18, .654), 2.5, 38)
 	_star(Vector3(0, .112, .655), .112)
 	_star(Vector3(0, .239, 0), .42, Vector3.ZERO)
+	_running(Vector3(0, .244, 0), .472, 34, Vector3(.052, .015, .021))
 	for s in [-1, 1]:
 		_sew(Vector3(0, .242, s*.59), 2.48, 32)
+		_stud(Vector3(s*.72, .122, .652), .064)
 		_star(Vector3(s*.942, .24, 0), .14, Vector3.ZERO)
 
 
@@ -139,8 +148,11 @@ func _legs(x: float, z: float, h: float, c := WOOD) -> void:
 
 func _long_table() -> void:
 	_legs(.92, .28, .48)
-	_box(MILK, Vector3(0, .393, 0), Vector3(2.2, .254, .8))
-	_box(ROSE, Vector3(0, .296, 0), Vector3(2.21, .043, .81))
+	_soft(MILK, Vector3(0, .393, 0), Vector3(2.2, .254, .8))
+	_soft(ROSE, Vector3(0, .296, 0), Vector3(2.21, .043, .81))
+	for x in [-1, 1]:
+		_running(Vector3(x*.87, .522, 0), .139, 14, Vector3(.039, .009, .014), JADE)
+		_star(Vector3(x*.87, .518, 0), .11, Vector3.ZERO)
 	for i in 9:
 		_flower(Vector3((i-4)*.239, .404, .402), .076, JADE if i%2 else ROSE)
 	_sew(Vector3(0, .297, .406), 2.15, 44)
@@ -158,6 +170,7 @@ func _round_table() -> void:
 		_tube(MILK, d*.449+Vector3(0, .333, 0), .074, .074, .025, Vector3(0, i*18, 0)+FACE, 8)
 		_tube(JADE, d*.465+Vector3(0, .322, 0), .021, .021, .01, Vector3(90, i*18, 0), 6)
 	_put(MILK, Felt.lathe([Vector2(0, .46), Vector2(.45, .46), Vector2(.47, .36)], 12, .009, 48), Vector3.ZERO)
+	_running(Vector3(0, .462, 0), .409, 32, Vector3(.044, .012, .016), JADE)
 	for i in 16:
 		var a := TAU*i/16
 		_tube(MINT, Vector3(.296*sin(a), .461, .296*cos(a)), .034, .034, .006, Vector3(0, i*22.5, 0), 6).scale.z = 1.83
@@ -170,13 +183,14 @@ func _round_table() -> void:
 
 func _cabinet() -> void:
 	_legs(.55, .14, .18)
-	_box(JADE, Vector3(0, .445, 0), Vector3(1.28, .65, .39))
-	_box(WOOD, Vector3(0, .78, 0), Vector3(1.35, .08, .45))
+	_soft(JADE, Vector3(0, .445, 0), Vector3(1.28, .65, .39))
+	_soft(WOOD, Vector3(0, .78, 0), Vector3(1.35, .08, .45))
+	_sew(Vector3(0, .781, .225), 1.24, 19)
 	for s in [-1, 1]:
-		_box(MINT, Vector3(s*.31, .44, .2), Vector3(.584, .57, .038))
-		_box(JADE, Vector3(s*.31, .44, .22), Vector3(.49, .48, .015))
+		_soft(MINT, Vector3(s*.31, .44, .2), Vector3(.584, .57, .038))
+		_soft(JADE, Vector3(s*.31, .44, .22), Vector3(.49, .48, .015))
 		_flower(Vector3(s*.33, .45, .23), .168, ROSE)
-		_oval(GOLD, Vector3(s*.093, .445, .249), Vector3(.07, .07, .06))
+		_stud(Vector3(s*.093, .445, .237), .046)
 		_sew(Vector3(s*.31, .225, .23), .44, 9)
 
 
@@ -206,15 +220,22 @@ func _jukebox() -> void:
 		_box(GOLD, Vector3(s*.294, .422, .236), Vector3(.089, .042, .023))
 		_box(GOLD, Vector3(s*.294, .802, .236), Vector3(.089, .042, .023))
 	_sew(Vector3(0, .042, .196), .626, 14)
-	_box(ROSE, Vector3(0, .692, .25), Vector3(.57, .132, .065))
+	_soft(ROSE, Vector3(0, .692, .25), Vector3(.57, .132, .065))
 	for i in 8:
 		_box(MILK, Vector3((i-3.5)*.06, .696, .287), Vector3(.043, .068, .018))
 	_star(Vector3(0, .34, .27), .103)
+	for i in 10:
+		_box(MILK, Vector3(.361, .09+i*.087, .124), Vector3(.014, .048, .019), 0)
+	_stud(Vector3(0, .937, .292), .056)
+	for i in 15:
+		var a := (i-7)*.205
+		_box(MILK, Vector3(.29*sin(a), .94+.29*cos(a), .23), Vector3(.019, .046, .017), -rad_to_deg(a)+14)
 
 
 func _chair() -> void:
 	_legs(.18, .18, .365, JADE)
-	_box(WOOD, Vector3(0, .349, 0), Vector3(.46, .072, .46))
+	_soft(WOOD, Vector3(0, .349, 0), Vector3(.46, .072, .46))
+	_sew(Vector3(0, .35, .231), .39, 8)
 	for i in 11:
 		_box(GOLD if i%2 else HONEY, Vector3((i-5)*.04, .39, 0), Vector3(.037, .015, .44))
 		for j in 6:
@@ -227,7 +248,41 @@ func _chair() -> void:
 	_flower(Vector3(0, .728, -.16), .077, ROSE)
 
 
-# Squared-off stuffing, like the sofa in SetPiece.
+func _soft(c: String, p: Vector3, size: Vector3, angle := 0.0) -> void:
+	# Flat caps keep the embroidery seated. Roll only the last few millimetres.
+	var half := size*.5
+	var r := minf(.042, minf(half.x, half.z)*.39)
+	var lip := minf(r*.72, half.y*.58)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in 4:
+		var cap := row == 0 or row == 3
+		var inset := lip if cap else 0.0
+		var y := (half.y if cap else half.y-lip) * (1 if row < 2 else -1)
+		for i in 8:
+			var a := PI*.5*(i/2)
+			var corner := Vector2.from_angle(a+PI*.25)*sqrt(2.0)
+			var q := corner*Vector2(half.x-r, half.z-r)+Vector2.from_angle(a+PI*.5*(i%2))*(r-inset)
+			tool.set_normal(Vector3.UP*signf(y) if cap else Vector3(cos(a+PI*.5*(i%2)), 0, sin(a+PI*.5*(i%2))))
+			tool.add_vertex(Vector3(q.x, y, q.y))
+			if row:
+				var k := row*8+i
+				var j := row*8+(i+1)%8
+				for index: int in [k-8, k, j-8, j-8, k, j]:
+					tool.add_index(index)
+	for i in range(1, 7):
+		for index: int in [0, i, i+1, 24, 25+i, 24+i]:
+			tool.add_index(index)
+	_put(c, tool.commit(), p, Vector3.ONE, Vector3(0, 0, angle))
+
+
+# A coat button held on with a cross stitch.
+func _stud(p: Vector3, r: float, c := GOLD) -> void:
+	_oval(c, p, Vector3(2, 2, .86)*r, 0, 12)
+	for side in [-1, 1]:
+		_box(WINE, p+Vector3(0, 0, .43)*r, Vector3(.95, .2, .14)*r, 45*side)
+
+
 func _pillow() -> ArrayMesh:
 	var sphere := Felt.ball(1)
 	sphere.radial_segments = 16
@@ -256,12 +311,15 @@ func _armchair() -> void:
 	_put("f56871", pillow, Vector3(0, .337, .091), Vector3(.336, .087, .335))
 	for s in [-1, 1]:
 		_put(ROSE, pillow, Vector3(s*.373, .401, .048), Vector3(.11, .204, .37))
-		_oval(GOLD, Vector3(s*.106, .625, -.087), Vector3(.057, .057, .038))
+		_stud(Vector3(s*.106, .625, -.084), .043)
+	for side in [-1, 1]:
+		for i in 8:
+			_box(MILK, Vector3(side*.373, .606, .047+(i-3.5)*.063), Vector3(.024, .012, .035), 0)
 	_sew(Vector3(0, .344, .425), .56, 14)
-	_box("ed9451", Vector3(-.217, .756, -.099), Vector3(.19, .177, .022), -9)
+	_soft("ed9451", Vector3(-.217, .756, -.099), Vector3(.19, .177, .022), -9)
 	_sew(Vector3(-.217, .817, -.085), .143, 5)
 	_sew(Vector3(-.217, .694, -.085), .143, 5)
-	_box(JADE, Vector3(.154, .204, .409), Vector3(.175, .117, .014), -8)
+	_soft(JADE, Vector3(.154, .204, .409), Vector3(.175, .117, .014), -8)
 	_sew(Vector3(.15, .202, .42), .135, 4)
 
 
@@ -278,6 +336,7 @@ func _lamp() -> void:
 		var a := TAU*i/28
 		_tube(ROSE if i%2 else WINE, Vector3(.237*sin(a), 1.018, .237*cos(a)), .022, .014, .108+.023*sin(i), Vector3.ZERO, 6)
 	_tube(ROSE, Vector3(0, 1.082, 0), .251, .24, .042, Vector3.ZERO, 28)
+	_running(Vector3(0, 1.082, 0), .249, 24, Vector3(.038, .012, .015))
 	_oval(JADE, Vector3(0, 1.406, 0), Vector3(.091, .094, .091))
 
 
@@ -340,6 +399,7 @@ func _pinata() -> void:
 		for j in [-1, 1]:
 			_box(c if j==1 else GOLD, p+d*.442+Vector3(j*.031, -.089, .008), Vector3(.03, .203, .016), j*19)
 	_flower(p+Vector3(0, 0, .167), .139, GOLD)
+	_stud(p+Vector3(0, 0, .201), .046, MILK)
 
 
 func _window() -> void:
@@ -347,13 +407,14 @@ func _window() -> void:
 	_arch("84d5e6", Vector3(0, .05, .09), .663, .57, .015)
 	_box(MILK, Vector3(0, .636, .12), Vector3(.057, 1.25, .036))
 	_box(MILK, Vector3(0, .62, .12), Vector3(1.39, .06, .033))
-	_box(HONEY, Vector3(0, .061, .103), Vector3(1.5, .122, .211))
+	_soft(HONEY, Vector3(0, .061, .103), Vector3(1.5, .122, .211))
 	for s in [-1, 1]:
 		for j in 4:
 			_oval(ROSE if j%2 else "f95669", Vector3(s*(.312+j*.094), .799, .149), Vector3(.156, .946-j*.1, .112), s*35)
 		_tube(ROSE, Vector3(s*.61, .302, .147), .144, .065, .388).scale.z = .45
 		for i in 3:
 			_oval("f95669", Vector3(s*(.535+.074*i), .295, .195), Vector3(.076, .353, .036), (i-1)*s*10)
+		_stud(Vector3(s*.61, .496, .22), .058, MILK)
 		_oval(GOLD, Vector3(s*.609, .492, .15), Vector3(.221, .081, .134))
 
 
@@ -364,11 +425,11 @@ func _door() -> void:
 			var x := -.375*s
 			_box(JADE, Vector3(x, .85, .048), Vector3(.746, 1.7, .096))
 			for y: float in [.412, 1.261]:
-				_box(MINT, Vector3(x, y, .101), Vector3(.608, .707, .014))
-				_box("20656a", Vector3(x, y, .11), Vector3(.55, .65, .014))
+				_soft(MINT, Vector3(x, y, .101), Vector3(.608, .707, .014))
+				_soft("20656a", Vector3(x, y, .11), Vector3(.55, .65, .014))
 			_oval(GOLD, Vector3(1.71*x, .869, .13), Vector3(.105, .105, .071))
 			_flower(Vector3(x, .431, .123), .164, ROSE)
-			_box(ROSE, Vector3(x, 1.244, .124), Vector3(.493, .371, .012))
+			_soft(ROSE, Vector3(x, 1.244, .124), Vector3(.493, .371, .012))
 			_box(ROSE, Vector3(x, 1.515, .124), Vector3(.493, .032, .012))
 			for j in 5:
 				_oval(ROSE, Vector3(x+(j-2)*.096, 1.057, .124), Vector3(.108, .115, .014))
@@ -384,20 +445,30 @@ func _handle(h: float) -> void:
 	var p := Vector3(0, h, 0)
 	_tube(HONEY, p+d*(.87-h)*.5, .023, .021, .89-h, Vector3(8, 0, -12))
 	_tube(JADE, p+d*(.81-h), .032, .034, .157, Vector3(8, 0, -12))
+	for y: float in [.746, .863]:
+		_tube(GOLD, p+d*(y-h), .036, .036, .018, Vector3(8, 0, -12), 8)
 	_oval(GOLD, p+d*(.895-h), Vector3(.069, .067, .069))
+
+
+# A rounded hank of yarn with a little extra stuffing at the tip.
+func _hank(c: String, p: Vector3, size: Vector3, angle: float) -> void:
+	var yarn := Felt.lathe([Vector2(0, .5), Vector2(.3, .38), Vector2(.5, -.26),
+		Vector2(.39, -.45), Vector2(0, -.5)], 0, 0, 6)
+	_put(c, yarn, p, size, Vector3(0, 0, angle))
 
 
 func _broom() -> void:
 	_handle(.224)
 	_joint("head", Vector3(0, .245, 0), func() -> void:
-		for i in 15:
-			var x := (i-7)/7.0
-			_tube(GOLD if i%3 else "e89028", Vector3(x*.192, -.125, 0), .038, .024, .236+.033*x*x, Vector3(0, 0, x*32), 8).scale.z = 1.55
+		for i in 13:
+			var x := (i-6)/6.0
+			_hank(GOLD if i%3 else "e89028", Vector3(x*.192, -.128, 0), Vector3(.078, .25+.028*x*x, .112), x*32)
 		for i in 11:
 			var x := (i-5)/5.0
-			_box("ffe07a", Vector3(x*.213, -.169, .046), Vector3(.011, .11, .012), x*31)
-		_box(ROSE, Vector3(0, -.061, 0), Vector3(.373, .066, .112))
-		_sew(Vector3(0, -.061, .058), .35, 9)
+			_box("ffe07a", Vector3(x*.213, -.158, .049), Vector3(.012, .079, .012), x*31)
+		_soft(ROSE, Vector3(0, -.061, 0), Vector3(.387, .094, .139))
+		_stud(Vector3(0, -.061, .074), .044)
+		_sew(Vector3(0, -.061, .068), .32, 8)
 	)
 
 
@@ -405,16 +476,12 @@ func _duster() -> void:
 	_handle(.316)
 	_joint("head", Vector3(0, .344, 0), func() -> void:
 		_oval(ROSE, Vector3(0, -.17, 0), Vector3(.198, .307, .133), 0, 14)
-		for i in 13:
-			var a := TAU*i/13
-			var c: String = [MINT, ROSE, GOLD, "a05aca"][i%4]
-			var p := Vector3(.047*sin(a), -.038, .079*cos(a))
-			var turn := Vector3(0, 90, 180+28*sin(a))
-			var leaf := _put(c, Felt.leaf(.054, .263+.044*cos(i*3), .038), p, Vector3.ONE, turn)
-			leaf.rotation_order = EULER_ORDER_ZYX
-			leaf.rotation_degrees = turn
-			if cos(a) > .4:
-				_box(MILK, p+Vector3(.05*sin(a), -.115, .036), Vector3(.006, .119, .007), 28*sin(a))
+		for i in 12:
+			var a := TAU*i/12
+			var c: String = [MINT, "ffac89", ROSE, GOLD][i%4]
+			var p := Vector3(.097*sin(a), -.163+.018*cos(i*3), .074*cos(a))
+			_hank(c, p, Vector3(.105, .296, .098), 26*sin(a))
+		_stud(Vector3(0, -.036, .115), .047)
 		_tube(JADE, Vector3(0, -.008, 0), .092, .046, .077)
 	)
 

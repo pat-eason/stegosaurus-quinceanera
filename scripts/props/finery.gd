@@ -46,7 +46,7 @@ static func edge(half: Vector2, corner: float, many: int) -> PackedVector2Array:
 ## stands out, and `scallops` lifts it in swags between that many points.
 static func skirt(parent: Node3D, kind: String, color: Color, around: PackedVector2Array, top: float, hem: float,
 		flare: float, folds: int, depth: float, scallops := 0, lift := 0.0) -> MeshInstance3D:
-	const ROWS := 7
+	const ROWS := 5
 	var dye := color.srgb_to_linear()
 	var many := around.size()
 	var tool := SurfaceTool.new()
@@ -60,9 +60,9 @@ static func skirt(parent: Node3D, kind: String, color: Color, around: PackedVect
 			var at := _hanging(around, i, t, top, hem, flare, folds, depth, scallops, lift)
 			# The valleys of the folds are darker than the ridges.
 			var ridge := 0.5 + 0.5 * cos(TAU * folds * i / many)
-			tool.set_color(Color(dye, 0.35))
-			tool.set_uv(Vector2(along[i], t * (top - hem)))
-			tool.set_uv2(Vector2(t if kind == "tulle" else 0.0, lerpf(1.0, 0.45 + 0.55 * ridge, t)))
+			tool.set_color(Color(dye, 0.68 if kind == "tulle" else 0.35))
+			tool.set_uv(Vector2(along[i] * (.42 if kind == "tulle" else 1.0), t * (top - hem)))
+			tool.set_uv2(Vector2(t if kind == "tulle" else 0.0, lerpf(1.0, 0.36 + 0.64 * ridge, t)))
 			tool.add_vertex(at)
 			if row and i:
 				var k := row * (many + 1) + i
@@ -80,7 +80,8 @@ static func _hanging(around: PackedVector2Array, i: int, t: float, top: float, h
 	if way.dot(here) < 0:
 		way = -way
 	var part := float(i % many) / many
-	var out := flare * sin(t * PI / 2) + depth * t * cos(TAU * folds * part) + 0.004
+	var wave := TAU * folds * part + .33 * sin(TAU * 3 * part + t)
+	var out := flare * sin(t * PI / 2) + depth * t * cos(wave) + 0.004
 	var low := hem + (lift * absf(cos(PI * scallops * part)) if scallops else 0.0)
 	return Vector3(here.x + way.x * out, lerpf(top, low, t), here.y + way.y * out)
 
@@ -90,7 +91,7 @@ static func hem_sequins(parent: Node3D, around: PackedVector2Array, top: float, 
 		depth: float, scallops := 0, lift := 0.0, every := 2, size := 0.011) -> void:
 	var places: Array[Vector3] = []
 	for i in range(0, around.size(), every):
-		places.append(_hanging(around, i, 0.95, top, hem, flare + 0.008, folds, depth, scallops, lift))
+		places.append(_hanging(around, i, 0.93, top, hem, flare + 0.008, folds, depth, scallops, lift))
 	sequins(parent, places, size)
 
 
@@ -100,8 +101,8 @@ static func sequins(parent: Node3D, places: Array[Vector3], size := 0.011, color
 	var ball := SphereMesh.new()
 	ball.radius = size
 	ball.height = size * 1.5
-	ball.radial_segments = 7
-	ball.rings = 3
+	ball.radial_segments = 6
+	ball.rings = 2
 	var arrays := ball.get_mesh_arrays()
 	var dye := color.srgb_to_linear()
 	var start := 0
@@ -151,8 +152,8 @@ static func bow(parent: Node3D, at: Vector3, size: float, color: Color, turned :
 		var loop := PackedVector3Array()
 		for i in 15:
 			var a := TAU * i / 14.0
-			loop.append(Vector3(side * (0.5 - 0.5 * cos(a)), 0.2 * (0.5 - 0.5 * cos(a)), 0.05 + 0.19 * sin(a) * (0.35 + 0.65 * (0.5 - 0.5 * cos(a)))))
-		used = _ribbon(tool, loop, 0.58, Vector3(-0.2 * side, 1, 0).normalized(), dye, used)
+			loop.append(Vector3(side * (0.5 - 0.5 * cos(a)), 0.2 * (0.5 - 0.5 * cos(a)), 0.05 + 0.24 * sin(a) * (0.35 + 0.65 * (0.5 - 0.5 * cos(a)))))
+		used = _ribbon(tool, loop, 0.67, Vector3(-0.2 * side, 1, 0).normalized(), dye, used)
 		var tail := PackedVector3Array()
 		for i in 9:
 			var t := i / 8.0
@@ -160,5 +161,5 @@ static func bow(parent: Node3D, at: Vector3, size: float, color: Color, turned :
 		used = _ribbon(tool, tail, 0.3, Vector3(1, 0.3 * side, 0).normalized(), dye, used)
 	tool.generate_normals()
 	_add(node, tool, "satin")
-	sequins(node, [Vector3(0, 0.02, 0.13)], 0.115)
+	sequins(node, [Vector3(0, 0.02, 0.13)], 0.145)
 	return node
