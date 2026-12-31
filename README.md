@@ -109,7 +109,7 @@ godot --path . --script res://tests/playthrough.gd -- /tmp
 # Saves a close-up of every asset, for art reviews.
 godot --path . --script res://tools/review_shots.gd -- /tmp
 
-# Takes the birthday girls' profile pictures. --draft is quicker and smaller.
+# Takes the birthday girls' profile pictures and Estela's posts: all of them, or just the ones named. --draft is quicker and smaller.
 godot --path . --script res://tools/profile_photos.gd -- /tmp estela
 ```
 
