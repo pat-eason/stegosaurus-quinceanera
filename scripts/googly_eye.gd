@@ -36,8 +36,14 @@ func _ready() -> void:
 	white.emission_enabled = true
 	white.emission = Color(0.62, 0.62, 0.6) * glow
 	var black := Felt.shiny(Color(0.03, 0.03, 0.04), 0.2)
-	Felt.add(self, Felt.ball(radius), white, Vector3.ZERO, Vector3(1, 1, 0.75))
-	_pupil = Felt.add(self, Felt.ball(radius * pupil), black, Vector3.ZERO, Vector3(1, 1, 0.35))
+	var ball := Felt.ball(radius)
+	var dot := Felt.ball(radius * pupil)
+	if pupil < 0.5: # The birthday girls get close-ups.
+		for mesh: SphereMesh in [ball, dot]:
+			mesh.radial_segments = 48
+			mesh.rings = 24
+	Felt.add(self, ball, white, Vector3.ZERO, Vector3(1, 1, 0.75))
+	_pupil = Felt.add(self, dot, black, Vector3.ZERO, Vector3(1, 1, 0.35))
 	_pupil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

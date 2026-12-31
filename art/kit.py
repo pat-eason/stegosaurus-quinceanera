@@ -303,7 +303,9 @@ class Thread:
         for i in range(len(at)):
             p = at[i] + way[i] * (s * size[i])[:, None]
             p = settle(f, p, 2)
-            m = unit(gradient(f, p))
+            m0 = unit(gradient(f, p).mean(0)); chord = p[0] + (p[-1] - p[0]) * ((s + 1) / 2)[:, None]
+            p = chord + m0 * (max(((p - chord) @ m0).max(), 0) * (1 - s * s))[:, None]  # One clean arch.
+            m = np.tile(m0, (steps, 1))
             up = np.where(np.abs(s) > 0.99, -0.9, lift + 0.35 * (1 - s * s))
             p = p + m * (up * fat[i])[:, None]
             tan = unit(np.gradient(p, axis=0))

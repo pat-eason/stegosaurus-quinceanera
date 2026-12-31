@@ -63,6 +63,8 @@ func wear(who: String, piece := "") -> MeshInstance3D:
 			binds.add_named_bind(bone_name, Transform3D(Basis.IDENTITY, -_rest[String(bone_name)]))
 		for i in body.mesh.get_surface_count():
 			body.set_surface_override_material(i, _material(source.mesh.surface_get_material(i).resource_name, folder))
+		if piece:
+			body.name = piece
 		skeleton.add_child(body)
 		body.skin = binds
 		body.skeleton = NodePath("..")

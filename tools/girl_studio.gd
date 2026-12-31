@@ -27,6 +27,23 @@ func _initialize():
 	# Camera distances are for a 1.41 m toy.
 	var size := _stage(girls) / 1.41
 	var eyes := girls[1].eyes[0].global_position.y / size
+	if args.has("hero"): # Square pictures of one girl, for showing.
+		for g in girls:
+			g.rotation.y = PI
+			g.visible = g == girls[0]
+			g.position = Vector3.ZERO
+			g.look_at_point(Vector3(-1.5, 1.4, 6.0))
+		var up := 1.13 if args.has("gown") else 1.0
+		var hero := {"turn": [Vector3(-4.6, 1.5, 5.4), .64, 16.5], "front": [Vector3(0, 1.1, 7.0), .66, 13.5], "back": [Vector3(-3.9, 1.7, -5.9), .62, 16.5], "face": [Vector3(-1.05, eyes + .25, 2.7), eyes - .02, 14.0 * up]}
+		for s in hero:
+			cam.position = hero[s][0] * size
+			cam.look_at(Vector3(0, hero[s][1] * size * (1.0 if s != "face" else up), 0.10 if s == "face" else 0.0))
+			cam.fov = hero[s][2]
+			for i in 14: await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(folder + "/%s.png" % s)
+		quit()
+		return
 	var shots := {
 		"all": [Vector3(0, .95, 9.55), Vector3(0, .69, 0), 16.0, -1],
 		"face": [Vector3(.35, eyes, 2.4), Vector3(0, eyes - .10, 0), 18.0, 1],
@@ -108,7 +125,7 @@ func _stage(girls: Array[BirthdayGirl]) -> float:
 	var height := 0.0
 	var feet := {}
 	for body in girl.skeleton.get_children():
-		if not body is MeshInstance3D or not body.mesh:
+		if not body is MeshInstance3D or not body.mesh or body.name.begins_with("dress"):
 			continue
 		height = maxf(height, body.mesh.get_aabb().end.y)
 		for surface in body.mesh.get_surface_count():
