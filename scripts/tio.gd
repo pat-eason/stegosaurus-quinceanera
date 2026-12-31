@@ -1,133 +1,269 @@
 class_name Tio
-extends Puppet
-## Tío Ankylosaurus: a snoozy baker under a quilted shell, with a pompom tail.
+extends Relative
+## Tío Ankylosaurus carries his own pillow and wears his sleep mask to the party.
 
 const BROWN := Color("c98d55")
-const CREAM := Color("f3e3c4")
+const COCOA := Color("432b25")
+const TEAL := Color("24586b")
+const HEAD := Vector3(0, 0.713, -0.10)
+const MASK := Vector3(0, 0.222, -0.015)
+const TAIL: Array[Vector3] = [Vector3(0, 0.235, 0.15), Vector3(0.05, 0.18, 0.28),
+	Vector3(0.18, 0.18, 0.29), Vector3(0.314, 0.234, 0.17)]
 
 var asleep := false
 
-var _clock := 0.0
-
 
 func _ready() -> void:
-	bone("hips", "", Vector3(0, 0.26, 0.10))
-	bone("chest", "hips", Vector3(0, 0.27, -0.10))
-	bone("neck", "chest", Vector3(0, 0.29, -0.24))
-	bone("head", "neck", Vector3(0, 0.33, -0.33))
-	var tail := chain("tail", "hips", [Vector3(0, 0.22, 0.30), Vector3(0.09, 0.21, 0.42), Vector3(0.21, 0.21, 0.47), Vector3(0.33, 0.22, 0.42)])
-	var legs := {"leg_fl": Vector3(-0.28, 0.20, -0.18), "leg_fr": Vector3(0.28, 0.20, -0.18),
-		"leg_bl": Vector3(-0.29, 0.20, 0.20), "leg_br": Vector3(0.29, 0.20, 0.20)}
-	for leg: String in legs:
-		bone(leg, "chest" if leg[4] == "f" else "hips", legs[leg])
+	# Shorter legs than the other relatives. The front paws are the ends of the arms.
+	bone("hips", "", Vector3(0, 0.27, 0))
+	bone("chest", "hips", Vector3(0, 0.51, 0))
+	bone("neck", "chest", Vector3(0, 0.61, -0.05))
+	bone("head", "neck", HEAD)
+	bone("jaw", "head", HEAD)
+	chain("tail", "hips", TAIL)
 	for side: int in [-1, 1]:
-		bone("moustache%d" % side, "head", Vector3(0.025 * side, 0.30, -0.50))
-	bone("hat", "head", Vector3(0.0, 0.46, -0.32))
-	bone("hat_top", "hat", Vector3(0.0, 0.54, -0.31))
+		var suffix := "l" if side < 0 else "r"
+		bone("leg_b" + suffix, "hips", Vector3(0.119 * side, 0.23, 0))
+		bone("arm%d_1" % side, "chest", Vector3(0.204 * side, 0.53, -0.042))
+		bone("arm%d_2" % side, "arm%d_1" % side, Vector3(0.228 * side, 0.39, -0.055))
+		bone("leg_f" + suffix, "arm%d_2" % side, Vector3(0.228 * side, 0.29, -0.055))
+		bone("moustache%d" % side, "head", HEAD + Vector3(0.012 * side, 0.005, -0.195))
+	bone("hat", "head", HEAD + Vector3(0, 0.15, -0.015))
+	bone("hat_top", "hat", HEAD + Vector3(0, 0.376, -0.015))
+	bone("mask", "head", HEAD + MASK)
 	finish_bones()
 
-	var felt := Felt.material(BROWN)
 	var smooth := Felt.material(BROWN, false)
 	var cream := Felt.material(CREAM, false)
-	var body := Felt.scrap_body(BROWN, CREAM, Vector2(0.68, 0.76), Felt.Pattern.GINGHAM, CREAM, Color("d2553f"))
-	tube([
-		[Vector3(0, 0.33, -0.36), 0.10, 0.09], [Vector3(0, 0.27, -0.24), 0.15, 0.12],
-		[Vector3(0, 0.22, -0.08), 0.27, 0.12], [Vector3(0, 0.22, 0.10), 0.29, 0.12],
-		[Vector3(0, 0.21, 0.26), 0.19, 0.11], [Vector3(0.09, 0.20, 0.42), 0.085, 0.08],
-		[Vector3(0.21, 0.21, 0.47), 0.06, 0.06], [Vector3(0.33, 0.22, 0.42), 0.05, 0.05],
-	], ["head", "neck", "chest", "hips", "tail1", "tail2", "tail3", "tail4"], body, 24)
-
+	var body := Felt.scrap_body(BROWN, CREAM, Vector2(0.098, 0.175),
+		Felt.Pattern.GINGHAM, Color("c3473d"), CREAM)
+	tube([[Vector3(0, 0.68, -0.038), 0.09, 0.09], [Vector3(0, 0.60, -0.022), 0.137, 0.13],
+		[Vector3(0, 0.50, -0.008), 0.207, 0.17], [Vector3(0, 0.37, 0), 0.233, 0.199],
+		[Vector3(0, 0.265, 0), 0.217, 0.185], [Vector3(0, 0.165, 0), 0.10, 0.10],
+		[Vector3(0, 0.15, 0), 0.005, 0.005]], ["head", "neck", "chest", "hips"], body, 22)
+	tube([[TAIL[0], 0.12, 0.10], [TAIL[1], 0.075, 0.075], [TAIL[2], 0.054, 0.054],
+		[TAIL[3], 0.05, 0.05]], ["tail1", "tail2", "tail3", "tail4"], smooth, 14, 3)
 	_build_shell()
-	_build_head(felt, smooth, cream)
-
-	for leg: String in legs:
-		var side := -1 if leg.ends_with("l") else 1
-		var thigh := holder(leg)
-		Felt.add(thigh, Felt.pill(0.085, 0.24), smooth, Vector3(0.03 * side, -0.07, 0), Vector3.ONE, Vector3(0, 0, 18 * side))
-		Felt.add(thigh, Felt.ball(0.095), smooth, Vector3(0.06 * side, -0.155, -0.02), Vector3(1.05, 0.5, 1.2))
-		for toe in 3:
-			Felt.add(thigh, Felt.ball(0.03), cream, Vector3(0.06 * side + (toe - 1) * 0.055, -0.17, -0.115))
-		Felt.button(thigh, Vector3(0.095 * side, 0.02, -0.01), Vector3(-15, 0, -58 * side), 0.055, Color("4fa7a3"))
-
-	# Pompom club, with ribbon ends.
-	var club := holder("tail4")
-	var gold := Felt.material(Color("f0a93a"))
+	_build_head(Felt.material(BROWN), smooth, cream)
+	_build_hat()
+	_build_club(cream)
 	for side: int in [-1, 1]:
-		Felt.add(club, Felt.ball(0.095), gold, Vector3(0.07, 0.03, -0.03 + 0.055 * side), Vector3(1.15, 0.85, 0.85))
-	Felt.stitch_ring(club, Vector3(0.07, 0.03, -0.03), 0.108, 14, Vector3(0.032, 0.012, 0.012))
+		var suffix := "l" if side < 0 else "r"
+		_build_leg("leg_b" + suffix, smooth, cream)
+		var arm: Array[String] = ["arm%d_1" % side, "arm%d_2" % side, "leg_f" + suffix]
+		noodle(arm, Vector3(0.228 * side, 0.26, -0.055), 0.055, smooth)
+		var hand := holder(arm[2])
+		Felt.add(hand, Felt.ball(0.065), smooth, Vector3(0, -0.044, 0), Vector3(1, 1.16, 0.82))
+		for i in range(-1, 2):
+			Felt.add(hand, Felt.ball(0.021), cream, Vector3(i * 0.037, -0.10 + abs(i) * 0.011, -0.018))
+		Felt.button(holder(arm[0]), Vector3(0.033 * side, 0, -0.042), Vector3(-62, 0, -32 * side), 0.044, Color("4fa7a3"))
+		flop("leg_b" + suffix, "leg_b" + suffix, 0.22, 6.0, 0.58, 0.35, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
+		flop(arm[2], arm[2], 0.1, 2.7, 0.38, 0.22, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
+	_build_pillow()
+	flop("tail1", "tail4", 0.1, 2.2, 0.4, 0.2)
 	for side: int in [-1, 1]:
-		Felt.add(club, Felt.leaf(0.035, 0.16, 0.01), Felt.material(Color("d2553f"), false),
-			Vector3(-0.03, 0.06, 0), Vector3.ONE, Vector3(50 * side, 0, 10))
-	# A kerchief at the neck, tied at the front.
-	var scarf := holder("neck")
-	var brick := Felt.patterned(Felt.Pattern.DOTS, Color("af493b"), CREAM, 14.0)
-	Felt.add(scarf, Felt.hoop(0.115, 0.185), brick, Vector3(0, -0.02, 0.0), Vector3(1.05, 0.7, 0.9), Vector3(70, 0, 0))
-	flop("tail1", "tail4", 0.1, 1.8, 0.3, 0.2)
-	flop("neck", "head", 0.15, 2.4, 0.3, 0.3, SkeletonModifier3D.BONE_DIRECTION_MINUS_Z)
-	for side: int in [-1, 1]:
-		flop("moustache%d" % side, "moustache%d" % side, 0.13, 0.9, 0.15, 0.35,
+		# Keep a sudden drag across the board from flipping a curl over his eyes.
+		var spring := _springs.setting_count
+		flop("moustache%d" % side, "moustache%d" % side, 0.13, 1.5, 0.28, 0.2,
 			SkeletonModifier3D.BONE_DIRECTION_PLUS_X if side > 0 else SkeletonModifier3D.BONE_DIRECTION_MINUS_X)
+		_springs.set_center_from(spring, SpringBoneSimulator3D.CENTER_FROM_BONE)
+		_springs.set_center_bone_name(spring, "head")
+	flop("hat_top", "hat_top", 0.06, 2.4, 0.37, 0.12, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	merge_parts()
-	flop("hat", "hat_top", 0.12, 1.2, 0.18, 0.15, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 
 
-func pose(delta: float) -> void:
-	_clock += delta
-	# Nodding off: the head sinks a little further with every snore.
-	var nod := sin(_clock * 2.6) * 0.14 - 0.42 if asleep else sin(_clock * 1.1) * 0.05
-	turn("neck", Vector3(nod, sin(_clock * 0.7) * 0.10 if not asleep else 0.0, 0))
+func act(delta: float) -> void:
+	var breath := sin(clock * 2.6)
+	var lids := 0.0
+	var rise := 0.0
+	aim_arm(-1, 0.77, 0.31, 0.40, 1.36)
+	aim_arm(1, 0.18, 0.24, 0.28)
+	match mood:
+		Mood.WAITING:
+			lids = smoothstep(0.89, 0.99, -cos(clock * 1.55))
+			rise = -0.012 + breath * 0.012
+			aim("chest", Vector3(-0.17, 0, 0))
+			aim("neck", Vector3(0.42 + breath * 0.055, 0, 0.12))
+			aim("hat", Vector3(0.02, 0, 0.39))
+		Mood.MET:
+			rise = absf(sin(clock * 5.0)) * 0.033 - 0.024
+			aim("hips", Vector3.ZERO)
+			aim("neck", Vector3(0.16, 0, 0))
+			aim("hat", Vector3(-0.28, 0, 0))
+			aim_arm(1, 0.44, 2.12, 0.21, -0.97 + sin(clock * 6.0) * 0.17)
+		Mood.UNMET:
+			var way := toward_cause()
+			if not way:
+				way = Vector3.RIGHT
+			lids = 0.34
+			rise = -0.07
+			aim("chest", lean(way, 0.32 + 0.06 * breath))
+			aim("neck", lean(way, 0.23) + Vector3(0.18, -way.x * 0.3, 0))
+			aim("hat", lean(way, 0.30))
+			aim_arm(1, 0.3, 0.09, 0.0)
+		Mood.LIMP:
+			lids = 0.84
+			rise = -0.18
+			aim("hips", Vector3.ZERO)
+			aim("chest", Vector3(-0.31, 0, 0.04))
+			aim("neck", Vector3(0.20, 0, 0.86))
+			aim("hat", Vector3(0.42, 0, 0.45))
+			aim_arm(1, 0.35, 0.42, 0.0)
+	if asleep:
+		rise = -0.14
+		aim("chest", Vector3(-0.14, 0, 0.12))
+		aim("neck", Vector3(0.13 + 0.1 * breath, global_basis.z.normalized().x * 0.72, 0.42))
+		aim("hat", Vector3(0.02, 0, 0.1))
+		aim_arm(1, 0.18, 0.18, 0.16)
+		aim("jaw", Vector3.ZERO)
 	for eye in eyes:
-		eye.droop = 1.05 if asleep else 0.2
+		eye.visible = not asleep
+		eye.droop = lids
+
+	# Fold at the belly so both feet stay planted.
+	var chest := skeleton.find_bone("chest")
+	var offset := Vector3(0, rise, 0)
+	skeleton.set_bone_pose_position(chest, skeleton.get_bone_pose_position(chest).lerp(
+		skeleton.get_bone_rest(chest).origin + offset, 1.0 - exp(-EAGERNESS * delta)))
+	var mask := Vector3(0, 0.108, -0.092) if asleep else MASK
+	skeleton.set_bone_pose_position(skeleton.find_bone("mask"), mask)
+
+
+func _build_pillow() -> void:
+	var pillow := Node3D.new()
+	holder("arm-1_1").add_child(pillow)
+	pillow.position = Vector3(0.015, -0.147, 0.047)
+	pillow.rotation_degrees = Vector3(-126, 0, 15)
+	var cushion := Felt.lathe([Vector2(0, 0.07), Vector2(0.092, 0.065), Vector2(0.121, 0.045),
+		Vector2(0.136, 0.012), Vector2(0.136, 0)], 4, -0.024, 24)
+	for angle: int in [0, 180]:
+		Felt.add(pillow, cushion, Felt.material(Color("d6efea"), false), Vector3.ZERO, Vector3.ONE, Vector3(angle, 0, 0))
+		Felt.add(pillow, cushion, Felt.material(Color("e35052"), false), Vector3.ZERO, Vector3(1.045, 0.39, 1.045), Vector3(angle, 0, 0))
+
+
+func _build_leg(leg: String, smooth: Material, cream: Material) -> void:
+	var side := -1 if leg.ends_with("l") else 1
+	var thigh := holder(leg)
+	# Gather the stuffing at the ankle, with a plump shoulder for the button.
+	var stuffing := Felt.lathe([Vector2(0, 0.074), Vector2(0.06, 0.054), Vector2(0.086, 0.01),
+		Vector2(0.083, -0.05), Vector2(0.059, -0.105), Vector2(0.066, -0.15)], 0, 0.0, 16)
+	Felt.add(thigh, stuffing, smooth, Vector3(0.012 * side, 0, 0), Vector3(1, 1.22, 1), Vector3(0, 0, 12 * side))
+	Felt.button(thigh, Vector3(0.08 * side, 0.032, -0.044), Vector3(-38, 0, -52 * side), 0.049, Color("4fa7a3"))
+	var stitch := Felt.pill(0.005, 0.024)
+	stitch.radial_segments = 5
+	stitch.rings = 1
+	for i in 3:
+		var seam := Vector3((0.101 - 0.004 * i) * side, -0.047 - 0.027 * i, -0.032)
+		Felt.add(thigh, stitch, cream, seam, Vector3.ONE, Vector3(90, 21 * side, 0))
+	var paw := Vector3(0.048 * side, -0.177, -0.044)
+	Felt.add(thigh, Felt.ball(0.091), smooth, paw, Vector3(1.04, 0.59, 1.18))
+	for toe in range(-1, 2):
+		Felt.add(thigh, Felt.ball(0.031), cream, paw + Vector3(0.056 * toe, -0.022, -0.099 + 0.019 * abs(toe)),
+			Vector3(0.96, 1, 1.18), Vector3(0, -18 * toe, 0))
+
+
+func _build_club(cream: Material) -> void:
+	# Two cushions across the end of the tail, bound together at the waist.
+	var club := Node3D.new()
+	holder("tail4").add_child(club)
+	club.rotation_degrees.y = -45
+	var pad := Felt.lathe([Vector2(0, 0.066), Vector2(0.056, 0.057), Vector2(0.078, 0.032),
+		Vector2(0.082, 0), Vector2(0.078, -0.035), Vector2(0.055, -0.059), Vector2(0, -0.066)], 0, 0.0, 16)
+	var point := Felt.lathe([Vector2(0, 0.061), Vector2(0.013, 0.053), Vector2(0.033, 0)], 0, 0.0, 10)
+	var stitches: Array[Transform3D] = []
+	for side: int in [-1, 1]:
+		var at := Vector3(0, 0, 0.052 * side)
+		var leather := Felt.material(Color("865139") if side < 0 else Color("b97a48"), false)
+		Felt.add(club, pad, leather, at, Vector3(0.91, 1, 1))
+		Felt.add(club, point, cream, at + Vector3(0, 0.049, 0.032 * side), Vector3.ONE, Vector3(30 * side, 0, 0))
+		for i in range(-5, 6):
+			var angle := i * PI / 8
+			var place := at + Vector3(sin(angle) * 0.074, 0, cos(angle) * side * 0.081)
+			stitches.append(Transform3D(Basis(Vector3.BACK, PI / 2), place))
+	Felt.stitches(club, stitches, Vector3(0.033, 0.009, 0.009))
+	Felt.add(club, Felt.hoop(0.04, 0.076), Felt.material(Color("bc4134"), false),
+		Vector3.ZERO, Vector3(0.94, 1, 0.86), Vector3(90, 0, 0))
 
 
 func _build_shell() -> void:
-	var shell := holder_at_origin("hips")
-	var quilt := Felt.patterned(Felt.Pattern.QUILT, Color("8a5a40"), Color("d2553f"), 6.2, false, Color("4fa7a3"))
-	Felt.add(shell, Felt.lathe([Vector2(0.0, 0.235), Vector2(0.10, 0.225), Vector2(0.19, 0.19), Vector2(0.265, 0.13),
-		Vector2(0.315, 0.05), Vector2(0.325, 0.0)], 0, 0.0, 32), quilt, Vector3(0, 0.25, 0.04), Vector3(1.0, 1.0, 1.05))
-	var edge := Felt.hoop(0.295, 0.35)
-	Felt.add(shell, edge, Felt.material(Color("6d4231"), false), Vector3(0, 0.25, 0.04), Vector3(1, 1.1, 1.05))
-	Felt.stitch_ring(shell, Vector3(0, 0.27, 0.04), 0.335, 34, Vector3(0.05, 0.013, 0.013), true)
-	# Stuffed spikes round the rim, and buttons quilted into the back.
+	var shell := Node3D.new()
+	holder("hips").add_child(shell)
+	shell.rotation_degrees.x = 64
+	shell.position = Vector3(0, 0.069, -0.094)
+	var quilt := Felt.patterned(Felt.Pattern.QUILT, Color("8a5a40"), Color("d2553f"),
+		6.0, false, Color("4fa7a3")).duplicate()
+	quilt.set_shader_parameter(&"pattern_on_uv", true)
+	# Six stuffed panels, pulled in where the buttons meet the seams.
+	var dome := Felt.lathe([Vector2(0, 0.23), Vector2(0.075, 0.251), Vector2(0.13, 0.222),
+		Vector2(0.153, 0.191), Vector2(0.204, 0.19), Vector2(0.26, 0.15), Vector2(0.278, 0.109),
+		Vector2(0.282, 0.085), Vector2(0.304, 0.068), Vector2(0.314, 0.0)], 6, -0.018, 48)
+	Felt.add(shell, dome, quilt, Vector3(0, 0.25, 0.01), Vector3(1, 1, 0.91))
+	# A second layer of batting closes the shell on the shoulder side.
+	var lining := Felt.lathe([Vector2(0, 0.074), Vector2(0.2, 0.064), Vector2(0.28, 0.032),
+		Vector2(0.314, 0)], 0, 0, 36)
+	Felt.add(shell, lining, quilt, Vector3(0, 0.25, 0.01), Vector3(1, 1, 0.91), Vector3(180, 0, 0))
+	var edge := Felt.hoop(0.28, 0.344)
+	Felt.add(shell, edge, Felt.material(Color("6d4231"), false), Vector3(0, 0.25, 0.01), Vector3(1, 1.1, 0.91))
+	var stitches: Array[Transform3D] = []
+	for i in 32:
+		var angle := TAU * i / 32
+		var at := Vector3(sin(angle) * 0.342, 0.25, 0.01 + cos(angle) * 0.311)
+		stitches.append(Transform3D(Basis(Vector3.BACK, PI / 2), at))
+	Felt.stitches(shell, stitches, Vector3(0.044, 0.012, 0.012))
 	var cream := Felt.material(CREAM, false)
-	var spike := Felt.lathe([Vector2(0.0, 0.115), Vector2(0.014, 0.105), Vector2(0.032, 0.05), Vector2(0.04, 0.0)], 0, 0.0, 10)
-	for i in 11:
-		var angle := TAU * (i + 0.5) / 11
-		if cos(angle) < -0.80: # Leave room for his head.
-			continue
-		Felt.add(shell, spike, cream, Vector3(sin(angle) * 0.335, 0.265, 0.04 + cos(angle) * 0.35), Vector3.ONE,
-			Vector3(rad_to_deg(cos(angle)) * 1.05, 0, -rad_to_deg(sin(angle)) * 1.05))
-	for spot: Vector3 in [Vector3(0, 0.487, 0.04), Vector3(0.16, 0.445, -0.07), Vector3(-0.16, 0.445, -0.07),
-			Vector3(0.16, 0.445, 0.16), Vector3(-0.16, 0.445, 0.16)]:
-		Felt.button(shell, spot, Vector3(rad_to_deg(spot.z - 0.04) * 1.9, 0, -rad_to_deg(spot.x) * 1.9), 0.045, Color("f3b63f"))
+	var spike := Felt.lathe([Vector2(0, 0.106), Vector2(0.016, 0.095), Vector2(0.036, 0.046), Vector2(0.044, 0)], 0, 0.0, 10)
+	for degrees: int in [-131, -94, -57, -22, 8, 86, 125]:
+		var angle := deg_to_rad(degrees)
+		Felt.add(shell, spike, cream, Vector3(sin(angle) * 0.32, 0.273, 0.01 + cos(angle) * 0.292),
+			Vector3.ONE, Vector3(50, degrees, 0))
+	Felt.button(shell, Vector3(0, 0.498, 0.01), Vector3.ZERO, 0.045, Color("e2a443"))
+	for i: int in [0, 1, 2, 4, 5]:
+		var angle := TAU * i / 6
+		Felt.button(shell, Vector3(sin(angle) * 0.154, 0.454, 0.01 + cos(angle) * 0.14),
+			Vector3(24, 60 * i, 0), 0.038, Color("e2a443"))
 
 
 func _build_head(felt: Material, smooth: Material, cream: Material) -> void:
 	var head := holder("head")
-	Felt.add(head, Felt.ball(0.135), felt, Vector3(0, 0.02, -0.03), Vector3(1.12, 0.85, 1.0))
-	Felt.add(head, Felt.ball(0.105), smooth, Vector3(0, -0.02, -0.13), Vector3(1.25, 0.72, 0.95))
-	Felt.add(head, Felt.ball(0.09), cream, Vector3(0, -0.065, -0.11), Vector3(1.2, 0.5, 1.0))
-	Felt.add(head, Felt.ball(0.042), Felt.material(Color("d2553f"), false), Vector3(0, 0.01, -0.235), Vector3(1.2, 0.85, 0.7))
+	Felt.add(head, Felt.ball(0.146), felt, Vector3(0, 0.028, -0.036), Vector3(1.14, 0.92, 0.96))
+	Felt.add(head, Felt.ball(0.105), smooth, Vector3(0, -0.012, -0.124), Vector3(1.31, 0.73, 0.86))
+	Felt.add(holder("jaw"), Felt.ball(0.09), cream, Vector3(0, -0.073, -0.119), Vector3(1.29, 0.51, 0.88))
+	Felt.add(head, Felt.ball(0.032), Felt.material(Color("d2553f"), false), Vector3(0, 0.041, -0.205), Vector3(1.2, 0.87, 0.78))
+	var hair := Felt.material(COCOA, false)
 	for side: int in [-1, 1]:
-		var eye := add_eye(head, Vector3(0.078 * side, 0.085, -0.10), [0.07, 0.058][(side + 1) / 2], Vector3(0.15, -0.2 * side, 0))
-		eye.add_lid(smooth, 0.2, -0.12 * side)
-		Felt.add(head, Felt.pill(0.016, 0.10), Felt.material(Color("55352a"), false),
-			Vector3(0.082 * side, 0.172, -0.13), Vector3.ONE, Vector3(0, 0, 90 - 16 * side))
-		# Half a moustache, on its own bone.
-		var half := holder("moustache%d" % side)
-		var hair := Felt.material(Color("55352a"))
-		# The leaf stands along Y; lay each half out sideways and a little down.
-		# Three stuffed sausages that sag, then curl up at the tip.
-		for lock: Array in [[0.045, 0.0, 0.040, 1.25], [0.105, -0.022, 0.034, 1.35], [0.155, -0.012, 0.022, 2.0]]:
-			Felt.add(half, Felt.pill(lock[2], lock[2] * 3.4), hair, Vector3((lock[0] - 0.03) * side, lock[1], -0.012),
-				Vector3.ONE, Vector3(0, 0, rad_to_deg(lock[3]) * side))
-	# A baker's hat that can't quite stay up.
-	var white := Felt.material(Color("fff8ea"), false)
-	var band := holder("hat")
-	Felt.add(band, Felt.lathe([Vector2(0.088, 0.075), Vector2(0.088, -0.01)]), Felt.patterned(Felt.Pattern.STRIPES, Color("fff8ea"), Color("d2553f"), 22.0))
-	Felt.stitch_ring(band, Vector3(0, 0.02, 0), 0.09, 18, Vector3(0.025, 0.009, 0.009), false, Color("d2553f"))
-	var puff := holder("hat_top")
+		var at := Vector3(0.078 * side, 0.107, -0.112)
+		var eye := add_eye(head, at, 0.073, Vector3(0.26, -0.16 * side, 0))
+		eye.add_lid(smooth, 0.0, -0.08 * side)
+		# A single sweep of felt from under the nose to a turned-in tip.
+		tube([
+			[HEAD + Vector3(-0.009 * side, 0.004, -0.191), 0.023, 0.023],
+			[HEAD + Vector3(0.053 * side, -0.004, -0.207), 0.039, 0.039],
+			[HEAD + Vector3(0.114 * side, -0.022, -0.193), 0.03, 0.03],
+			[HEAD + Vector3(0.173 * side, -0.011, -0.169), 0.019, 0.019],
+			[HEAD + Vector3(0.193 * side, 0.028, -0.157), 0.012, 0.012],
+			[HEAD + Vector3(0.173 * side, 0.05, -0.156), 0.008, 0.008],
+			[HEAD + Vector3(0.157 * side, 0.039, -0.16), 0.002, 0.002],
+		], ["moustache%d" % side], hair, 10, 3)
+
+
+func _build_hat() -> void:
+	var red := Felt.material(Color("cf4843"), false)
+	var gold := Felt.material(Color("f8b836"), false)
+	var hat := holder("hat")
+	Felt.add(hat, Felt.lathe([Vector2(0, 0.253), Vector2(0.029, 0.204), Vector2(0.117, 0),
+		Vector2(0.105, -0.029), Vector2(0, -0.049)], 0, 0, 18), red)
+	Felt.add(holder("hat_top"), Felt.ball(0.047), gold, Vector3(0, 0.015, 0))
 	for i in 6:
 		var angle := TAU * i / 6
-		Felt.add(puff, Felt.ball(0.066), white, Vector3(sin(angle) * 0.068, 0.035, cos(angle) * 0.068))
-	Felt.add(puff, Felt.ball(0.085), white, Vector3(0, 0.065, 0))
+		Felt.add(hat, Felt.ball(0.019), gold, Vector3(sin(angle) * 0.056, 0.13, cos(angle) * 0.056))
+	# Pull the padded band down over his eyes for a proper nap.
+	var mask := holder("mask")
+	var blue := Felt.material(TEAL, false)
+	Felt.add(mask, Felt.hoop(0.089, 0.12), blue, Vector3.ZERO, Vector3(1, 1.65, 1))
+	for side: int in [-1, 1]:
+		var at := Vector3(0.064 * side, 0, -0.092)
+		Felt.add(mask, Felt.ball(0.083), blue, at, Vector3(1, 0.62, 0.42))
+		var center := HEAD + MASK + at
+		tube([[center + Vector3(-0.046, 0.01, -0.028), 0.003, 0.003],
+			[center + Vector3(0, -0.012, -0.034), 0.008, 0.008],
+			[center + Vector3(0.046, 0.01, -0.028), 0.003, 0.003]], ["mask"], Felt.material(CREAM, false), 8, 4)
