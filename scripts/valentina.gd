@@ -57,6 +57,8 @@ func _ready() -> void:
 		tube([[Vector3(0.085 * side, 0.785, -0.06), 0.020, 0.020], [Vector3(0.108 * side, 0.73, -0.062), 0.033, 0.033], [Vector3(0.145 * side, 0.61, -0.07), 0.027, 0.027],
 			[Vector3(0.158 * side, 0.52, -0.088), 0.031, 0.031], [Vector3(0.167 * side, 0.43, -0.105), 0.026, 0.026]], arm, sleeve, 10, 3)
 		var hand := holder(arm[2])
+		# A mitten palm that fills the end of the sleeve.
+		Felt.add(hand, Felt.ball(0.030), bone_white, Vector3(0.004 * side, -0.034, -0.007), Vector3(1.0, 1.05, 0.95))
 		for finger in 2:
 			Felt.add(hand, Felt.pill(0.021, 0.075), bone_white, Vector3((finger - 0.5) * 0.034, -0.062, -0.012), Vector3.ONE, Vector3(14, 0, (finger - 0.5) * 24))
 		var chest := holder_at_origin("chest")
