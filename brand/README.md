@@ -5,12 +5,12 @@ Every icon and store tile is built from eight paintings in `masters/`.
     python3 -m pip install pillow
     python3 brand/build.py --check
 
-This writes `export/` and the project's `icon.png` in about four seconds. To change the art, replace a painting and run it again. Only the icons the game needs are kept in git; the store tiles are ignored because the script rebuilds them.
+This writes `export/` in about four seconds, then copies the icons and logo the game uses into `platform/` and `assets/brand/`. To change the art, replace a painting and run it again. `export/` is not kept in git, because the script rebuilds it.
 
 | Folder in `export/` | What it holds | Where the sizes come from |
 |---|---|---|
-| `mac`, `windows`, `ios` | Desktop and phone icons, already set in `export_presets.cfg` | Apple and Microsoft guidelines |
-| `apple/AppIcon.icon` | Layered icon for Icon Composer. Not used by the presets yet, because it needs Xcode to compile | Apple guidelines |
+| `mac`, `windows`, `ios` | Desktop and phone icons, copied to `platform/`, which `export_presets.cfg` uses | Apple and Microsoft guidelines |
+| `apple/AppIcon.icon` | Layered icon for Icon Composer, used by the Mac preset. It needs Xcode to compile | Apple guidelines |
 | `xbox` | Store art, plus the console's own logos and splash screen | Microsoft's store listing and shell visuals pages |
 | `steam` | Store capsules, library art and icons | Steamworks |
 | `playstation`, `switch` | Best guess tiles and backgrounds | **Not confirmed.** Sony and Nintendo publish these only in their partner portals. Check them there before submitting |
