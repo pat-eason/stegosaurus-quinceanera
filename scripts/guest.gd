@@ -42,8 +42,8 @@ func _ready() -> void:
 				Felt.contact_shadow(cousin, 0.17)
 				_parts.append(cousin)
 				_puppets.append(cousin)
-		&"tia", &"papa", &"madrina":
-			_puppets.append({&"tia": Tia, &"papa": Papa, &"madrina": Madrina}[kind].new())
+		&"tia", &"papa", &"madrina", &"primo":
+			_puppets.append({&"tia": Tia, &"papa": Papa, &"madrina": Madrina, &"primo": Primo}[kind].new())
 			_body.add_child(_puppets[0])
 			Felt.contact_shadow(self, 0.44)
 		&"abuela":
@@ -63,6 +63,11 @@ func feel(mood: Puppet.Mood, cause := Vector3.INF) -> void:
 	for puppet in _puppets:
 		puppet.mood = mood
 		puppet.cause = cause
+
+
+## The puppet inside, for scenes that need its own tricks. Null for the cake.
+func puppet() -> Puppet:
+	return _puppets[0] if not _puppets.is_empty() else null
 
 
 func look_at_point(point: Vector3) -> void:

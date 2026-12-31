@@ -10,6 +10,10 @@ var radius := 0.1
 ## World position to look at. Vector3.INF means nothing in particular.
 var target := Vector3.INF
 
+## Share of the eye that is pupil, and how much the white glows by itself.
+var pupil := 0.52
+var glow := 1.0
+
 ## How far a sleepy felt lid is pulled down, from 0 to 1. Needs add_lid first.
 var droop := 0.0
 
@@ -30,10 +34,16 @@ static func create(eye_radius: float) -> GooglyEye:
 func _ready() -> void:
 	var white := Felt.shiny(Color(0.98, 0.97, 0.94), 0.15)
 	white.emission_enabled = true
-	white.emission = Color(0.62, 0.62, 0.6)
+	white.emission = Color(0.62, 0.62, 0.6) * glow
 	var black := Felt.shiny(Color(0.03, 0.03, 0.04), 0.2)
-	Felt.add(self, Felt.ball(radius), white, Vector3.ZERO, Vector3(1, 1, 0.75))
-	_pupil = Felt.add(self, Felt.ball(radius * 0.52), black, Vector3.ZERO, Vector3(1, 1, 0.35))
+	var ball := Felt.ball(radius)
+	var dot := Felt.ball(radius * pupil)
+	if pupil < 0.5: # The birthday girls get close-ups.
+		for mesh: SphereMesh in [ball, dot]:
+			mesh.radial_segments = 48
+			mesh.rings = 24
+	Felt.add(self, ball, white, Vector3.ZERO, Vector3(1, 1, 0.75))
+	_pupil = Felt.add(self, dot, black, Vector3.ZERO, Vector3(1, 1, 0.35))
 	_pupil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

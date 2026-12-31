@@ -9,6 +9,7 @@ uniform vec3 spot_color : source_color = vec3(0.2, 0.32, 0.22);
 uniform vec3 thread_color : source_color = vec3(0.95, 0.9, 0.75);
 uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
 uniform float fiber_scale = 1.7;
+uniform bool soft_wool = false;
 uniform float layer : hint_range(0.0, 1.0) = 0.0;
 uniform float fuzz_length = 0.03;
 // Body pattern: UV.x runs around the body (0.5 is the belly), UV.y along it.
@@ -40,12 +41,23 @@ void vertex() {
 }
 
 // A soft-edged run of thread. It fades out before it can shimmer in the distance.
-float stitched_line(float across, float along, float half_width) {
+vec3 stitched_line(vec3 cloth, float across, float along, float half_width) {
 	float soft = max(fwidth(across), 0.0001);
-	float line = 1.0 - smoothstep(half_width - soft, half_width + soft, abs(across));
 	float blur = max(fwidth(along), 0.001);
+	if (soft_wool) {
+		// A rounded stitch with a crease pressed into the cloth underneath.
+		float tip = max(abs(fract(along) - 0.5) - 0.20, 0.0) * 8.0;
+		float d = length(vec2(across / half_width, tip));
+		float pixel = max(soft / half_width, 4.0 * blur);
+		float aa = clamp(0.6 * pixel, 0.12, 1.0);
+		float thread = clamp(0.5 + (1.0 - d) * 0.5 / aa, 0.0, 1.0);
+		float crease = clamp(1.8 - d, 0.0, 1.0);
+		vec3 sewn = mix(cloth * (1.0 - 0.34 * crease), thread_color * (1.12 - 0.28 * d), thread);
+		return mix(sewn, cloth, smoothstep(1.25, 3.0, pixel));
+	}
+	float line = 1.0 - smoothstep(half_width - soft, half_width + soft, abs(across));
 	float dash = 1.0 - smoothstep(0.29 - blur, 0.29 + blur, abs(fract(along) - 0.5));
-	return line * mix(dash, 0.55, smoothstep(0.35, 0.85, blur));
+	return mix(cloth, thread_color, line * mix(dash, 0.55, smoothstep(0.35, 0.85, blur)));
 }
 
 float woven_stripe(float u) {
@@ -89,11 +101,13 @@ vec3 decorate(vec2 p, vec3 ground) {
 		if (pick > 1.5) c = gingham(p * 4.0, mix(ground, vec3(1.0), 0.55));
 		else if (pick > 0.5) c = dots(p * 3.0, accent_2);
 		vec2 edge = min(q, 1.0 - q);
-		return mix(c, thread_color, stitched_line(min(edge.x, edge.y), (edge.x < edge.y ? p.y : p.x) * 5.0, 0.05));
+		return stitched_line(c, min(edge.x, edge.y), (edge.x < edge.y ? p.y : p.x) * 5.0, 0.033);
 	}
 	if (pattern == 5) { // Thread wound around a spool.
-		float wind = fract(p.y + p.x * 0.04);
-		return ground * (0.62 + 0.5 * sin(wind * 3.14159));
+		// One complete turn across the UV wrap, at any thread density.
+		float wind = p.y + p.x;
+		float strand = 0.62 + 0.5 * sin(fract(wind) * 3.14159);
+		return ground * mix(strand, 0.94, smoothstep(0.3, 0.85, fwidth(wind)));
 	}
 	if (pattern == 6) { // Yarn wound in crossing bundles.
 		vec3 d = normalize(local_pos);
@@ -124,21 +138,21 @@ void fragment() {
 		float around = abs(UV.x - 0.5);
 		float wobble = (coarse.r - 0.5) * 0.02;
 		base = mix(belly_color, base, smoothstep(0.17, 0.18, around + wobble));
-		float blobs = spots ? texture(fibers, UV * vec2(0.55, 0.33) + 0.37).b : 0.0;
+		float blobs = spots ? texture(fibers, UV * vec2(0.55, 0.33) + 0.37).b * step(UV.y, 1.15) : 0.0; // On a tail, a spot looks like a hole.
 		base = mix(base, spot_color, smoothstep(0.60, 0.62, blobs) * step(0.24, around));
-		float seam = stitched_line(around - 0.185, UV.y * stitch_rate, 0.018);
 		if (band.y > band.x) {
 			float inside = min(UV.y - band.x, band.y - UV.y);
 			vec2 cloth = vec2(UV.x * floor(pattern_scale), UV.y * pattern_scale);
 			base = mix(base, decorate(cloth, band_color), step(0.0, inside));
-			base = mix(base, thread_color, stitched_line(inside, UV.x * 24.0, 0.007));
+			base = stitched_line(base, inside, UV.x * 24.0, 0.0045);
 		}
-		base = mix(base, thread_color, seam);
+		base = stitched_line(base, around - 0.185, UV.y * stitch_rate, soft_wool ? 0.009 : 0.018);
 	} else if (pattern > 0) {
 		vec3 n = abs(local_normal);
 		vec2 flat_pos = n.y > max(n.x, n.z) ? local_pos.xz : (n.x > n.z ? local_pos.zy : local_pos.xy);
 		if (pattern_on_uv) flat_pos = UV;
-		base = decorate(flat_pos * pattern_scale, base);
+		vec2 cloth = pattern == 5 ? vec2(UV.x, UV.y * pattern_scale) : flat_pos * pattern_scale;
+		base = decorate(cloth, base);
 	}
 	if (layer > 0.0) {
 		// Each shell keeps only the longer hairs, so the outline looks fuzzy.
@@ -148,6 +162,11 @@ void fragment() {
 		}
 	}
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = base * (0.60 + 0.76 * coarse.r) * (1.0 + 0.2 * layer) + base * rim * 0.28;
+	if (soft_wool) {
+		float wool = 0.98 + (coarse.r - 0.5) * 0.70 + (coarse.g - 0.5) * 0.29;
+		ALBEDO = base * wool * (1.0 + rim * 0.20 + 0.2 * layer);
+	} else {
+		ALBEDO = base * (0.60 + 0.76 * coarse.r) * (1.0 + 0.2 * layer) + base * rim * 0.28;
+	}
 	ROUGHNESS = 1.0;
 }

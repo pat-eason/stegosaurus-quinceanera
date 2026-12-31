@@ -19,10 +19,11 @@ func _ready() -> void:
 	bone("jaw", "head", Vector3(0, 0.86, -0.18))
 	var tail := chain("tail", "hips", [Vector3(0, 0.16, 0.22), Vector3(0, 0.11, 0.34), Vector3(0, 0.08, 0.45)])
 	var arms := {}
+	bone("knitting", "hips", _rest.hips)
 	for side: int in [-1, 1]:
 		arms[side] = chain("arm%d_" % side, "chest",
 			[Vector3(0.21 * side, 0.47, -0.06), Vector3(0.30 * side, 0.34, -0.165), Vector3(0.12 * side, 0.34, -0.33)])
-		bone("needle%d" % side, "hips", Vector3(0.095 * side, 0.35, -0.335))
+		bone("needle%d" % side, "knitting", Vector3(0.095 * side, 0.35, -0.335))
 	for i in 4:
 		bone("plate%d" % i, ["neck1", "chest", "chest", "hips"][i],
 			[Vector3(0, 0.66, 0.12), Vector3(0, 0.55, 0.14), Vector3(0, 0.42, 0.23), Vector3(0, 0.28, 0.235)][i])
@@ -111,7 +112,9 @@ func _build_head(felt: Material, smooth: Material, cream: Material) -> void:
 	var snout := Vector3(0, -0.024, -0.145)
 	var radii := Vector3(0.11, 0.062, 0.119)
 	Felt.add(head, Felt.ball(0.10), smooth, snout, radii / 0.10)
-	Felt.add(holder("jaw"), Felt.ball(0.085), cream, Vector3(0, 0.009, -0.082), Vector3(1.07, 0.45, 1.2))
+	# Follow the upturned snout all the way to its tip.
+	Felt.add(holder("jaw"), Felt.ball(0.085), cream, Vector3(0, 0.012, -0.079),
+		Vector3(1.07, 0.45, 1.2), Vector3(21, 0, -6))
 	var mulberry := Felt.material(Color("592043"), false)
 	var gold := Felt.shiny(Color("eda92b"), 0.3)
 	var hoop := Felt.hoop(0.073, 0.085)
@@ -192,11 +195,12 @@ func _build_keepsakes(skirt: Node3D, cream: Material) -> void:
 	Felt.add(album, Felt.box(Vector3(0.03, 0.012, 0.012)), gold, Vector3(-0.012, 0.029, -0.061))
 
 	# A ribbed scarf on her lap and two crossed needles.
-	Felt.add(skirt, Felt.box(Vector3(0.17, 0.21, 0.04)), teal, Vector3(0, 0.28, -0.309), Vector3.ONE, Vector3(14, 0, 0))
+	var scarf := holder_at_origin("knitting")
+	Felt.add(scarf, Felt.box(Vector3(0.17, 0.21, 0.04)), teal, Vector3(0, 0.28, -0.309), Vector3.ONE, Vector3(14, 0, 0))
 	for i in 7:
 		var x := (i - 3) * 0.024
-		_strand(skirt, teal, 0.014, Vector3(x, 0.18, -0.355), Vector3(x, 0.39, -0.305))
-		_strand(skirt, cream, 0.008, Vector3(x, 0.15, -0.36), Vector3(x, 0.18, -0.355))
+		_strand(scarf, teal, 0.014, Vector3(x, 0.18, -0.355), Vector3(x, 0.39, -0.305))
+		_strand(scarf, cream, 0.008, Vector3(x, 0.15, -0.36), Vector3(x, 0.18, -0.355))
 	for side: int in [-1, 1]:
 		var pin := holder("needle%d" % side)
 		_strand(pin, gold, 0.008, Vector3(-0.168 * side, 0, 0), Vector3(0.10 * side, 0, 0))
@@ -273,7 +277,7 @@ func act(delta: float) -> void:
 			aim("chest", Vector3(0.10 + beat * 0.04, 0, 0))
 			aim("neck", Vector3(0.08, 0, beat * 0.09))
 			aim("head", Vector3(-0.18, 0, 0))
-			_reach(1, Vector3(0.316, 0.39, -0.194), Vector3(0.088, 0.478, -0.212), delta)
+			_reach(1, Vector3(0.37, 0.59, -0.085), Vector3(0.395 + beat * 0.037, 0.81, -0.04), delta)
 			_reach(-1, Vector3(-0.31, 0.36, -0.13), Vector3(-0.315, 0.255, -0.297), delta)
 			glasses = Vector3(-0.31, 0.19, -0.27)
 			tilt = -0.66
@@ -301,6 +305,7 @@ func act(delta: float) -> void:
 	_place("head", _rest.head - _rest.neck2 + Vector3.DOWN * tuck * 0.4 + Vector3.BACK * fold, delta)
 	_place("bag", album - _rest.hips, delta)
 	_place("opera", glasses - _rest.hips, delta)
+	_place("knitting", Vector3(0, -0.068, -0.026) if mood == Mood.MET else Vector3.ZERO, delta)
 	aim("opera", Vector3(tilt, 0, 0.15))
 	for side: int in [-1, 1]:
 		var pin := "needle%d" % side

@@ -1,22 +1,43 @@
 shader_type spatial;
-// Cut tissue paper: a flower and a row of holes punched out, and a scalloped hem.
 render_mode cull_disabled, specular_disabled;
+
 uniform vec3 color : source_color = vec3(1.0, 0.4, 0.5);
+uniform bool hearts = false;
+
 void vertex() {
-	VERTEX.z += sin(TIME * 1.6 + MODEL_MATRIX[3].x * 2.5 + MODEL_MATRIX[3].z * 2.5) * 0.02 * UV.y;
+	// Felt.merge has already turned each flag to face into the room.
+	float phase = dot(VERTEX.xz, vec2(3.0)) + TIME * 1.6;
+	float pleat = abs(UV.x - 0.5) * 0.06 - 0.015;
+	VERTEX += NORMAL * UV.y * (pleat + sin(phase) * 0.015);
 }
+
 void fragment() {
-	vec2 p = (UV - vec2(0.5, 0.46)) * vec2(1.2, 1.0);
-	float r = length(p);
-	float a = atan(p.y, p.x);
-	bool hole = r > 0.075 && r < 0.13 + 0.12 * abs(cos(a * 4.0)) && abs(cos(a * 4.0)) > 0.45;
-	hole = hole || length(vec2(fract(UV.x * 7.0) - 0.5, (UV.y - 0.12) * 5.0)) < 0.24;
-	hole = hole || length(vec2(fract(UV.x * 7.0) - 0.5, (UV.y - 0.80) * 5.0)) < 0.24;
-	hole = hole || UV.y > 0.91 + 0.09 * abs(sin(UV.x * 15.708));
+	// Fold the paper in eighths to cut eight teardrop petals in one snip.
+	vec2 p = abs((UV - vec2(0.5, 0.465)) * vec2(1.38, 1.0));
+	vec2 petal = vec2(max(p.x, p.y), min(p.x, p.y));
+	if (petal.y > petal.x * 0.4142) {
+		petal = vec2(petal.x + petal.y, petal.x - petal.y) * 0.7071;
+	}
+	vec2 oval = (petal - vec2(0.185, 0.0)) * vec2(9.0, 17.0);
+	bool hole = dot(oval, oval) < 1.0 || dot(p, p) < 0.0025;
+	if (hearts) {
+		vec2 lobe = vec2(p.x - 0.15, UV.y - 0.385);
+		hole = dot(lobe, lobe) < 0.0272 || (lobe.y > 0.0 && p.x + max(lobe.y, 0.116) < 0.383);
+	}
+	// Diamond sprays to either side, with a punched scallop under each fold.
+	vec2 leaf = abs(p - vec2(0.49, 0.117));
+	hole = hole || leaf.x + leaf.y * 1.15 < 0.093;
+	float scallop = fract(UV.x * 5.0) - 0.5;
+	vec2 punch = vec2(scallop * 0.275, UV.y - 0.852);
+	hole = hole || dot(punch, punch) < 0.00175;
+	hole = hole || UV.y > 1.0 - 0.46 * scallop * scallop;
+	hole = hole || abs(fract(UV.x * 7.0) - 0.5) + abs(UV.y - 0.105) * 5.0 < 0.23;
 	if (hole) {
 		discard;
 	}
-	ALBEDO = color;
+	float fold = 0.82 + 0.18 * UV.x + 0.22 * step(0.5, UV.x);
+	float hem = 1.0 - 0.24 * step(UV.y, 0.052);
+	ALBEDO = color * fold * hem;
 	BACKLIGHT = color * 0.35;
 	ROUGHNESS = 1.0;
 }

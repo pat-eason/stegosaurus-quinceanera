@@ -2,7 +2,7 @@
 """Builds every icon, logo and store image from the paintings in brand/masters.
 
     python3 -m pip install pillow
-    python3 brand/build.py            # writes brand/export
+    python3 brand/build.py            # writes brand/export and the game's own icons and logo
     python3 brand/build.py --check    # also checks sizes, formats and transparency
 
 The .icns step needs macOS (iconutil). Everything else runs anywhere.
@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
-MASTERS, OUT = HERE / "masters", HERE / "export"
+MASTERS, OUT, GAME = HERE / "masters", HERE / "export", HERE.parent
 LANCZOS = Image.LANCZOS
 
 # path, size, painting, crop focus (x, y), logo box as fractions (centre x, top, max width, max height)
@@ -46,6 +46,19 @@ TILES = [
     ("steam/library-capsule-600x900.png", (600, 900), "key-portrait", (.5, .5), (.5, .09, .9, .27)),
     ("steam/library-hero-3840x1240.png", (3840, 1240), "key-hero", (.5, .5), None),
 ]
+# Copies the game uses. project.godot, export_presets.cfg and the title screen point at these.
+IN_GAME = {
+    "ios/app-icon-1024.png": "platform/ios.png",
+    "ios/app-icon-dark-1024.png": "platform/ios-dark.png",
+    "ios/app-icon-tinted-1024.png": "platform/ios-tinted.png",
+    "mac/icon.icns": "platform/mac.icns",
+    "windows/icon.ico": "platform/windows.ico",
+    "windows/icon-256.png": "assets/brand/icon.png",
+    "logo/logo.png": "assets/brand/logo.png",
+    "apple/AppIcon.icon/icon.json": "platform/AppIcon.icon/icon.json",
+    "apple/AppIcon.icon/Assets/estela.png": "platform/AppIcon.icon/Assets/estela.png",
+    "apple/AppIcon.icon/Assets/estela-tinted.png": "platform/AppIcon.icon/Assets/estela-tinted.png",
+}
 ICO_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256]
 
 
@@ -193,7 +206,6 @@ def build_icons():
     for n, name in ((480, "square-480x480-logo"), (150, "square-150x150-logo"),
                     (100, "store-logo-100x100"), (44, "square-44x44-logo")):
         save(icon_at(icon, n), f"xbox/{name}.png")
-    icon.resize((512, 512), LANCZOS).save(HERE.parent / "icon.png")  # the project icon in Godot
 
 
 def build_logo(logo):
@@ -245,6 +257,9 @@ def main():
         list(pool.map(build_tile, TILES))
     if "--check" in sys.argv and not check(logo):
         sys.exit(1)
+    for made, used in IN_GAME.items():
+        if (OUT / made).exists():
+            shutil.copyfile(OUT / made, GAME / used)
 
 
 if __name__ == "__main__":

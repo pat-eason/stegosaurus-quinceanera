@@ -7,6 +7,9 @@ extends Node3D
 ## Limp before they are placed, upright when happy, leaning or shrunk when not.
 enum Mood { WAITING, MET, UNMET, LIMP }
 
+# Beyond half a tile in one exposure the puppet has been repositioned.
+const POSE_JUMP := 0.5
+
 var mood := Mood.WAITING
 ## Where the thing that is wrong stands, in world space. INF when nothing is.
 ## An unhappy puppet leans toward it or away from it, as suits the character.
@@ -18,6 +21,9 @@ var skeleton := Skeleton3D.new()
 
 var _rest := {}
 var _springs := SpringBoneSimulator3D.new()
+var _previous_pose := Transform3D.IDENTITY
+var _stepped := false
+var _spring_limit := 1.0
 
 
 func _init() -> void:
@@ -28,10 +34,41 @@ func _process(delta: float) -> void:
 	if not Pace.ticks(delta):
 		return
 	pose(Pace.delta)
-	# Springs move in small steps so a held pose doesn't make them jumpy.
+	if Pace.poses_per_second != Pace.SMOOTH:
+		_step_springs(Pace.delta)
+		return
+	if _stepped:
+		_springs.influence = 1.0
+		_stepped = false
 	var steps := ceili(Pace.delta / 0.034)
 	for i in steps:
 		skeleton.advance(Pace.delta / steps)
+
+
+## Travel between exposures in private. Only the last pose reaches the screen.
+func _step_springs(delta: float) -> void:
+	var target := skeleton.global_transform
+	var local := skeleton.transform
+	var steps := ceili(delta / 0.034)
+	if not _stepped or _previous_pose.origin.distance_to(target.origin) > POSE_JUMP:
+		_previous_pose = target
+		_springs.reset()
+		_stepped = true
+	# Catch up with a quick turn or a hop, then let the flop return over
+	# the next few exposures. A loose head shouldn't cross the whole body.
+	var distance := _previous_pose.origin.distance_to(target.origin)
+	var facing := _previous_pose.basis.get_rotation_quaternion()
+	var turn_angle := facing.angle_to(target.basis.get_rotation_quaternion())
+	var catch_up := clampf(maxf(distance * 4.0, turn_angle), 0.0, 0.8)
+	_springs.influence = minf(_spring_limit, minf(1.0 - catch_up, _springs.influence + 0.2))
+	for i in range(1, steps):
+		skeleton.global_transform = _previous_pose.interpolate_with(target, float(i) / steps)
+		skeleton.advance(delta / steps)
+		# advance() queues an update. Flush it before queuing the next step.
+		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+	skeleton.transform = local
+	skeleton.advance(delta / steps)
+	_previous_pose = target
 
 
 ## Moves the bones. Each puppet has its own.
@@ -96,7 +133,7 @@ func merge_parts() -> void:
 		if child is BoneAttachment3D:
 			var id := skeleton.find_bone(child.bone_name)
 			Felt.gather(child, Transform3D.IDENTITY, parts, id, _rest[child.bone_name], true)
-		elif child is MeshInstance3D and not child.material_override.get_shader_parameter(&"body_pattern"):
+		elif child is MeshInstance3D and child.material_override and not child.material_override.get_shader_parameter(&"body_pattern"):
 			parts.append([child, Transform3D.IDENTITY, -1, Vector3.ZERO])
 	Felt.join(skeleton, parts, skeleton.create_skin_from_rest_transforms())
 
