@@ -9,6 +9,7 @@ const LENS := 17.0 # A long lens from far away flattens the set like a photo of 
 var camera := Camera3D.new()
 var world := Node3D.new()
 var film: Film
+var light := StageLight.new()
 var _glide: Tween
 var activity: Activity:
 	set(value):
@@ -53,7 +54,7 @@ func _init() -> void:
 	world.add_child(camera)
 	camera.fov = LENS
 	camera.far = 90.0
-	_build_light()
+	world.add_child(light)
 	var layer := CanvasLayer.new()
 	_port.add_child(layer)
 	_tilt_look.shader = preload("res://shaders/tilt_shift.gdshader")
@@ -113,6 +114,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if not activity:
 		return
+	light.reach(camera, activity.middle, maxf(activity.area().size.x, activity.area().size.y))
 	_focus = _focus.lerp(activity.focus_point(), 1.0 - exp(-4.0 * delta))
 	_tilt_look.set_shader_parameter(&"focus", camera.unproject_position(_focus).y / _port.size.y)
 	_sharp = lerpf(_sharp, activity.sharp, 1.0 - exp(-4.0 * delta))
@@ -281,25 +283,3 @@ func _matching(from: FeltShape, to: FeltShape, along: float) -> float:
 		s -= lengths[0][i]
 		done += lengths[1][i]
 	return done
-
-
-func _build_light() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, -38, 0)
-	sun.light_color = Color("fff0d8")
-	sun.light_energy = 1.0
-	sun.shadow_enabled = true
-	sun.shadow_blur = 2.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 40.0
-	world.add_child(sun)
-	var surroundings := Environment.new()
-	surroundings.background_mode = Environment.BG_COLOR
-	surroundings.background_color = Color("caa27c")
-	surroundings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	surroundings.ambient_light_color = Color("d9d3e6")
-	surroundings.ambient_light_energy = 0.30
-	surroundings.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var holder := WorldEnvironment.new()
-	holder.environment = surroundings
-	world.add_child(holder)
