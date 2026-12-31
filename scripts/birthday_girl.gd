@@ -4,6 +4,7 @@ extends Relative
 ## walking wherever they are moved, and a few switches for scenes and photos.
 
 const WOOD := Color("c98a4b")
+const FUZZ_SHELLS := 5
 const BONE_WHITE := Color("f1e2c3")
 
 var cheering := false
@@ -34,6 +35,78 @@ func finish_bones() -> void:
 func merge_parts() -> void:
 	super()
 	Felt.close_up = false
+
+
+## Puts on a sculpted model from models/<who>/, made by art/<who>.py. Its bones
+## become this puppet's bones. Add any others first, then call finish_bones().
+func wear(who: String) -> void:
+	var folder := "res://models/%s/%s" % [who, who]
+	var model: Node = (load(folder + ".glb") as PackedScene).instantiate()
+	var from: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	for i in from.get_bone_count():
+		var parent := from.get_bone_parent(i)
+		bone(from.get_bone_name(i), "" if parent < 0 else from.get_bone_name(parent), from.get_bone_global_rest(i).origin)
+	for source: MeshInstance3D in from.find_children("*", "MeshInstance3D", true, false):
+		var body := MeshInstance3D.new()
+		body.mesh = source.mesh
+		# Joints are numbered as in the file, so bind them by the file's own names.
+		var binds := Skin.new()
+		for i in source.skin.get_bind_count():
+			var bone_name := source.skin.get_bind_name(i)
+			if bone_name == &"":
+				bone_name = from.get_bone_name(source.skin.get_bind_bone(i))
+			binds.add_named_bind(bone_name, Transform3D(Basis.IDENTITY, -_rest[String(bone_name)]))
+		for i in body.mesh.get_surface_count():
+			body.set_surface_override_material(i, _material(source.mesh.surface_get_material(i).resource_name, folder))
+		skeleton.add_child(body)
+		body.skin = binds
+		body.skeleton = NodePath("..")
+	model.free()
+
+
+## A smooth, glossy eye with a smaller pupil than the guests have.
+func add_eye(parent: Node3D, at: Vector3, radius: float, turned := Vector3.ZERO) -> GooglyEye:
+	var eye := GooglyEye.create(radius)
+	eye.pupil = 0.44
+	eye.glow = 0.35
+	eye.position = at
+	eye.rotation = turned
+	parent.add_child(eye)
+	eyes.append(eye)
+	return eye
+
+
+func _material(kind: String, folder: String) -> Material:
+	var mat := ShaderMaterial.new()
+	match kind:
+		"thread":
+			mat.shader = preload("res://shaders/thread.gdshader")
+		"feathers":
+			mat.shader = preload("res://shaders/feather.gdshader")
+			mat.set_shader_parameter(&"fibers", Felt.fibers())
+		_:
+			mat.shader = preload("res://shaders/stuffed.gdshader")
+			mat.set_shader_parameter(&"color_map", load(folder + "_color.png"))
+			mat.set_shader_parameter(&"normal_map", load(folder + "_normal.png"))
+			mat.set_shader_parameter(&"orm_map", load(folder + "_orm.png"))
+			_grow_fuzz(mat, folder)
+			mat.set_shader_parameter(&"fibers", Felt.fibers())
+	return mat
+
+
+## Loose wool standing off the cloth, drawn as a few thin shells. Phones skip it.
+func _grow_fuzz(mat: ShaderMaterial, folder: String) -> void:
+	if OS.has_feature("mobile"):
+		return
+	var under: Material = mat
+	for i in FUZZ_SHELLS:
+		var shell := ShaderMaterial.new()
+		shell.shader = preload("res://shaders/fuzz.gdshader")
+		shell.set_shader_parameter(&"color_map", load(folder + "_color.png"))
+		shell.set_shader_parameter(&"orm_map", load(folder + "_orm.png"))
+		shell.set_shader_parameter(&"layer", (i + 1.0) / FUZZ_SHELLS)
+		under.next_pass = shell
+		under = shell
 
 
 static func cloth(color: Color, dots: Color, dot_size := 0.27, dot_scale := 14.0) -> ShaderMaterial:
