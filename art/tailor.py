@@ -170,7 +170,7 @@ class Tailor:
                 N = unit(np.cross(S(phi + e, up_) - S(phi - e, up_), S(phi, up_ + e) - S(phi, up_ - e)))
                 N = np.where(((P - self.heart) * N).sum(1, keepdims=True) < 0, -N, N)
                 T = unit(S(phi + e, up_) - S(phi - e, up_)); amp = amount * swell * v ** 1.1 * here; lean = th + 0.5 * v * np.sin(full * 11 + lu[4])
-                belly = (off * (min(v * 3, 1) if first else 1) + ((0.030 if first else self.puff) if kind == "satin" else 0.018) * np.sin(np.pi * min(v * 0.60, 1))) * (0.25 + 0.75 * here)
+                belly = ((off * (min(v * 3, 1) if first else 1) if not (scallop and kind == "tulle") else 0.012 + off * smooth(v, 0.42, 0.72)) + ((0.030 if first else self.puff) if kind == "satin" else 0.018) * np.sin(np.pi * min(v * 0.60, 1))) * (0.25 + 0.75 * here)
                 P = P + N * (belly + amp * (0.70 + (0.95 if first or kind != "satin" else self.fold) * np.sin(lean)))[:, None] - T * (amp * (0.32 if kind == "satin" else 0.46) * np.sin(2 * lean))[:, None]
                 if first and kind == "satin": P = P + N * (0.030 * max(v - 0.8, 0) / 0.2 * here)[:, None] * 0.6  # A curled lip.
                 P[:, 1] = np.maximum(P[:, 1], 0.004 + (0.010 if kind == "satin" else 0) + (self.curl if kind == "satin" else 0.010) * (np.sin(lean) + 1) * v)
@@ -195,7 +195,7 @@ class Tailor:
             d0, d1 = drops[i], drops[i + 1]; self.tier = i
             if scallop:
                 ruffle("satin", max(d0 - 0.02, 0.0), d0 + (d1 - d0) * 0.74, 0.210, 0.011, satins[i], 0.030, step, 14, i == 0, trim, (scallop[0] + 2 * i, scallop[1]))
-                ruffle("tulle", d0 + (d1 - d0) * 0.25, d1 + (0.05 if i < tiers - 1 else 0.03), 0.095, 0.017, tulle, 0.032, step, 9, False, trim if i == tiers - 1 else None); continue
+                ruffle("tulle", d0 + (d1 - d0) * 0.25, d1 + (0.05 if i < tiers - 1 else 0.03), 0.095, 0.017, tulle, 0.062, step, 13, False, trim if i == tiers - 1 else None); continue
             ruffle("satin", max(d0 - self.tuck, 0.0), d1 + (0.035 if i else 0.012), 0.150 if i else 0.180, 0.036 + 0.002 * i, satins[i], 0.016, step, 11, i == 0, trim)
             ruffle("tulle", d0 + 0.03, d1 + (0.070 if i else 0.050), 0.085, 0.015 + 0.002 * i, tulle, 0.006, step * 1.1, 6, i == 0)
 
@@ -314,16 +314,17 @@ class Tailor:
     def finish(self):
         join = {}
         for kind, pieces in self.out.items():
+            if not pieces: continue
             count, T = 0, []
             for p in pieces: T.append(p["t"] + count); count += len(p["v"])
             join[kind] = {k: np.concatenate([p[k] for p in pieces]) for k in ("v", "n", "uv", "uv2", "c", "j", "w")}; join[kind]["t"] = np.concatenate(T)
-        solid = [join["satin"], join["gilded"]]; V = np.concatenate([s["v"] for s in solid]); off = len(solid[0]["v"]); T = np.concatenate([solid[0]["t"], solid[1]["t"] + off])
+        solid = [join[k] for k in ("satin", "gilded") if k in join]; V = np.concatenate([s["v"] for s in solid]); T = np.concatenate([s["t"] + sum(len(o["v"]) for o in solid[:i]) for i, s in enumerate(solid)])
         for kind, s in join.items():
             P, N = s["v"], s["n"]
             both = [shade(P + n * 0.001, n, V, T, rays=20, far=0.09) for n in (N, -N)]
             s["uv2"][:, 1] = both[0]; s["c"][:, 3] = both[1]; s["name"], s["both"] = kind, kind != "gilded"
         out = os.path.join(self.girl.out, self.name + ".glb"); write_glb(out, self.bones, list(join.values()), self.girl.grow)
-        print("dress", {k: len(s["t"]) for k, s in join.items()}, "%.0fs" % (time.time() - self.began))
+        print(self.name, {k: len(s["t"]) for k, s in join.items()}, "%.0fs" % (time.time() - self.began))
 
 
 class Wrap(Tailor):

@@ -15,10 +15,11 @@ var striking := false
 var gown := false:
 	set(on):
 		gown = on
-		if _gown:
-			_gown.visible = on
+		if is_node_ready():
+			dress({} if on else null)
 
-var _gown: MeshInstance3D
+## The pieces she has on, and their file names.
+var _gown: Dictionary[String, MeshInstance3D] = {}
 var _held := Transform3D.IDENTITY
 var _rise := Vector3.ZERO
 var _lean := Vector3.ZERO
@@ -36,8 +37,6 @@ var _sorry_pose := 0
 
 func _ready() -> void:
 	wear("estela")
-	_gown = wear("estela", "dress")
-	gown = gown
 	finish_bones()
 	var head := holder_at_origin("head")
 	for side: int in [-1, 1]:
@@ -46,6 +45,26 @@ func _ready() -> void:
 	for i in PLATES:
 		flop("plate%d" % i, "plate%d" % i, 0.2, 3.6, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	merge_parts()
+	gown = gown
+
+
+## Puts on her gown, or takes it off with null. `look` can have skirt "bell" or
+## "slim", bow and crown from 0 to 2, and the colors cloth and trim. An empty
+## look is the gown as drawn.
+func dress(look: Variant) -> void:
+	for piece: MeshInstance3D in _gown.values():
+		piece.visible = false
+	if look == null:
+		return
+	for piece: String in ["dress_" + look.get("skirt", "bell"), "dress_bow%d" % look.get("bow", 0), "dress_crown%d" % look.get("crown", 0)]:
+		if piece not in _gown:
+			_gown[piece] = wear("estela", piece)
+		_gown[piece].visible = true
+		for i in _gown[piece].mesh.get_surface_count():
+			var mat: ShaderMaterial = _gown[piece].get_surface_override_material(i)
+			mat.set_shader_parameter(&"dyed", look.has("cloth"))
+			mat.set_shader_parameter(&"cloth_dye", look.get("cloth", Color.WHITE))
+			mat.set_shader_parameter(&"trim_dye", look.get("trim", Color.WHITE))
 
 
 ## Between poses, stay put even though the tween carries on underneath.
@@ -135,3 +154,4 @@ func pose(delta: float) -> void:
 		_poses[bone_name] = true
 	for bone_name: String in _poses:
 		turn(bone_name, _aims.get(bone_name, Vector3.ZERO))
+	swish(delta)

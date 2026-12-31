@@ -10,7 +10,7 @@ Z = lambda *x: tuple((k - 340) * K for k in x)
 Y = lambda *y: tuple((845 - k) * K for k in y)
 R = lambda *x: tuple(k * K for k in x)
 RED = w.cloth(felt("a02f3e", "77202c", "c4635d")); CREAM = w.cloth(felt("dfcda0", "c4ac78", "f7ecc9")); STRIPE = w.cloth(felt("5e1a2c", "46111f", "94454f")); PINK = w.cloth(felt("ec8088", "d9646f", "f9b0ae"))
-CLAW = w.cloth(wool("ecdcb8")); TOOTH = w.cloth(wool("f3e6c8")); MOUTH = w.cloth(plain("85201f", "a83c36")); TONGUE = w.cloth(plain("e8705c", "f49a86")); BROW = w.cloth(felt("4a1522", "350d17", "7a3644")); TEAR = w.cloth(plain("b4d6f5", "eef8ff"))
+CLAW = w.cloth(wool("ecdcb8")); TOOTH = w.cloth(wool("f3e6c8")); MOUTH = w.cloth(plain("85201f", "a83c36")); TONGUE = w.cloth(plain("e8705c", "f49a86")); BROW = w.cloth(felt("4a1522", "350d17", "7a3644")); TEAR = w.cloth(wood("9fd0f7"))
 BUTTON = w.cloth(wood("d9a05c")); CALICO = w.cloth(cotton("f8ecd4", "e23a5c", "f2a13c", "f08a9a")); CHECK = w.cloth(gingham("fbf0d8", "e0607a", 0.0175))
 
 # ---------------------------------------------------------------- bones
@@ -80,7 +80,7 @@ w.teeth(None, np.concatenate([half[:0:-1] * A(-1, 1, 1), half]), None, [(0.044, 
 for s in (-1, 1):  # Worried brows.
     b = Chain(rows((188, 184, 14, 4.2), (176, 184, 20, 6.2), (170, 192, 36, 6.8), (175, 206, 52, 6.0), (184, 208, 52, 4.0)), many=40)
     w.part((lambda P, b=b, s=s: b(P * A(s, 1, 1))), q(150, 230, 2 * s), q(205, 165, 72 * s), 420, [(w.id("brow%d" % s), w.at("brow%d" % s), w.at("brow%d" % s) + A(0.02, 0, 0))], BROW, voxel=0.0034, lumps=0.0016)
-    drop = Chain(rows((163, 250, 47, 0.6), (160, 262, 49, 3.6), (157, 276, 52, 7.6), (156, 284, 53, 8.4)), many=24)
+    drop = Chain(rows((162, 246, 47, 0.8), (158, 262, 50, 5.0), (154, 280, 54, 10.6), (152, 291, 56, 12.0)), many=24)
     w.part((lambda P, d=drop, s=s: d(P * A(s, 1, 1))), q(135, 305, 25 * s), q(185, 240, 75 * s), 320, [(w.id("tear%d_1" % s), A(0, 0, 0), A(0, 0, 1))], TEAR, voxel=0.0026, lumps=0.0)
 
 # ---------------------------------------------------------------- arms and legs
