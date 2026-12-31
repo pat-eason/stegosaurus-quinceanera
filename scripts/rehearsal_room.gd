@@ -37,7 +37,7 @@ var _drag_from := Vector2i(-1, -1)
 var _highlight: MeshInstance3D
 var _tilt: ColorRect
 var _tilt_material: ShaderMaterial
-var _focus := Vector3(0, 0.3, 0)
+var _focus := Vector2.ZERO # Middle and half height of the sharp band.
 var _confetti: CPUParticles3D
 
 
@@ -71,16 +71,24 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	Pace.advance(delta)
-	# Keep the sharp band on whatever matters most right now.
-	var want := Vector3(0, 0.3, 0.45)
-	if state == State.PLAYING:
-		want = estela.position + Vector3(0, 0.45, 0)
-		want.z = minf(want.z, 1.6)
-	_focus = _focus.lerp(want, 1.0 - exp(-4.0 * delta))
-	var view := get_viewport().get_visible_rect().size
-	_tilt_material.set_shader_parameter(&"focus", camera.unproject_position(_focus).y / view.y)
+	_focus_tilt_shift(delta)
 	_aim_eyes()
+
+
+## While planning, the whole floor stays sharp. During the show the sharp band
+## narrows and follows Estela.
+func _focus_tilt_shift(delta: float) -> void:
+	var view := get_viewport().get_visible_rect().size
+	var top := camera.unproject_position(Vector3(0, 0.55, -2.0)).y / view.y
+	var bottom := camera.unproject_position(Vector3(0, 0, 2.0)).y / view.y
+	var want := Vector2((top + bottom) / 2, (bottom - top) / 2)
+	if state == State.PLAYING:
+		var spot := estela.position + Vector3(0, 0.45, 0)
+		spot.z = minf(spot.z, 1.6)
+		want = Vector2(camera.unproject_position(spot).y / view.y, 0.17)
+	_focus = want if _focus == Vector2.ZERO else _focus.lerp(want, 1.0 - exp(-3.0 * delta))
+	_tilt_material.set_shader_parameter(&"focus", _focus.x)
+	_tilt_material.set_shader_parameter(&"sharp_half_height", _focus.y)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -398,10 +406,10 @@ func _aim_eyes() -> void:
 func _build_light() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, -38, 0)
-	sun.light_color = Color("fff0d8")
-	sun.light_energy = 0.82
+	sun.light_color = Color("ffe9cc")
+	sun.light_energy = 1.0
 	sun.shadow_enabled = true
-	sun.shadow_blur = 2.0
+	sun.shadow_blur = 1.4
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 40.0
 	add_child(sun)
@@ -409,8 +417,8 @@ func _build_light() -> void:
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("caa27c")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("e3d3ea")
-	environment.ambient_light_energy = 0.36
+	environment.ambient_light_color = Color("d9d3e6")
+	environment.ambient_light_energy = 0.30
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var world := WorldEnvironment.new()
 	world.environment = environment

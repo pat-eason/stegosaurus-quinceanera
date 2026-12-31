@@ -4,11 +4,12 @@ extends RefCounted
 ## see-through shells per material, which is the expensive part on a phone.
 
 const SHADER := preload("res://shaders/felt.gdshader")
-const FUZZ_LEVELS: Array[int] = [0, 3, 6]
+const FUZZ_LEVELS: Array[int] = [0, 1, 3]
 
 static var _fibers: ImageTexture
 static var _materials: Array[ShaderMaterial] = []
-static var _fuzz_layers := 3
+static var _fuzz_layers := 0
+static var _plain := {}
 static var _shadow: StandardMaterial3D
 
 
@@ -34,7 +35,9 @@ static func fibers() -> ImageTexture:
 			at += Vector2.from_angle(angle)
 			angle += bend
 	var hairs := _noise(0.11, 2, SIZE)
-	var blobs := _noise(0.012, 1, SIZE)
+	# Estela's spots come from this exact picture, so keep its seed and size.
+	var blobs := _noise(0.012, 1, 256, 17)
+	blobs.resize(SIZE, SIZE, Image.INTERPOLATE_CUBIC)
 	var image := Image.create(SIZE, SIZE, false, Image.FORMAT_RGB8)
 	for y in SIZE:
 		for x in SIZE:
@@ -44,18 +47,23 @@ static func fibers() -> ImageTexture:
 	return _fibers
 
 
-static func _noise(frequency: float, octaves: int, size: int) -> Image:
+static func _noise(frequency: float, octaves: int, size: int, noise_seed := 16) -> Image:
 	var noise := FastNoiseLite.new()
-	noise.seed = 16
+	noise.seed = noise_seed
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.frequency = frequency
 	noise.fractal_octaves = octaves
 	return noise.get_seamless_image(size, size)
 
 
-static func material(color: Color, fuzzy := true, body_pattern := false, fuzz_length := 0.02) -> ShaderMaterial:
+static func material(color: Color, fuzzy := true, body_pattern := false, fuzz_length := 0.012) -> ShaderMaterial:
+	var key := "%s %s %s %s" % [color.to_html(), fuzzy, body_pattern, fuzz_length]
+	if not body_pattern and _plain.has(key):
+		return _plain[key]
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
+	if not body_pattern:
+		_plain[key] = mat
 	mat.set_shader_parameter(&"color", color)
 	mat.set_shader_parameter(&"fibers", fibers())
 	mat.set_shader_parameter(&"body_pattern", body_pattern)
@@ -69,6 +77,7 @@ static func material(color: Color, fuzzy := true, body_pattern := false, fuzz_le
 ## Forget materials from a room that has been closed.
 static func clear() -> void:
 	_materials.clear()
+	_plain.clear()
 
 
 static func set_fuzz(layers: int) -> void:
@@ -104,8 +113,9 @@ static func ball(radius: float) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
-	mesh.radial_segments = 24
-	mesh.rings = 12
+	# Small parts are only a few pixels wide in the room.
+	mesh.radial_segments = 8 if radius < 0.04 else (14 if radius < 0.1 else 24)
+	mesh.rings = mesh.radial_segments / 2
 	return mesh
 
 
@@ -114,8 +124,17 @@ static func tube(bottom: float, top: float, height: float) -> CylinderMesh:
 	mesh.bottom_radius = bottom
 	mesh.top_radius = top
 	mesh.height = height
-	mesh.radial_segments = 24
+	mesh.radial_segments = 10 if maxf(bottom, top) < 0.06 else 24
 	mesh.rings = 1
+	return mesh
+
+
+static func hoop(inner: float, outer: float) -> TorusMesh:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = inner
+	mesh.outer_radius = outer
+	mesh.rings = 20 if outer < 0.12 else 36
+	mesh.ring_segments = 6 if outer < 0.12 else 10
 	return mesh
 
 
@@ -129,8 +148,8 @@ static func pill(radius: float, height: float) -> CapsuleMesh:
 	var mesh := CapsuleMesh.new()
 	mesh.radius = radius
 	mesh.height = height
-	mesh.radial_segments = 16
-	mesh.rings = 6
+	mesh.radial_segments = 8 if radius < 0.04 else 14
+	mesh.rings = 2 if radius < 0.04 else 5
 	return mesh
 
 
@@ -142,9 +161,15 @@ const THREAD_COLOR := Color("fff3d6")
 ## Felt or cotton with a woven or sewn pattern on it.
 static func patterned(pattern: Pattern, color: Color, accent: Color, scale := 8.0,
 		fuzzy := false, accent_2 := Color("f3b63f")) -> ShaderMaterial:
-	var mat := material(color, fuzzy)
-	set_pattern(mat, pattern, accent, scale, accent_2)
-	return mat
+	var key := "%s %s %s %s %s %s" % [pattern, color.to_html(), accent.to_html(), scale, fuzzy, accent_2.to_html()]
+	if not _plain.has(key):
+		var mat: ShaderMaterial = material(color, false).duplicate()
+		set_pattern(mat, pattern, accent, scale, accent_2)
+		if fuzzy:
+			_materials.append(mat)
+			_apply_fuzz(mat)
+		_plain[key] = mat
+	return _plain[key]
 
 
 static func set_pattern(mat: ShaderMaterial, pattern: Pattern, accent: Color, scale := 8.0,
@@ -161,7 +186,7 @@ static func set_pattern(mat: ShaderMaterial, pattern: Pattern, accent: Color, sc
 ## Felt for a puppet's body tube: a contrasting tummy, and one sewn-on band of
 ## patterned scrap between two distances along the tube.
 static func scrap_body(color: Color, belly: Color, band: Vector2, pattern: Pattern,
-		band_color: Color, accent: Color, fuzz_length := 0.02) -> ShaderMaterial:
+		band_color: Color, accent: Color, fuzz_length := 0.012) -> ShaderMaterial:
 	var mat := material(color, false, true, fuzz_length)
 	mat.set_shader_parameter(&"belly_color", belly)
 	mat.set_shader_parameter(&"band", band)
@@ -227,13 +252,10 @@ static func button(parent: Node, at: Vector3, turned: Vector3, radius: float, co
 	node.rotation_degrees = turned
 	node.scale = Vector3.ONE * radius
 	parent.add_child(node)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.35
+	var mat := shiny(color)
 	add(node, lathe([Vector2(0, 0.16), Vector2(0.62, 0.16), Vector2(0.74, 0.3), Vector2(0.9, 0.32),
 		Vector2(1.0, 0.18), Vector2(1.0, -0.1)], 0, 0.0, 20), mat)
-	var thread := StandardMaterial3D.new()
-	thread.albedo_color = color.darkened(0.7)
+	var thread := shiny(color.darkened(0.7), 1.0)
 	for side: int in [-1, 1]:
 		add(node, box(Vector3(0.62, 0.1, 0.14)), thread, Vector3(0, 0.2, 0), Vector3.ONE, Vector3(0, 45 * side, 0))
 	return node
@@ -244,8 +266,8 @@ static func stitches(parent: Node, places: Array[Transform3D], size: Vector3, co
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	var thread := pill(0.5, 2.0)
-	thread.radial_segments = 6
-	thread.rings = 2
+	thread.radial_segments = 5
+	thread.rings = 1
 	many.mesh = thread
 	many.instance_count = places.size()
 	for i in places.size():
@@ -254,10 +276,9 @@ static func stitches(parent: Node, places: Array[Transform3D], size: Vector3, co
 		many.set_instance_transform(i, places[i] * Transform3D(lie, Vector3.ZERO))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 1.0
-	node.material_override = mat
+	node.material_override = shiny(color, 1.0)
+	node.set_meta(&"loose", true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 
 
@@ -294,3 +315,80 @@ static func contact_shadow(parent: Node, radius: float, at := Vector3.ZERO) -> v
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * radius * 2.0
 	add(parent, plane, _shadow, at + Vector3(0, 0.014, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Plastic, wood or metal, for things that are not made of felt.
+static func shiny(color: Color, roughness := 0.4) -> StandardMaterial3D:
+	var key := "shiny %s %s" % [color.to_html(), roughness]
+	if not _plain.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = roughness
+		_plain[key] = mat
+	return _plain[key]
+
+
+## Joins every still part under a node into one mesh per material. Eyes, and
+## named nodes such as the crown, are left alone so they can move or be swapped.
+static func merge(root: Node3D) -> void:
+	var groups := {}
+	_gather(root, Transform3D.IDENTITY, groups)
+	for mat: Material in groups:
+		var parts: Array = groups[mat]
+		var vertices := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var uvs := PackedVector2Array()
+		var indices := PackedInt32Array()
+		var shadows := false
+		for part: Array in parts:
+			var node: MeshInstance3D = part[0]
+			var place: Transform3D = part[1]
+			shadows = shadows or node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var upright := Transform3D(place.basis.inverse().transposed(), Vector3.ZERO)
+			for surface in node.mesh.get_surface_count():
+				var arrays := node.mesh.surface_get_arrays(surface)
+				var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var start := vertices.size()
+				vertices.append_array(place * points)
+				normals.append_array(upright * (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+				if arrays[Mesh.ARRAY_TEX_UV] != null:
+					uvs.append_array(arrays[Mesh.ARRAY_TEX_UV])
+				uvs.resize(vertices.size())
+				if arrays[Mesh.ARRAY_INDEX] != null:
+					for index: int in arrays[Mesh.ARRAY_INDEX]:
+						indices.append(start + index)
+				else:
+					for index in points.size():
+						indices.append(start + index)
+			node.mesh = null
+			if node.get_child_count() == 0:
+				node.free()
+		for i in normals.size():
+			normals[i] = normals[i].normalized()
+		var joined := []
+		joined.resize(Mesh.ARRAY_MAX)
+		joined[Mesh.ARRAY_VERTEX] = vertices
+		joined[Mesh.ARRAY_NORMAL] = normals
+		joined[Mesh.ARRAY_TEX_UV] = uvs
+		joined[Mesh.ARRAY_INDEX] = indices
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined)
+		var whole := add(root, mesh, mat)
+		if not shadows:
+			whole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+static func _gather(node: Node3D, place: Transform3D, groups: Dictionary) -> void:
+	for child in node.get_children():
+		if not child is Node3D or child is GooglyEye or child is BoneAttachment3D:
+			continue
+		if child.name == &"Crown":
+			merge(child)
+			continue
+		var here: Transform3D = place * child.transform
+		# Children first: joining a part removes it.
+		_gather(child, here, groups)
+		if child is MeshInstance3D and child.mesh and not child.has_meta(&"loose"):
+			if not groups.has(child.material_override):
+				groups[child.material_override] = []
+			groups[child.material_override].append([child, here])

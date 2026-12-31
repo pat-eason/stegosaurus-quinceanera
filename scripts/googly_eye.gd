@@ -28,30 +28,27 @@ static func create(eye_radius: float) -> GooglyEye:
 
 
 func _ready() -> void:
-	var white := StandardMaterial3D.new()
-	white.albedo_color = Color(0.98, 0.97, 0.94)
-	white.roughness = 0.15
+	var white := Felt.shiny(Color(0.98, 0.97, 0.94), 0.15)
 	white.emission_enabled = true
 	white.emission = Color(0.62, 0.62, 0.6)
-	var black := StandardMaterial3D.new()
-	black.albedo_color = Color(0.03, 0.03, 0.04)
-	black.roughness = 0.2
+	var black := Felt.shiny(Color(0.03, 0.03, 0.04), 0.2)
 	Felt.add(self, Felt.ball(radius), white, Vector3.ZERO, Vector3(1, 1, 0.75))
 	_pupil = Felt.add(self, Felt.ball(radius * 0.52), black, Vector3.ZERO, Vector3(1, 1, 0.35))
+	_pupil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## A roll lowers the outer corner, for a kinder or sadder face.
 func add_lid(mat: Material, lowered: float, roll := 0.0) -> void:
-	var dome := Felt.ball(radius * 1.1)
+	var dome := Felt.ball(radius * 1.16)
 	dome.is_hemisphere = true
-	dome.height = radius * 1.1
-	_lid = Felt.add(self, dome, mat, Vector3.ZERO, Vector3(1, 1, 0.9))
+	dome.height = radius * 1.16
+	_lid = Felt.add(self, dome, mat, Vector3.ZERO, Vector3(1, 1, 1))
 	_lid.rotation.z = roll
 	droop = lowered
 
 
-func _process(_delta: float) -> void:
-	if not Pace.ticked or Pace.delta <= 0.0:
+func _process(frame_delta: float) -> void:
+	if not Pace.ticks(frame_delta):
 		return
 	var delta := minf(Pace.delta, 0.05)
 	if _lid:
