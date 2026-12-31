@@ -93,9 +93,8 @@ func stroke(from: Vector2, to: Vector2) -> void:
 	_swing = clampf(_swing + (b.x - a.x) * 1.8, -0.7, 0.7)
 	if done():
 		return
-	if b.distance_to(_bucket.position) < 0.44:
-		if _soil > 0.12:
-			_wring()
+	if _soil > 0.12 and b.distance_to(_bucket.position) < 0.44: # A clean mop can do the floor around it.
+		_wring()
 		return
 	var dry := _soil >= 1.0
 	if dry:

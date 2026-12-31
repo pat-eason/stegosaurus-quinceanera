@@ -10,7 +10,11 @@ var camera := Camera3D.new()
 var world := Node3D.new()
 var film: Film
 var _glide: Tween
-var activity: Activity
+var activity: Activity:
+	set(value):
+		activity = value
+		zoom = 1.0 # Nobody inherits the last activity's close-up.
+		pan = Vector2.ZERO
 
 var _port := SubViewport.new()
 var _tilt := ColorRect.new()
