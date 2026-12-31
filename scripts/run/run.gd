@@ -59,9 +59,12 @@ static func text(file: String) -> Dictionary:
 ## Puts Estela in the dress that was chosen, and a ribbon on her tail if
 ## somebody noticed that she wanted one.
 static func dress(estela: Estela) -> void:
-	var gown := Gown.new()
-	estela.add_child(gown)
-	gown.wear(estela, {"skirt": "bell" if pick("dress") == "gown" else "slim", "cloth": 0, "trim": 0, "bow": 0, "crown": 0})
+	if pick("dress") == "gown":
+		estela.gown = true # The one everybody pictures: her round 1 gown.
+	else:
+		var small := Gown.new()
+		estela.add_child(small)
+		small.wear(estela, {"skirt": "slim", "cloth": 0, "trim": 0, "bow": 0, "crown": 0})
 	if pick("tail") == "ribbon":
 		var bow := ribbon()
 		estela.holder("tail4").add_child(bow)

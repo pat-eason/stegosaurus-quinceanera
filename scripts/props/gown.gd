@@ -31,7 +31,8 @@ func wear(estela: Estela, look: Dictionary) -> void:
 	_clear()
 	_actor = estela
 	_everyday = _actor.find_child("Crown", true, false)
-	_everyday.visible = false
+	if _everyday:
+		_everyday.visible = false
 	_last = _actor.global_position
 	_yaw = _actor.global_rotation.y
 	_phase = 0.0
