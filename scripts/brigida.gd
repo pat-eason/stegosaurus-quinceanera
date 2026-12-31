@@ -56,8 +56,9 @@ func _build_sunflower() -> void:
 	_sunflower.add_child(bloom)
 	bloom.position = tip
 	bloom.basis = Basis(Quaternion(Vector3.UP, Vector3(0.45, 0.12, -1.0).normalized()))
-	for i in 11:
-		Felt.add(bloom, Felt.leaf(0.022, 0.080, 0.008), Felt.material(Color("f3b63f") if i % 2 else Color("f7cb57"), false)).basis = Basis(Vector3.UP, TAU * i / 11.0) * Basis(Vector3.RIGHT, PI / 2)
+	for i in 18: # Two rows of plump petals.
+		var petal := Basis(Vector3.UP, TAU * (i + (0.5 if i > 8 else 0.0)) / 9.0) * Basis(Vector3.RIGHT, PI / 2 + (0.16 if i > 8 else -0.10))
+		Felt.add(bloom, Felt.ball(0.030), Felt.material(Color("f3b63f") if i > 8 else Color("f9cf5e"), false), petal.y * 0.056, Vector3.ONE).basis = petal.scaled_local(Vector3(0.80, 1.22, 0.30))
 	Felt.add(bloom, Felt.ball(0.040), Felt.material(Color("6b3d25"), false), Vector3(0, 0.006, 0), Vector3(1, 0.42, 1))
 	Felt.merge(_sunflower)
 	_sunflower.visible = false

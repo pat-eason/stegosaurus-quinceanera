@@ -216,7 +216,7 @@ class Workshop:
 
     def teeth(self, shape, c, d, sizes, inset, bone, fabric, down, spread=1.1, far=0.2):
         """Two mirrored rows along a lip, from the middle outward."""
-        line = lay(shape, c, d, far=far, many=120)
+        line = lay(shape, c, d, far=far, many=120) if shape else c  # Or give the line itself.
         run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]); mid = run[-1] / 2
         on = lambda k: A(*[interp(k, run, line[:, q]) for q in range(3)])
         for side in (-1, 1):
@@ -328,7 +328,8 @@ class Workshop:
         say("painted")
         TV, TN, TT, TC, TK = thread.mesh()
         allv, allt = np.concatenate([V, TV]), np.concatenate([T, TT + len(V)])
-        open_ = shade(P, unit(Nm * 0.5 + Ns), allv, allt, rays=56)
+        some = np.random.default_rng(5).choice(len(P), max(len(P) // 4, 1), replace=False)  # Shade changes slowly, so measure a quarter and blend.
+        d_, i_ = cKDTree(P[some]).query(P, k=4, workers=-1); d_ = 1 / (d_ + 1e-4); open_ = (shade(P[some], unit(Nm * 0.5 + Ns)[some], allv, allt, rays=56)[i_] * d_).sum(1) / d_.sum(1)
         felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "plain", "floral", "gingham", "spotted")])
         wear = np.exp(-((near - 0.0062) / 0.0028) ** 2) * np.clip(0.35 + 0.8 * noise(P, 120, 80), 0, 1) * felted
         color = mix(color, color * 1.25 + 0.02, wear * 0.35) * (1 - 0.40 * felted * np.exp(-(near / 0.0021) ** 2))[:, None]
@@ -365,7 +366,7 @@ class Print:
         self.c, self.seed, k = cloth, seed, cloth["kind"]
         self.spots = None
         self.curls = None
-        if k in ("felt", "plain", "wool"): self.lay_curls(P, N, {"felt": 210, "plain": 60, "wool": 90}[k])
+        if k in ("felt", "plain", "wool"): self.lay_curls(P, N, {"felt": 260, "plain": 60, "wool": 90}[k])
         if k == "floral": self.scatter(P, N, 0.0185)
         elif k == "felt" and cloth["dot"] is not None: self.scatter(P, N, 0.040)
 
@@ -404,7 +405,7 @@ class Print:
     def strands(self, P):
         """Loose curled fibers felted into the surface: 0 to 1, and the shade beside them."""
         d, i = self.curls.query(P, workers=-1, distance_upper_bound=0.006); tone = np.append(self.tones, 0)[i]; d = np.minimum(d, 0.006)
-        return np.exp(-(d / 0.00088) ** 2) * tone, np.exp(-((d - 0.0023) / 0.0011) ** 2) * tone
+        return np.exp(-(d / 0.00066) ** 2) * tone, np.exp(-((d - 0.0018) / 0.0010) ** 2) * tone
 
     def fluff(self, P):
         """Fine softer hairs under them, seen as a mottle."""
@@ -421,7 +422,7 @@ class Print:
         cotton_ = k in ("floral", "gingham", "spotted")
         h = (0.00020 * noise(P, 700, 70) + 0.00026 * noise(P, 330, 71) + 0.00032 * noise(P, 150, 72)) * (0.4 if cotton_ else 1.0)
         s = None
-        if k in ("felt", "plain"): s, dip = self.strands(P); h += 0.00085 * s - 0.00018 * dip
+        if k in ("felt", "plain"): s, dip = self.strands(P); h += 0.00055 * s - 0.00012 * dip
         if k == "wool":
             s = np.abs(noise(P * A(1, 0.45, 1) + 0.004 * noise(P, 90, 65)[:, None], 220, 62)); s = np.clip(s * 2.2, 0, 1); web, dip = self.strands(P); h += 0.0005 * s + 0.0006 * web
         if k == "felt" and self.spots is not None:
@@ -433,7 +434,7 @@ class Print:
         if k == "felt":
             C = mix(one * c["base"], c["deep"], np.clip(0.45 + 0.60 * fbm(P, 30, 40, 4), 0, 1) * 0.75)
             C = C * (1 + 0.16 * noise(P, 420, 41) + 0.14 * noise(P, 900, 42))[:, None]
-            C = mix(C, c["strand"], self.fluff(P) * 0.16); C = C * (1 - 0.30 * dip)[:, None]; C = mix(C, c["strand"], s * 0.80)
+            C = mix(C, c["strand"], self.fluff(P) * 0.22); C = C * (1 - 0.20 * dip)[:, None]; C = mix(C, c["strand"], s * 0.46)
             if self.spots is not None: C = mix(C, c["dot"], edge(d, soft) * 0.95)
         elif k == "plain":
             C = mix(one * c["base"] * (1 + 0.14 * fbm(P, 60, 60, 4) + 0.08 * noise(P, 700, 61))[:, None], c["strand"], s * 0.40)

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dphsh0qo6q4tf"
-path="res://.godot/imported/estela_dress.glb-84d348d85e6b6b39121aff6dbc61ad28.scn"
+uid="uid://rudxht3k4nso"
+path="res://.godot/imported/estela_dress_crown1.glb-72d863a3e0752e199082ad478797f882.scn"
 
 [deps]
 
-source_file="res://models/estela/estela_dress.glb"
-dest_files=["res://.godot/imported/estela_dress.glb-84d348d85e6b6b39121aff6dbc61ad28.scn"]
+source_file="res://models/estela/estela_dress_crown1.glb"
+dest_files=["res://.godot/imported/estela_dress_crown1.glb-72d863a3e0752e199082ad478797f882.scn"]
 
 [params]
 

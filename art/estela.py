@@ -6,7 +6,7 @@ K = 0.000977  # Her side view is measured in pixels, 1243 at the floor, 800 betw
 w = Workshop("estela", 3072 if len(sys.argv) < 2 else None, grow=1.28)
 def q(x, y, side=0.0): return (side * K, (1243 - y) * K, (x - 800) * K)
 def rows(*r): return [(*q(x, y, side), radius * K) for x, y, side, radius in r]
-GREEN = w.cloth(felt("788660", "566447", "b9b688")); CREAM = w.cloth(felt("c9c096", "aba576", "ece5c0")); JAW = w.cloth(felt("b3b585", "8f9a68", "dcd8ac"))
+GREEN = w.cloth(felt("6e7d58", "4f5e43", "b3b487")); CREAM = w.cloth(felt("c9c096", "aba576", "ece5c0")); JAW = w.cloth(felt("b3b585", "8f9a68", "dcd8ac"))
 SPOT = w.cloth(felt("44694a", "2f5038", "7d9a70")); NAIL = w.cloth(wool("e2d4b8")); HORN = w.cloth(wool("d9c8ac")); MOUTH = w.cloth(plain("a83a34", "c8645a")); TONGUE = w.cloth(plain("e8807e", "f3a09a"))
 MANGO = w.cloth(felt("e88f22", "c96a18", "fbc45c")); CORAL = w.cloth(felt("dd5f45", "bd4434", "f28d70")); BUTTON = w.cloth(wood("d9a05c"))
 CHECK = w.cloth(gingham("fbf0d8", "eda436", 0.0190)); CALICO = w.cloth(cotton("f8ecd4", "ee7f8f", "f2a13c", "e8605f"))
