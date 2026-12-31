@@ -1,29 +1,34 @@
 shader_type spatial;
-// One shell of loose wool over a sculpted puppet. Each strand gets thinner and
-// wanders sideways as the shells go out.
-render_mode diffuse_burley, specular_disabled;
+// Thin shells of loose wool. Each tip bends further from its root.
+render_mode blend_mix, depth_draw_never, specular_disabled;
 
 uniform sampler2D color_map : source_color, filter_linear_mipmap;
 uniform sampler2D orm_map : hint_default_white, filter_linear_mipmap;
 uniform float layer = 0.5;
-uniform float long = 0.0048;
-uniform float density = 620.0;
+uniform float long = 0.0055;
+uniform float density = 450.0;
 
 void vertex() {
 	VERTEX += NORMAL * layer * long;
 }
 
 void fragment() {
+	vec2 p = UV * density;
+	vec2 span = fwidth(p);
+	float pixel = max(span.x, span.y);
+	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 orm = texture(orm_map, UV).rgb;
-	vec2 wander = vec2(sin(UV.y * 190.0 + UV.x * 60.0), cos(UV.x * 170.0 - UV.y * 80.0)) * layer * 1.6;
-	vec2 p = UV * density + wander;
-	vec2 cell = floor(p);
-	float luck = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-	float reach = luck * luck * 1.15;
-	float far = length(fract(p) - 0.5);
-	// Strands smaller than a pixel would only shimmer.
-	if (orm.b < 0.5 || reach < layer || far > 0.46 * (1.15 - layer / max(reach, 0.01)) || fwidth(p.x) + fwidth(p.y) > 2.6) discard;
-	ALBEDO = texture(color_map, UV).rgb * (1.05 + 0.45 * layer) + 0.02;
+	vec3 dye = texture(color_map, UV, 0.75).rgb;
+	// Keep the outline soft when several strands share one pixel.
+	float fade = 1.0 - smoothstep(0.32, 0.9, pixel);
+	float reach = fract(52.982 * fract(dot(floor(p), vec2(0.06711, 0.00584))));
+	vec2 q = fract(p) - 0.5;
+	q.x += (reach - 0.5) * (q.y + layer * layer * 0.5);
+	float strand = 1.0 - smoothstep(0.08, 0.28 + pixel * 0.3, length(q * vec2(1.6, 0.8)));
+	strand *= smoothstep(layer * 0.65, layer * 0.85 + 0.15, reach);
+	float veil = 0.31 * edge * edge * (1.0 - layer * 0.85);
+	ALPHA = smoothstep(0.55, 0.95, orm.b) * (veil + fade * strand * (0.18 + 0.53 * edge));
+	ALBEDO = dye * (1.12 + 0.3 * layer) + 0.035;
 	ROUGHNESS = 1.0;
 	AO = mix(orm.r, 1.0, layer * 0.5);
 	AO_LIGHT_AFFECT = 0.4;
