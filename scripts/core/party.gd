@@ -14,7 +14,7 @@ const FRESH := {
 	"seats": {},
 }
 const SETTINGS := {
-	"tilt": true, "fuzz": 1, "clear": false, "calm": false, "sound": true, "prompts": -1, "fps": false,
+	"tilt": true, "fuzz": 0, "poses": Pace.ON_TWOS, "clear": false, "calm": false, "sound": true, "prompts": -1, "fps": false,
 }
 
 var made := FRESH.duplicate(true)

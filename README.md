@@ -2,7 +2,7 @@
 
 A cozy, silly puzzle game about planning quinceañeras for dinosaurs. You plan the party, press play, and watch felt puppets act out exactly what you planned.
 
-This is the first test build: one room, Estela's twirl, with everything made in code. The controls are stand-ins. It is here to answer two questions: is the puzzle fun, and does the felt, tilt-shift look run well on an iPhone?
+This build is Estela's whole stage: plan the place, the dress, the food and the decorations, then seat the guests and throw the party. Everything the player makes shows up on the big day.
 
 ## Run it on a Mac
 
@@ -10,7 +10,31 @@ This is the first test build: one room, Estela's twirl, with everything made in 
 2. Open Godot, choose **Import**, and pick `project.godot` in this folder.
 3. Press **Cmd+B** to play.
 
-Drag guests from the table into the room, then press **Rehearse the party**. The buttons in the top left switch the tilt-shift, the fuzz, and whether puppets move on twos (the default) or smoothly, next to the frame rate.
+The four parts can be done in any order. The big day opens when all four are made.
+
+| Part | The puzzle |
+| --- | --- |
+| Place | Each paper tab moves two pieces of furniture. Clear the gold carpet. |
+| Dress | Fit the paper pieces on two scraps so every stripe runs down the gown. |
+| Food | Work out Abuela's coffee-stained recipe from her face and the clues left on the card. |
+| Décor | Fold once, snip three times, and match Mamá's banner. |
+| The big day | Seat everyone. Stop the moment something goes wrong, move a guest, and go again. |
+
+### Controls
+
+The prompts on screen follow whatever was used last. **Settings > Button prompts** can force one kind.
+
+| | Mouse or touch | Keyboard | Xbox | PlayStation | Nintendo |
+| --- | --- | --- | --- | --- | --- |
+| Move the highlight | point | arrows or WASD | stick or D-pad | stick or D-pad | stick or D-pad |
+| Pick up, press | tap or drag | Enter or Space | A | Cross | A |
+| Back | back button | Esc | B | Circle | B |
+| Undo | undo button | Z | X | Square | Y |
+| Ask Abuela | glasses button | H | Y | Triangle | X |
+| Turn, change shape | tap the piece | Q and E | LB and RB | L1 and R1 | L and R |
+| Second button | the smaller button | X | right stick click | R3 | right stick click |
+| Main button | the big button | R | Menu | Options | + |
+| Settings | button button | Tab | View | Create or Share | - |
 
 ## Run it on an iPhone
 
@@ -23,23 +47,24 @@ You need Xcode, a cable and an Apple ID signed in to Xcode. The iOS Simulator ca
 
 Export from the Godot window, not with `--headless`. Godot can only prepare the iOS shaders in advance when it has a window, and without that the game may freeze when it first draws.
 
-On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt-shift** on and off. The target is a steady 60.
+On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt-shift blur** on and off. Turn on **Frame rate** in Settings to see it. The target is a steady 60.
 
 ## Where things are
 
 | File | What it does |
 | --- | --- |
-| `scripts/room_rules.gd` | The puzzle rules, with no visuals |
-| `scripts/rehearsal_room.gd` | Dragging, undo, and acting out the plan |
-| `scripts/puppet.gd` | The skeleton, stuffed felt tubes and floppy bones every puppet shares |
+| `scripts/game.gd` | The screen: frame, tray, buttons, speech, settings, and moving between parts |
+| `scripts/activities/` | One file per part. `activity.gd` is what they share |
+| `scripts/craft_rules.gd`, `big_day_rules.gd`, `room_rules.gd` | The puzzle rules, with no visuals |
+| `scripts/core/controls.gd` | Which device is in use, and what each button does |
+| `scripts/core/party.gd` | What the player has made, wishes and settings, saved to disk |
+| `scripts/scrapbook.gd` | Photos of each disaster |
+| `scripts/ui/` | The felt interface: patches, buttons, prompts, the quilt and the window onto the play set |
+| `scripts/props/` | The gown, set furniture and ingredients |
+| `scripts/puppet.gd`, `guest.gd`, `pace.gd` | Skeletons, moods, and moving smoothly or on twos |
 | `scripts/estela.gd`, `abuela.gd`, `tio.gd`, `cousin.gd`, `cake.gd` | One file per puppet |
-| `scripts/guest.gd` | Moves and bounces the guests, and holds their moods |
-| `scripts/pace.gd` | The clock that makes puppets move smoothly or on twos |
-| `scripts/felt.gd` | Felt materials, patterns, buttons and stitches |
-| `scripts/play_set.gd` | The toy room and the craft table around it |
-| `scripts/hud.gd` | Plain controls, to be replaced by the felt UI |
-| `shaders/felt.gdshader` | Felt, stitches and fuzz |
-| `shaders/tilt_shift.gdshader` | The tilt-shift blur |
+| `scripts/felt.gd`, `play_set.gd`, `party_room.gd` | Felt materials, the toy room, and the room as the player decorated it |
+| `scripts/rehearsal_room.gd`, `hud.gd` | The first test build, kept for comparing visuals |
 
 ## Checks
 
@@ -47,7 +72,20 @@ On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt
 # Tries all 17,160 layouts and expects exactly 4 solutions.
 godot --headless --path . --script res://tests/test_rules.gd
 
-# Plays a bad plan and a good plan with real drags, saving screenshots.
+# Checks that all 16 kinds of party can go well.
+godot --headless --path . --script res://tests/test_big_day.gd
+
+# Checks that Xbox, PlayStation and Nintendo pads are recognized.
+godot --headless --path . --script res://tests/test_controls.gd
+
+# Plays the whole stage through real input events. Swap in touch, keys, xbox,
+# playstation or nintendo, or mishaps to see and stop every disaster.
+godot --headless --path . res://tests/play_stage.tscn -- --no-save --with=mouse
+
+# Saves pictures of any part. --ready starts with everything made, --phone uses the phone layout.
+godot --path . --resolution 1280x720 res://tools/shots.tscn -- --no-save --ready --out=/tmp --open=bigday shot:bigday
+
+# Plays the old test room: a bad plan and a good plan with real drags, saving screenshots.
 godot --path . --script res://tests/playthrough.gd -- /tmp
 
 # Saves a close-up of every asset, for art reviews.

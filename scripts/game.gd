@@ -139,6 +139,7 @@ func go(to: StringName) -> void:
 	Sounds.play(&"fold")
 	_changing = false
 	_find_focus()
+	_focus_moved(null) # The highlight may already have been there.
 
 
 func go_back() -> void:
@@ -185,6 +186,7 @@ func quiet() -> void:
 
 func apply_settings() -> void:
 	Felt.set_fuzz(Felt.FUZZ_LEVELS[Party.settings.fuzz])
+	Pace.poses_per_second = int(Party.settings.poses)
 	Controls.forced = Party.settings.prompts
 	_speed.visible = Party.settings.fps
 	Sounds.refresh()
@@ -540,6 +542,7 @@ func open_settings() -> void:
 		list.add_child(grid)
 		var on_off := ["Off", "On"]
 		_setting(grid, "Tilt-shift blur", "tilt", on_off, [false, true])
+		_setting(grid, "Puppets move", "poses", ["On twos", "Smooth"], [Pace.ON_TWOS, Pace.SMOOTH])
 		_setting(grid, "Fuzz", "fuzz", ["Off", "Light", "Full"], [0, 1, 2])
 		_setting(grid, "Easy to read", "clear", on_off, [false, true])
 		_setting(grid, "Less motion", "calm", on_off, [false, true])

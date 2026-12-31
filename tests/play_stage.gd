@@ -9,6 +9,8 @@ const KEYS := {&"up": KEY_UP, &"down": KEY_DOWN, &"left": KEY_LEFT, &"right": KE
 
 var game: Game
 var device := "mouse"
+## Slows down and shows a finger, for recording a video with --write-movie.
+var film := false
 var skirt := "slim"
 var _failed := 0
 var _random := RandomNumberGenerator.new()
@@ -18,14 +20,17 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--with="):
 			device = argument.trim_prefix("--with=")
+	film = "--film" in OS.get_cmdline_user_args()
 	_random.seed = 15
-	Engine.time_scale = 6.0
+	Engine.time_scale = 1.0 if film else 6.0
 	get_window().size = Vector2i(1280, 720) # Headless windows start tiny.
 	if PADS.has(device):
 		Party.settings.prompts = PADS[device]
 	game = load("res://scenes/game.tscn").instantiate()
 	add_child(game)
-	await _pause(0.5)
+	if film:
+		_add_finger()
+	await _pause(2.0 if film else 0.5)
 	if device == "mishaps":
 		await _every_mishap()
 	else:
@@ -113,14 +118,22 @@ func _point_at(at: Vector2, down: bool, moving := false) -> void:
 
 
 func _tap(at: Vector2) -> void:
+	if film:
+		await _glide(at)
 	await _point_at(at, true)
 	await _point_at(at, false)
 
 
 func _drag(from: Vector2, to: Vector2) -> void:
+	if film:
+		await _glide(from)
 	await _point_at(from, true)
-	for i in 4:
-		await _point_at(from.lerp(to, (i + 1) / 4.0), true, true)
+	var steps := 20 if film else 4
+	for i in steps:
+		var at := from.lerp(to, smoothstep(0.0, 1.0, (i + 1.0) / steps))
+		if film:
+			_finger.position = at
+		await _point_at(at, true, true)
 	await _point_at(to, false)
 
 
@@ -189,6 +202,55 @@ func _to_stage() -> void:
 			return
 		await _act(&"left" if i % 5 != 4 else &"down")
 	_check(false, "couldn't steer back to the stage in %s" % game.part)
+
+
+# --- Filming ----------------------------------------------------------------
+
+var _finger: Control
+
+
+func _add_finger() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	add_child(layer)
+	_finger = Control.new()
+	_finger.position = Vector2(900, 600)
+	_finger.draw.connect(func() -> void:
+		_finger.draw_circle(Vector2.ZERO, 15, Color(1, 1, 1, 0.55), true, -1, true)
+		_finger.draw_arc(Vector2.ZERO, 15, 0, TAU, 40, Color("43204c"), 3.0, true))
+	layer.add_child(_finger)
+
+
+func _glide(to: Vector2) -> void:
+	var from := _finger.position
+	for i in 14:
+		_finger.position = from.lerp(to, smoothstep(0.0, 1.0, (i + 1.0) / 14.0))
+		await get_tree().process_frame
+
+
+## Seats the cousins in reach of her tail, watches what happens, and puts them back.
+func _show_a_mishap(activity: BigDay, answer: Dictionary) -> void:
+	for x in 4:
+		for y in 4:
+			var tile := Vector2i(x, y)
+			if not activity.rules.can_place(&"cousins", tile) or tile in answer.values():
+				continue
+			var plan := answer.duplicate()
+			plan[&"cousins"] = tile
+			if not &"cousins_bonked" in activity.rules.mishaps(plan):
+				continue
+			await _seat(activity, &"cousins", tile)
+			await _press_main()
+			while activity._now != &"cousins_bonked":
+				await _until(func() -> bool: return activity.state == BigDay.State.TROUBLE, "trouble")
+				await _pause(2.2)
+				if activity._now != &"cousins_bonked":
+					await _tap(game._side.get_global_rect().get_center())
+					await _pause(0.2)
+			await _press_main()
+			await _pause(1.2)
+			await _seat(activity, &"cousins", answer[&"cousins"])
+			return
 
 
 # --- The stage --------------------------------------------------------------
@@ -357,6 +419,7 @@ func _seat(activity: BigDay, piece: StringName, seat: Variant) -> void:
 		await _seek(func() -> Vector2i: return activity._at, Vector2i(-1, activity.rules.pieces().find(piece)))
 		await _act(&"confirm")
 		_check(activity._held == piece, "didn't pick up %s" % piece)
+		_check(activity._steering, "the hoop should follow the controller")
 		await _seek(func() -> Vector2i: return activity._at, tile)
 		if seat is Array and activity._side != seat[1]:
 			await _act(&"next")
@@ -375,9 +438,15 @@ func _big_day() -> void:
 	for piece: StringName in answer:
 		await _seat(activity, piece, answer[piece])
 	_check(activity.rules.mishaps(activity.plan).is_empty(), "the seating should work")
+	if film:
+		await _show_a_mishap(activity, answer)
 	await _press_main()
 	await _until(func() -> bool: return activity.state == BigDay.State.PARTY, "the party", 60.0)
 	_check(Party.made.partied, "the party should count")
+	if film:
+		await _pause(5.0)
+		get_tree().quit()
+		return
 	await _pause(1.0)
 	await _press_main()
 	await _until(func() -> bool: return game.part == &"table", "the table after the party")

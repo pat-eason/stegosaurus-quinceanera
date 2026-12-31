@@ -8,6 +8,7 @@ const LENS := 17.0 # A long lens from far away flattens the set like a photo of 
 
 var camera := Camera3D.new()
 var world := Node3D.new()
+var _glide: Tween
 var activity: Activity
 
 var _port := SubViewport.new()
@@ -99,10 +100,13 @@ func frame(seconds := 0.6) -> void:
 	var distance := maxf(area.size.y / (2.0 * half), area.size.x / (2.0 * half * shape))
 	var turn := Basis.from_euler(Vector3(deg_to_rad(activity.pitch), deg_to_rad(activity.turned), 0))
 	var place := Transform3D(turn, activity.middle + turn.z * distance)
+	if _glide: # One from the last activity must not drag the camera back.
+		_glide.kill()
 	if seconds <= 0.0 or Party.settings.calm:
 		camera.transform = place
 	else:
-		create_tween().tween_property(camera, "transform", place, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_glide = create_tween()
+		_glide.tween_property(camera, "transform", place, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func to_screen(point: Vector3) -> Vector2:

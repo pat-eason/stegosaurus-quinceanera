@@ -74,7 +74,9 @@ var _hoop: Node3D
 func _ready() -> void:
 	sharp = 0.42
 	middle = Vector3(-0.6, 0.12, 0.2)
-	reach = Vector2(6.7, 5.4)
+	reach = Vector2(6.5, 5.2)
+	pitch = -43.0
+	turned = -7.0
 	Cake.icing_choice = Party.made.icing
 	Cake.topper_choice = Party.made.topper
 	rules = BigDayRules.from(Party.made)
@@ -107,7 +109,7 @@ func _ready() -> void:
 
 func _say_plan() -> void:
 	if plan.is_empty():
-		say("Estela", "Everybody's here! I walk up the gold carpet and twirl. Where should they all sit?", &"plain", 9.0)
+		say("Estela", "Everybody's here! I walk up the carpet and twirl. Who sits where?", &"plain", 9.0)
 
 
 func heading() -> String:
@@ -122,8 +124,8 @@ func focus_point() -> Vector3:
 
 func _waiting(piece: StringName) -> Vector3:
 	var all := rules.pieces()
-	var gap := 4.5 / maxf(all.size() - 1, 1)
-	return Vector3(-3.2, -0.28, -2.05 + all.find(piece) * gap)
+	var gap := 3.75 / maxf(all.size() - 1, 1)
+	return Vector3(-3.2, -0.28, -1.8 + all.find(piece) * gap)
 
 
 func _seat(piece: StringName) -> Vector3:
@@ -265,6 +267,8 @@ func fill_tray(tray: VBoxContainer) -> void:
 		button.fill(row)
 		button.pressed.connect(_from_tray.bind(piece))
 		list.add_child(button)
+	if Cloth.compact and rules.pieces().size() < 6:
+		tray.add_child(Cloth.words("Tap anyone to hear what they want.", &"small"))
 	if not Scrapbook.photos().is_empty() and not Cloth.compact:
 		_add_album(tray)
 

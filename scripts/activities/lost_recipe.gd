@@ -13,7 +13,7 @@ const CARD := {
 	&"cake": ["", "Crack, crack, crack!", "", "Last, the warm stick from the tin"],
 	&"tacos": ["Something round and warm first", "", "Then the one that melts", ""],
 }
-const FACES := {&"right": "Just right", &"moment": "Wrong moment", &"stranger": "Not in it"}
+const FACES := {&"right": "Just right", &"moment": "Not here", &"stranger": "Not in it"}
 const ICONS := {&"right": "done", &"moment": "undo", &"stranger": "mishap"}
 
 var _cooked := false

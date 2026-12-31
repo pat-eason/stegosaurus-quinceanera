@@ -82,7 +82,7 @@ func family_of(pad: int) -> Family:
 
 ## Works out who made a pad, first from its vendor number, then from its name.
 ## Unknown pads get Xbox prompts, the layout most of them copy.
-func identify(pad_name: String, info := {}) -> Family:
+static func identify(pad_name: String, info := {}) -> Family:
 	var vendor := int(info.get("vendor_id", 0))
 	if VENDORS.has(vendor):
 		return VENDORS[vendor]
@@ -95,7 +95,7 @@ func identify(pad_name: String, info := {}) -> Family:
 
 
 ## The named action for a face button, shoulder or D-pad press.
-func action_of(button: JoyButton, maker: Family) -> StringName:
+static func action_of(button: JoyButton, maker: Family) -> StringName:
 	if maker == Family.NINTENDO:
 		if button == JOY_BUTTON_A:
 			return &"back"
