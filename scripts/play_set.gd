@@ -38,6 +38,24 @@ func _build_table() -> void:
 	Felt.add(self, plane, wood, Vector3(0, -0.3, 0))
 
 
+## Plain, dotted, checked and plain again: the two pairs of floor fabrics.
+func _floor_fabrics() -> Array[Material]:
+	return [
+		Felt.material(PINK, false),
+		Felt.patterned(Felt.Pattern.DOTS, CREAM, Color("ecc9a4"), 7.0),
+		Felt.patterned(Felt.Pattern.GINGHAM, Color("e795a6"), Color("cf6d86"), 6.0),
+		Felt.material(CREAM, false),
+	]
+
+
+## The paper on the upper wall and the panel below it.
+func _wall_fabrics() -> Array[Material]:
+	return [
+		Felt.patterned(Felt.Pattern.FLORAL, Color("8ccfc4"), Color("a9ded2"), 3.4, false, Color("bfe8dc")),
+		Felt.patterned(Felt.Pattern.STRIPES, Color("5fb0aa"), Color("6dbcb4"), 4.0),
+	]
+
+
 func _build_floor() -> void:
 	# A layered cardboard base under a patchwork quilt.
 	var card := Felt.material(Color("bd8d5c"), false)
@@ -45,12 +63,7 @@ func _build_floor() -> void:
 	Felt.add(self, Felt.box(Vector3(4.44, 0.10, 4.44)), card, Vector3(0, -0.25, 0))
 	Felt.add(self, Felt.box(Vector3(4.34, 0.12, 4.34)), card_light, Vector3(0, -0.14, 0))
 	# Quiet fabrics, so the guests stay the busiest thing in the room.
-	var squares := [
-		Felt.material(PINK, false),
-		Felt.patterned(Felt.Pattern.DOTS, CREAM, Color("ecc9a4"), 7.0),
-		Felt.patterned(Felt.Pattern.GINGHAM, Color("e795a6"), Color("cf6d86"), 6.0),
-		Felt.material(CREAM, false),
-	]
+	var squares := _floor_fabrics()
 	var gold := Felt.material(GOLD, false)
 	var tile := _cushion(0.985, 0.05)
 	for row in RoomRules.SIZE:
@@ -130,8 +143,9 @@ func _both_walls(build: Callable) -> void:
 
 
 func _build_walls() -> void:
-	var paper := Felt.patterned(Felt.Pattern.FLORAL, Color("8ccfc4"), Color("a9ded2"), 3.4, false, Color("bfe8dc"))
-	var panel := Felt.patterned(Felt.Pattern.STRIPES, Color("5fb0aa"), Color("6dbcb4"), 4.0)
+	var fabrics := _wall_fabrics()
+	var paper := fabrics[0]
+	var panel := fabrics[1]
 	var trim := Felt.material(CREAM, false)
 	var card := Felt.material(Color("bd8d5c"), false)
 	_both_walls(func(wall: Node3D, _which: int) -> void:
@@ -192,15 +206,25 @@ func _build_window() -> void:
 
 
 func _build_party() -> void:
+	_build_garland()
+	_build_balloons()
+
+
+## Tissue paper for one flag of the garland.
+func _flag_paper(color: Color) -> Material:
+	var paper := ShaderMaterial.new()
+	paper.shader = preload("res://shaders/papel_picado.gdshader")
+	paper.set_shader_parameter(&"color", color)
+	return paper
+
+
+func _build_garland() -> void:
 	# Papel picado on a sagging string along both walls.
 	var string := Felt.material(CREAM, false)
 	var colors := [Color("e2557c"), GOLD, LILAC, Color("5aa86a"), CORAL, TEAL]
-	var papers: Array[ShaderMaterial] = []
+	var papers: Array[Material] = []
 	for color: Color in colors:
-		var paper := ShaderMaterial.new()
-		paper.shader = preload("res://shaders/papel_picado.gdshader")
-		paper.set_shader_parameter(&"color", color)
-		papers.append(paper)
+		papers.append(_flag_paper(color))
 	var flag := PlaneMesh.new()
 	flag.orientation = PlaneMesh.FACE_Z
 	flag.size = Vector2(0.40, 0.31)
@@ -217,6 +241,10 @@ func _build_party() -> void:
 				Felt.add(wall, flag, papers[(i + which * 2) % 6], middle - Vector3(0, 0.155, 0), Vector3.ONE,
 					Vector3(0, 0, rad_to_deg(atan2(here.y - last.y, here.x - last.x))))
 			last = here)
+
+
+func _build_balloons() -> void:
+	var string := Felt.material(CREAM, false)
 	# A balloon bunch tied behind the left corner.
 	var balloons := Node3D.new()
 	balloons.position = Vector3(-2.35, 0, -1.8)

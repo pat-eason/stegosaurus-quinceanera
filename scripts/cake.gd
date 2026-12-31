@@ -4,6 +4,16 @@ extends Node3D
 
 const TIERS := [[0.27, 0.17], [0.195, 0.155], [0.125, 0.13]]
 
+## Felt colors for the three tiers.
+const ICINGS := [
+	[Color("ee7f9f"), Color("fbe3b0"), Color("7cc7bd")], [Color("8fd0e6"), Color("fff3dc"), Color("a886cc")],
+	[Color("f3b63f"), Color("ee7f9f"), Color("e2694f")], [Color("a9d28a"), Color("fbe3b0"), Color("ee94b1")],
+]
+
+## Which icing and topper to make. Every cake in the game is the same cake.
+static var icing_choice := 0
+static var topper_choice := 0
+
 var tiers: Array[Node3D] = []
 
 var _lean := Vector2.ZERO
@@ -18,7 +28,7 @@ func _ready() -> void:
 	var lace := Felt.material(Color("f5e8d2"), false)
 	Felt.add(self, Felt.lathe([Vector2(0.0, 0.285), Vector2(0.33, 0.283), Vector2(0.375, 0.25), Vector2(0.39, 0.20)], 18, 0.014), lace)
 	Felt.stitch_ring(self, Vector3(0, 0.215, 0), 0.392, 36, Vector3(0.03, 0.011, 0.011), false, Color("e0578a"))
-	var colors := [Color("ee7f9f"), Color("fbe3b0"), Color("7cc7bd")]
+	var colors: Array = ICINGS[icing_choice]
 	var icing := Felt.material(Color("f7ead2"), false)
 	var parent: Node3D = self
 	var height := 0.285
@@ -95,12 +105,22 @@ func _build_topper(tier: Node3D, tall: float) -> void:
 	var gold := StandardMaterial3D.new()
 	gold.albedo_color = Color("f3b63f")
 	gold.roughness = 0.45
-	var number := TextMesh.new()
-	number.text = "15"
-	number.font_size = 40
-	number.pixel_size = 0.0052
-	number.depth = 0.028
-	Felt.add(tier, number, gold, Vector3(0, tall + 0.10, 0), Vector3.ONE, Vector3(0, 180, 0))
+	match topper_choice:
+		0:
+			var number := TextMesh.new()
+			number.text = "15"
+			number.font_size = 40
+			number.pixel_size = 0.0052
+			number.depth = 0.028
+			Felt.add(tier, number, gold, Vector3(0, tall + 0.10, 0), Vector3.ONE, Vector3(0, 180, 0))
+		1: # A felt heart.
+			var red := Felt.material(Color("d2456a"))
+			for side: int in [-1, 1]:
+				Felt.add(tier, Felt.pill(0.042, 0.15), red, Vector3(0.029 * side, tall + 0.085, 0), Vector3(1, 1, 0.6), Vector3(0, 0, 38 * side))
+		2: # A tiny Estela plate crest.
+			for i in 3:
+				Felt.add(tier, Felt.leaf(0.045, [0.12, 0.17, 0.12][i], 0.02), Felt.material([Color("e2694f"), Color("f0a03c"), Color("e2694f")][i]),
+					Vector3((i - 1) * 0.05, tall, 0), Vector3.ONE, Vector3(0, 90, 0))
 	for side: int in [-1, 1]:
 		Felt.add(tier, Felt.pill(0.012, 0.10), Felt.patterned(Felt.Pattern.STRIPES, Color("fff8ea"), Color("e0578a"), 40.0),
 			Vector3(0.085 * side, tall + 0.05, 0.02))
