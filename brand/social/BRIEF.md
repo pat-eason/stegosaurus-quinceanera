@@ -44,23 +44,24 @@ Look at `refs/` first: `game-logo.png` and `game-icons.png` set the finish to ma
 | `<app>-wordmark.png` | The name in felt letters on a felt backing patch that hugs them, one line, edge to edge | about 2000 px wide |
 | `<app>-mark.png` | The mark alone, centred, filling the frame, no backing square | 1024 px square |
 | `<app>-ground.png` | A flat square of that app's ground cloth, filling the frame, plain in the middle, a stitched line near the edge | 1024 px square |
-| `<app>-icons.png` | Four special buttons, a 2 by 2 grid (below) | 1024 px square |
+| `<app>-icons.png` | Six special buttons, 3 columns by 2 rows (below) | 1536 x 1024 px |
 
 `<app>` is `extinctagram`, `facebones` or `triceratok`.
 
-Also one shared sheet, `common-icons.png`, 4 columns by 3 rows, 2048 x 1536 px, in this order:
+Also one shared sheet, `common-icons.png`, 4 columns by 4 rows, 2048 px square, in this order:
 
 | | | | |
 | --- | --- | --- | --- |
 | home (a cave) | search (a digging trowel) | post (a plus made of two bones) | profile (a cracked egg with googly eyes) |
-| stomp (three-toed footprint, cream with ink edge) | stomped (the same footprint, rosa) | roar (a speech bubble with teeth along the bottom) | share (a paper pterosaur, flying) |
+| stomp (three-toed footprint, cream with ink edge) | stomped (the same footprint, rosa) | roar (a speech bubble with teeth along the bottom) | share (a curved arrow that ends in a dinosaur tail tip) |
 | join the herd (two footprints and a small plus) | in the herd (two footprints and a check mark) | fossilize, which means save (a spiral ammonite) | more (three round pebbles) |
+| play (a play triangle with a tiny horn) | pause (two upright bones) | sound (a horn blowing, two sound arcs) | message (a paper pterodactyl, flying) |
 
 Special buttons, in reading order:
 
-- **Extinctagram:** story (an egg with a ring of stitches), extinct story (the same egg, grey and cracked), camera (the egg camera), flash (the meteor)
-- **Facebones:** dig up a friend (a bone with a plus), family (three small skulls close together), event (a felt calendar page with a crown), nudge (a tail tip poking)
-- **TriceraTok:** play (a play triangle with a tiny horn), pause (two upright bones), sound (a horn blowing, two sound arcs), stampede, which means dance along (three footprints in a rising row)
+- **Extinctagram:** story, called an "Extinction" (an egg with a ring of stitches), old story (the same egg, grey and cracked), camera (the egg camera), flash (the meteor), graze, which means search (a leaf with a bite out of it), filter (a drop of amber with a tiny bug)
+- **Facebones:** throw a bone, which means like (a bone, cream), bone thrown (the same bone, tomato), grumble, which means comment (a speech bubble with a wavy frown), dig up, which means add (a trowel lifting a bone), bury, which means remove (a bone half under a mound), family (three small skulls close together)
+- **TriceraTok:** horn, which means like (one curved horn, cream), horned (the same horn, marigold), bellow, which means comment (a wide open beak), headbutt, which means reply (two triceratops heads bumping), stampede, which means follow (three footprints in a rising row), interview (a wooden spoon held up as a microphone)
 
 Icon sheets: every icon in the exact middle of its own equal cell, the same visual size, with a wide empty margin and nothing crossing a cell edge. No grid lines, labels or letters. Each has a dark ink felt edge so it reads on cream and on pink. Skip whip stitches here: they eat the outline when small.
 

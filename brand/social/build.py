@@ -13,10 +13,10 @@ HERE = Path(__file__).resolve().parent
 SRC, OUT = HERE / "masters", HERE / "export"
 APPS = ["extinctagram", "facebones", "triceratok"]
 COMMON = ["home", "search", "post", "profile", "stomp", "stomped", "roar", "share",
-          "join-herd", "in-herd", "fossilize", "more"]
-SPECIAL = {"extinctagram": ["story", "story-extinct", "camera", "flash"],
-           "facebones": ["dig-up", "family", "event", "nudge"],
-           "triceratok": ["play", "pause", "sound", "stampede"]}
+          "join-herd", "in-herd", "fossilize", "more", "play", "pause", "sound", "message"]
+SPECIAL = {"extinctagram": ["story", "story-extinct", "camera", "flash", "graze", "filter"],
+           "facebones": ["bone", "bone-thrown", "grumble", "dig-up", "bury", "family"],
+           "triceratok": ["horn", "horned", "bellow", "headbutt", "stampede", "interview"]}
 
 
 def cutout(path):
@@ -80,7 +80,7 @@ def app(name):
     icon.putalpha(rounded.resize((1024, 1024), Image.LANCZOS))
     for size in (1024, 256, 96):
         save(icon.resize((size, size), Image.LANCZOS), f"{name}/app-icon-{size}.png")
-    sheet(SRC / f"{name}-icons.png", SPECIAL[name], 2, f"{name}/icons")
+    sheet(SRC / f"{name}-icons.png", SPECIAL[name], 3, f"{name}/icons")
 
 
 if __name__ == "__main__":
