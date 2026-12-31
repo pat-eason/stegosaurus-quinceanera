@@ -126,3 +126,12 @@ Average frame on an M1 Pro at 2532×1170, while other apps were open (60 fps all
 | 1,000, no crowd shadows | 7 | 6.2 to 6.4 ms |
 
 No iPhone has been timed yet.
+
+## The other birthday girls
+
+Brígida, Valentina and Renata are puppets on the same rig as the relatives (`scripts/brigida.gd`, `valentina.gd`, `renata.gd`, all on `scripts/birthday_girl.gd`). Pepita, Renata's best friend, is in `pepita.gd`; she has no approved design sheet yet.
+
+- For a photo, set `posing = true` to stop the acting and add bone turns with `hold = {"head": Vector3(0.1, 0, 0)}`.
+- `mouth` opens the jaw from 0 to 1, `look_at_point()` aims the eyes, and `eyes[0].target` and `eyes[1].target` aim them apart.
+- Brígida: `lag`, `sleepy` (eyelids), `snack` (her sunflower). Valentina: `composed`, `coffee`, `Valentina.loose_feather()`. Renata: `crying`, `smile` from -1 to 1, `perch()` (where Pepita stands).
+- `godot --path . --script tools/girl_shots.gd` renders each one from every side.
