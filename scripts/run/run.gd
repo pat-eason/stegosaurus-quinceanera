@@ -64,7 +64,7 @@ static func dress(estela: Estela) -> void:
 	else:
 		var small := Gown.new()
 		estela.add_child(small)
-		small.wear(estela, {"skirt": "slim", "cloth": 0, "trim": 0, "bow": 0, "crown": 0})
+		small.wear(estela, {"skirt": "slim", "cloth": 2, "trim": 0, "bow": 0, "crown": 0})
 	if pick("tail") == "ribbon":
 		var bow := ribbon()
 		estela.holder("tail4").add_child(bow)
