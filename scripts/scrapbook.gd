@@ -13,7 +13,7 @@ static func photos() -> Dictionary:
 	if not _read:
 		_read = true
 		if Party.keep:
-			for disaster: StringName in BigDay.LINES:
+			for disaster: StringName in BigDay.LINES.keys() + Placement.TOLD.keys().map(func(d: StringName) -> StringName: return StringName("placing_%s" % d)):
 				var image := Image.new()
 				var file := "%s/%s.jpg" % [FOLDER, disaster]
 				if FileAccess.file_exists(file) and image.load(file) == OK:

@@ -146,3 +146,14 @@ for bar, (bass, chord) in enumerate(CHORDS):
             put(wood(note(n + 12), 0.5, 8), at, 0.14)
         at += beats
 save("waltz", song, 0.7)
+
+# The disasters.
+save("whoosh", [v * math.sin(math.pi * min(1, i / (0.42 * RATE))) ** 2 for i, v in enumerate(noise(0.42, 0.30))], 0.55)
+drops = [(sweep(0.16, random.uniform(500, 900), random.uniform(1100, 1700), 26), 0.30 + i * 0.07 + random.uniform(0, .04), 0.22 - i * 0.02) for i in range(8)]
+save("splash", mix((pat(70, 0.4), 0, 1.3), ([v * math.exp(-i / RATE * 7) * min(1, i / 500) for i, v in enumerate(noise(0.8, 0.45))], 0.01, 1.7), *drops), 0.85)
+save("blub", mix(*[(sweep(0.18, 180 + i * 40, 420 + i * 60, 14), i * 0.16, 0.8) for i in range(3)]), 0.5)
+ah = lambda up: [v * min(1, i / 3000) for i, v in enumerate(hum(250, 0.45, up))]
+save("ah", ah(1.4), 0.5)
+burst = [v * math.exp(-i / RATE * 9) for i, v in enumerate(noise(0.5, 0.7))]
+save("achoo", mix((burst, 0, 1.6), (hum(330, 0.4, 0.55), 0.03, 0.55), (pat(90, 0.3), 0, 0.8)), 0.85)
+save("gasp", mix(([v * (i / (0.3 * RATE)) for i, v in enumerate(noise(0.3, 0.4))], 0, 0.8), (hum(420, 0.3, 1.3), 0.02, 0.35)), 0.45)

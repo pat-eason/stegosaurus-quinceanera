@@ -261,7 +261,7 @@ func _whole_stage() -> void:
 	_check(Controls.steers() != _points(), "wrong idea of the device")
 	if PADS.has(device):
 		_check(Controls.family == PADS[device], "wrong prompts for the pad")
-	await _press_main()
+	game.go(&"table") # Not part of the game any more, but still kept working.
 	await _until(func() -> bool: return game.part == &"table", "the table")
 	_check(game._main.disabled, "the big day should be locked at first")
 	await _location()
@@ -407,7 +407,7 @@ func _decorations() -> void:
 	await _until(func() -> bool: return game.part == &"table", "the table after the paper")
 
 
-func _seat(activity: BigDay, piece: StringName, seat: Variant) -> void:
+func _seat(activity: Variant, piece: StringName, seat: Variant) -> void:
 	var tile: Vector2i = seat[0] if seat is Array else seat
 	if _points():
 		var from: Vector3 = activity._guests[piece].position + Vector3(0, 0.55 if piece == &"banner" else 0.38, 0)

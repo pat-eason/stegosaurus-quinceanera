@@ -43,6 +43,8 @@ const CREAM := Color("e2d6ad")
 var cheering := false
 ## Extra sideways swing of the tail, used by the twirl.
 var tail_swing := 0.0
+## She has just done something terrible: head down, jaw open, tail tucked away.
+var sorry := false
 
 var _held := Transform3D.IDENTITY
 var _lift := Vector3.ZERO
@@ -105,6 +107,14 @@ func pose(delta: float) -> void:
 	turn("neck1", Vector3(sin(_clock * 1.3) * 0.05, sin(_clock * 0.9) * 0.10, 0))
 	var chatter := absf(sin(_clock * 9.0)) * 0.35 if cheering or stride > 0.3 else 0.0
 	turn("jaw", Vector3(-0.22 - chatter, 0, 0))
+	if sorry:
+		var shiver := sin(_clock * 22.0) * 0.025
+		turn("chest", Vector3(-0.16, 0, 0))
+		turn("neck1", Vector3(-0.42, shiver, 0))
+		turn("neck2", Vector3(0.22, 0, 0.16))
+		turn("jaw", Vector3(-0.75, 0, 0))
+		for i in 4: # Hiding the evidence.
+			turn("tail%d" % (i + 1), Vector3(0.10, 0.42, 0))
 
 
 func _build_body() -> void:

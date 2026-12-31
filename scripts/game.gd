@@ -5,6 +5,7 @@ extends Control
 
 const ACTIVITIES := {
 	&"title": preload("res://scripts/activities/title.gd"),
+	&"puzzle": preload("res://scripts/activities/placement.gd"),
 	&"table": preload("res://scripts/activities/planning_table.gd"),
 	&"location": preload("res://scripts/activities/pop_up_set.gd"),
 	&"dress": preload("res://scripts/activities/dressmaking.gd"),
@@ -122,7 +123,7 @@ func go(to: StringName) -> void:
 	stage.activity = next
 	next.changed.connect(_refresh)
 	next.rebuild.connect(_fill_tray)
-	next.left.connect(go.bind(&"table"))
+	next.left.connect(go.bind(&"title" if to == &"puzzle" else &"table"))
 	_heading.fill(Cloth.label(next.heading(), &"title", Cloth.on(&"rosa")))
 	_back.visible = to != &"title"
 	_hint.visible = to != &"title"
@@ -145,7 +146,7 @@ func go(to: StringName) -> void:
 func go_back() -> void:
 	if stage.activity.back():
 		return
-	if part == &"table":
+	if part in [&"table", &"puzzle"]:
 		go(&"title")
 	elif part != &"title":
 		go(&"table")
@@ -258,7 +259,7 @@ func _show_wishes() -> void:
 	for old in _wishes.get_children():
 		_wishes.remove_child(old)
 		old.queue_free()
-	_wishes.visible = part != &"title" and not _note.visible
+	_wishes.visible = not stage.activity.wide and not _note.visible
 	for wish: Array in WISHES:
 		_wishes.add_child(Kit.wish(wish[2 if Cloth.compact else 1], Party.wished(wish[0])))
 
@@ -286,8 +287,8 @@ func _layout() -> void:
 		return
 	var edge := _margins()
 	var inner := Rect2(edge.x, edge.y, size.x - edge.x - edge.z, size.y - edge.y - edge.w)
-	var alone := part == &"title"
-	var top := 0.0 if Cloth.compact or alone else 78.0
+	var alone := stage.activity.wide
+	var top := 0.0 if Cloth.compact or part == &"title" else 78.0
 	var foot := 66.0 if Cloth.compact else 82.0
 	var wide := clampf(inner.size.x * 0.33, 300.0, 460.0)
 	var gap := 22.0 if not Cloth.compact else 18.0
@@ -328,11 +329,15 @@ func _layout_buttons() -> void:
 	_heading.position = _back.position + Vector2(_back.size.x + 16.0, 3.0)
 	var bottom := size.y - edge.w
 	var alone := part == &"title"
+	var on_stage := stage.activity.wide and not alone
 	_main.size = _main.get_combined_minimum_size()
 	_side.size = _side.get_combined_minimum_size()
 	if alone:
 		_main.position = Vector2((size.x - _main.size.x) / 2.0, bottom - _main.size.y - (34.0 if Cloth.compact else 56.0))
 		_side.position = Vector2(size.x - edge.z - _side.size.x - 40.0, _main.position.y + 6.0)
+	elif on_stage: # Tucked into the corner of the picture.
+		_main.position = Vector2(size.x - edge.z - _main.size.x - 30.0, bottom - _main.size.y - 30.0)
+		_side.position = Vector2(_main.position.x - _side.size.x - 16.0, _main.position.y + (_main.size.y - _side.size.y) / 2.0)
 	else:
 		var tray_wide := _tray.size.x
 		if _side.visible:
@@ -358,14 +363,18 @@ func _place_floating() -> void:
 		_prompts.position = Vector2(left, bottom - _prompts.size.y)
 		bottom -= _prompts.size.y + 12.0
 	# Speech takes the wishes' place under the stage, so it never hides the work.
-	_wishes.visible = part != &"title" and not _note.visible
+	_wishes.visible = not stage.activity.wide and not _note.visible
 	if _note.visible:
 		var room := stage.size.x + FRAME_ROOM
 		if _side.visible: # Two long buttons can reach past the tray.
 			room = minf(room, _side.position.x - 14.0 - stage.position.x + FRAME_ROOM / 2.0)
+		if stage.activity.wide:
+			room = minf(_main.position.x if not _side.visible else _side.position.x, 720.0) - stage.position.x - 40.0
 		_note.size.x = room
 		_note.size.y = _note.get_combined_minimum_size().y
 		_note.position = Vector2(stage.position.x - FRAME_ROOM / 2.0, size.y - _margins().w - _note.size.y + 6.0)
+		if stage.activity.wide:
+			_note.position = Vector2(left, bottom - _note.size.y)
 
 
 # --- Keys and pads ----------------------------------------------------------
@@ -430,6 +439,8 @@ func _beside(from: Control, way: Vector2i) -> Control:
 		var tray := _reachable(_choices)
 		if not tray.is_empty():
 			return tray[0]
+	if stage.activity.wide and not _modal and from == stage:
+		return _hint if way.y < 0 else _main
 	var here := from.get_global_rect()
 	var best: Control
 	var least := INF
@@ -452,7 +463,7 @@ func _beside(from: Control, way: Vector2i) -> Control:
 		if cost < least:
 			least = cost
 			best = other
-	return best
+	return stage if not best and stage.activity.wide and not _modal else best
 
 
 func _find_focus() -> void:

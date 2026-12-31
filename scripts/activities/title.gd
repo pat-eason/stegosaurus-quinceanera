@@ -2,11 +2,12 @@ extends Activity
 ## The front of the box: Estela practicing in her room.
 
 var _estela: Estela
-var _sign := FeltPatch.new(&"rosa")
+var _sign: TextureRect
 var _clock := 0.0
 
 
 func _init() -> void:
+	wide = true
 	middle = Vector3(-0.1, 0.45, 0.1)
 	reach = Vector2(6.4, 5.6)
 	pitch = -34.0
@@ -25,18 +26,15 @@ func _ready() -> void:
 		guest.rotation.y = PI
 		guest.dancing = Party.made.partied or spec[0] == &"cousins"
 		guest.look_at_point(_estela.position + Vector3(0, 0.9, 0))
-	_sign.stitch = &"cross"
-	_sign.lift = 9.0
-	_sign.corner = 34.0
-	_sign.padding = Vector4(34, 14, 34, 18) if Cloth.compact else Vector4(52, 20, 52, 26)
-	_sign.fill(Cloth.label("Stegosaurus Quinceañera", &"party", Cloth.on(&"rosa")))
+	_sign = Cloth.picture(preload("res://assets/art/title.svg"), Vector2(1400, 420) * (0.34 if Cloth.compact else 0.5))
+	_sign.size = _sign.custom_minimum_size
 	stage().add_child(_sign)
 	tree_exiting.connect(_sign.queue_free)
 
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_sign.position = Vector2((stage().size.x - _sign.size.x) / 2.0, stage().size.y * 0.07)
+	_sign.position = Vector2((stage().size.x - _sign.size.x) / 2.0, stage().size.y * 0.04)
 	if not Party.settings.calm:
 		_sign.pivot_offset = _sign.size / 2.0
 		_sign.rotation = sin(_clock * 1.4) * 0.012
@@ -44,11 +42,11 @@ func _process(delta: float) -> void:
 
 
 func main_button() -> Array:
-	return ["Plan the party" if Party.made.done.is_empty() else "Keep planning", "play", true]
+	return ["Play", "play", true]
 
 
 func main() -> void:
-	game.go(&"table")
+	game.go(&"puzzle")
 
 
 func confirm() -> void:

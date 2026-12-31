@@ -19,6 +19,8 @@ var turned := -9.0
 ## How much of the picture stays in focus, as a share of its height from the
 ## middle. Work laid out flat needs all of it sharp.
 var sharp := 0.42
+## Fills the screen with the stage, with no tray beside it.
+var wide := false
 
 
 func heading() -> String:

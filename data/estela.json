@@ -1,0 +1,3703 @@
+{
+ "puzzles": [
+  {
+   "number": 1,
+   "moment": "The entrance",
+   "name": "Mind the tail",
+   "line": "I practiced walking in. I did not practice stopping.",
+   "map": [
+    "##.##",
+    "#..##",
+    "..M..",
+    "##c##"
+   ],
+   "pieces": [
+    "abuela"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       0
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       4
+      ]
+     }
+    }
+   ],
+   "disasters": {
+    "bonk": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       1,
+       1
+      ]
+     },
+     "who": "abuela"
+    }
+   }
+  },
+  {
+   "number": 2,
+   "moment": "The reception",
+   "name": "Achoo-saurus",
+   "line": "Primo is allergic to flowers. I ordered flowers. Oh no.",
+   "map": [
+    ".###",
+    ".M##",
+    ".c#.",
+    "#c..",
+    "#c.#"
+   ],
+   "pieces": [
+    "abuela",
+    "primo",
+    "flowers"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "primo": [
+     "far:flowers"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       3
+      ],
+      "primo": [
+       3,
+       3
+      ],
+      "flowers": [
+       4,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       3
+      ],
+      "primo": [
+       4,
+       2
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       2
+      ],
+      "primo": [
+       2,
+       3
+      ],
+      "flowers": [
+       4,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       2
+      ],
+      "primo": [
+       3,
+       3
+      ],
+      "flowers": [
+       4,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       2
+      ],
+      "primo": [
+       4,
+       2
+      ],
+      "flowers": [
+       2,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       2
+      ],
+      "primo": [
+       4,
+       2
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       3
+      ],
+      "primo": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       3
+      ],
+      "primo": [
+       2,
+       3
+      ],
+      "flowers": [
+       4,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       3
+      ],
+      "primo": [
+       3,
+       2
+      ],
+      "flowers": [
+       2,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       3
+      ],
+      "primo": [
+       4,
+       2
+      ],
+      "flowers": [
+       2,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       4,
+       2
+      ],
+      "primo": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       2
+      ]
+     }
+    }
+   ],
+   "disasters": {
+    "sneeze": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       3
+      ],
+      "primo": [
+       3,
+       2
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     },
+     "who": "primo"
+    },
+    "bonk": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       0
+      ],
+      "primo": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       2
+      ]
+     },
+     "who": "abuela"
+    },
+    "petals": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       3
+      ],
+      "primo": [
+       3,
+       2
+      ],
+      "flowers": [
+       0,
+       0
+      ]
+     },
+     "who": "flowers"
+    },
+    "cannot_see": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       4,
+       2
+      ],
+      "primo": [
+       3,
+       2
+      ],
+      "flowers": [
+       2,
+       3
+      ]
+     },
+     "who": "abuela"
+    }
+   }
+  },
+  {
+   "number": 3,
+   "moment": "The changing of the shoes",
+   "name": "Heel, Papá",
+   "line": "Papá is bringing my first heels. He is already crying. I have four feet. He bought four.",
+   "map": [
+    "###.",
+    "M...",
+    "c.#."
+   ],
+   "pieces": [
+    "abuela",
+    "papa",
+    "flowers"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "papa": [
+     "walk"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       1,
+       2
+      ],
+      "flowers": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       1,
+       2
+      ],
+      "flowers": [
+       2,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       1,
+       3
+      ],
+      "flowers": [
+       2,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       3
+      ],
+      "papa": [
+       1,
+       2
+      ],
+      "flowers": [
+       0,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       3
+      ],
+      "papa": [
+       1,
+       2
+      ],
+      "flowers": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       3
+      ],
+      "papa": [
+       1,
+       3
+      ],
+      "flowers": [
+       0,
+       3
+      ]
+     }
+    }
+   ],
+   "disasters": {
+    "bonk": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       2,
+       1
+      ],
+      "flowers": [
+       1,
+       2
+      ]
+     },
+     "who": "papa"
+    },
+    "petals": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       1,
+       2
+      ],
+      "flowers": [
+       2,
+       1
+      ]
+     },
+     "who": "flowers"
+    },
+    "tripped": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       1,
+       3
+      ],
+      "flowers": [
+       1,
+       2
+      ]
+     },
+     "who": "papa"
+    },
+    "cannot_see": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       1,
+       3
+      ],
+      "papa": [
+       1,
+       2
+      ],
+      "flowers": [
+       0,
+       3
+      ]
+     },
+     "who": "abuela"
+    }
+   }
+  },
+  {
+   "number": 4,
+   "moment": "The family photo",
+   "name": "Stripe fight",
+   "line": "Tía has been planning that striped dress since the Jurassic.",
+   "map": [
+    "#.##",
+    "#M##",
+    ".c##",
+    "#c.#",
+    ".c.."
+   ],
+   "pieces": [
+    "abuela",
+    "tia",
+    "dots",
+    "stripes"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "tia": [
+     "far:dots",
+     "near:stripes"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       2
+      ],
+      "tia": [
+       4,
+       2
+      ],
+      "dots": [
+       4,
+       0
+      ],
+      "stripes": [
+       4,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       2
+      ],
+      "tia": [
+       4,
+       3
+      ],
+      "dots": [
+       4,
+       0
+      ],
+      "stripes": [
+       4,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       4,
+       0
+      ],
+      "tia": [
+       3,
+       2
+      ],
+      "dots": [
+       4,
+       3
+      ],
+      "stripes": [
+       4,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       4,
+       0
+      ],
+      "tia": [
+       4,
+       3
+      ],
+      "dots": [
+       3,
+       2
+      ],
+      "stripes": [
+       4,
+       2
+      ]
+     }
+    }
+   ],
+   "disasters": {
+    "bonk": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       1
+      ],
+      "tia": [
+       3,
+       2
+      ],
+      "dots": [
+       4,
+       0
+      ],
+      "stripes": [
+       4,
+       2
+      ]
+     },
+     "who": "abuela"
+    },
+    "clash": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       4,
+       0
+      ],
+      "tia": [
+       4,
+       2
+      ],
+      "dots": [
+       3,
+       2
+      ],
+      "stripes": [
+       4,
+       3
+      ]
+     },
+     "who": "tia"
+    },
+    "pop": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       2
+      ],
+      "tia": [
+       4,
+       2
+      ],
+      "dots": [
+       0,
+       1
+      ],
+      "stripes": [
+       4,
+       3
+      ]
+     },
+     "who": "dots"
+    },
+    "missing_stripes": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       2
+      ],
+      "tia": [
+       4,
+       0
+      ],
+      "dots": [
+       4,
+       2
+      ],
+      "stripes": [
+       4,
+       3
+      ]
+     },
+     "who": "tia"
+    },
+    "cannot_see": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "tia": [
+       3,
+       2
+      ],
+      "dots": [
+       4,
+       0
+      ],
+      "stripes": [
+       4,
+       2
+      ]
+     },
+     "who": "abuela"
+    }
+   }
+  },
+  {
+   "number": 5,
+   "moment": "The gown",
+   "name": "Skirting the problem",
+   "line": "The big one has so many ruffles that my tail can’t find its way out.",
+   "map": [
+    "##..",
+    "#.M#",
+    "..c#",
+    ".#c#"
+   ],
+   "pieces": [
+    "abuela",
+    "papa",
+    "tia",
+    "stripes"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "papa": [
+     "walk"
+    ],
+    "tia": [
+     "near:stripes"
+    ]
+   },
+   "dresses": [
+    "short",
+    "gown"
+   ],
+   "solutions": [
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       2,
+       1
+      ],
+      "tia": [
+       2,
+       0
+      ],
+      "stripes": [
+       3,
+       0
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       2,
+       1
+      ],
+      "tia": [
+       3,
+       0
+      ],
+      "stripes": [
+       2,
+       0
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       2,
+       1
+      ],
+      "papa": [
+       0,
+       3
+      ],
+      "tia": [
+       2,
+       0
+      ],
+      "stripes": [
+       3,
+       0
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       2,
+       1
+      ],
+      "papa": [
+       0,
+       3
+      ],
+      "tia": [
+       3,
+       0
+      ],
+      "stripes": [
+       2,
+       0
+      ]
+     }
+    }
+   ],
+   "disasters": {
+    "bonk": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       2
+      ],
+      "papa": [
+       0,
+       3
+      ],
+      "tia": [
+       1,
+       1
+      ],
+      "stripes": [
+       2,
+       0
+      ]
+     },
+     "who": "abuela",
+     "also_wrong": [
+      "bonk",
+      "bonk",
+      "tripped",
+      "missing_stripes"
+     ]
+    },
+    "squashed": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       0,
+       2
+      ],
+      "papa": [
+       2,
+       1
+      ],
+      "tia": [
+       2,
+       0
+      ],
+      "stripes": [
+       3,
+       0
+      ]
+     },
+     "who": "abuela"
+    },
+    "tripped": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "papa": [
+       3,
+       0
+      ],
+      "tia": [
+       2,
+       0
+      ],
+      "stripes": [
+       2,
+       1
+      ]
+     },
+     "who": "papa"
+    },
+    "missing_stripes": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       2,
+       0
+      ],
+      "papa": [
+       0,
+       3
+      ],
+      "tia": [
+       2,
+       1
+      ],
+      "stripes": [
+       3,
+       0
+      ]
+     },
+     "who": "tia"
+    },
+    "cannot_see": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       3,
+       0
+      ],
+      "papa": [
+       0,
+       3
+      ],
+      "tia": [
+       2,
+       0
+      ],
+      "stripes": [
+       2,
+       1
+      ]
+     },
+     "who": "abuela"
+    }
+   }
+  },
+  {
+   "number": 6,
+   "moment": "The cake and its madrina",
+   "name": "A slice of trouble",
+   "line": "Madrina gave us the cake. The cousins would like to give it a home.",
+   "map": [
+    "#M.#",
+    ".c##",
+    "#c..",
+    ".c#."
+   ],
+   "pieces": [
+    "abuela",
+    "madrina",
+    "cousins",
+    "cake",
+    "flowers"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "madrina": [
+     "near:cake"
+    ],
+    "cousins": [
+     "cake"
+    ]
+   },
+   "dresses": [
+    "short",
+    "gown"
+   ],
+   "solutions": [
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       1,
+       0
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cousins": [
+       3,
+       0
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       2,
+       2
+      ],
+      "madrina": [
+       2,
+       3
+      ],
+      "cousins": [
+       1,
+       0
+      ],
+      "cake": [
+       3,
+       3
+      ],
+      "flowers": [
+       3,
+       0
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       2,
+       2
+      ],
+      "madrina": [
+       3,
+       3
+      ],
+      "cousins": [
+       1,
+       0
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       0
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       2,
+       2
+      ],
+      "madrina": [
+       3,
+       3
+      ],
+      "cousins": [
+       3,
+       0
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       1,
+       0
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       3,
+       0
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cousins": [
+       1,
+       0
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     }
+    }
+   ],
+   "disasters": {
+    "cake_eaten": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       1,
+       0
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cousins": [
+       3,
+       3
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       0
+      ]
+     },
+     "who": "cousins"
+    },
+    "squashed": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       0,
+       2
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cousins": [
+       1,
+       0
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       0
+      ]
+     },
+     "who": "abuela"
+    },
+    "bonk": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       2
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cousins": [
+       3,
+       0
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     },
+     "who": "abuela"
+    },
+    "missing_cake": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       1,
+       0
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cousins": [
+       2,
+       3
+      ],
+      "cake": [
+       3,
+       0
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     },
+     "who": "madrina"
+    },
+    "cake_flies": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       2
+      ],
+      "madrina": [
+       2,
+       3
+      ],
+      "cousins": [
+       3,
+       3
+      ],
+      "cake": [
+       0,
+       2
+      ],
+      "flowers": [
+       1,
+       0
+      ]
+     },
+     "who": "cake",
+     "also_wrong": [
+      "petals",
+      "missing_cake"
+     ]
+    },
+    "petals": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       2
+      ],
+      "madrina": [
+       3,
+       3
+      ],
+      "cousins": [
+       3,
+       0
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       0,
+       2
+      ]
+     },
+     "who": "flowers"
+    },
+    "cannot_see": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       3,
+       3
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cousins": [
+       1,
+       0
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "flowers": [
+       3,
+       0
+      ]
+     },
+     "who": "abuela"
+    }
+   }
+  },
+  {
+   "number": 7,
+   "moment": "Changing for the party",
+   "name": "Short and sweep",
+   "line": "Tío has armor. Tío can stand wherever he likes. Tío would like to lie down.",
+   "map": [
+    ".M...",
+    "#c#.."
+   ],
+   "pieces": [
+    "abuela",
+    "primo",
+    "tio",
+    "flowers",
+    "stripes"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "primo": [
+     "far:flowers"
+    ],
+    "tio": [
+     "alone"
+    ]
+   },
+   "dresses": [
+    "short",
+    "gown"
+   ],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "primo": [
+       0,
+       4
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       1,
+       3
+      ],
+      "stripes": [
+       1,
+       4
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "primo": [
+       1,
+       3
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       0,
+       4
+      ],
+      "stripes": [
+       1,
+       4
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       4
+      ],
+      "primo": [
+       1,
+       4
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       0,
+       3
+      ],
+      "stripes": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       1,
+       3
+      ],
+      "primo": [
+       0,
+       3
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       1,
+       4
+      ],
+      "stripes": [
+       0,
+       4
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       1,
+       3
+      ],
+      "primo": [
+       1,
+       4
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       0,
+       3
+      ],
+      "stripes": [
+       0,
+       4
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       1,
+       3
+      ],
+      "primo": [
+       1,
+       4
+      ],
+      "tio": [
+       0,
+       2
+      ],
+      "flowers": [
+       0,
+       3
+      ],
+      "stripes": [
+       0,
+       4
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       1,
+       4
+      ],
+      "primo": [
+       0,
+       4
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       1,
+       3
+      ],
+      "stripes": [
+       0,
+       3
+      ]
+     }
+    }
+   ],
+   "disasters": {
+    "snore": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       1,
+       3
+      ],
+      "primo": [
+       0,
+       3
+      ],
+      "tio": [
+       0,
+       2
+      ],
+      "flowers": [
+       1,
+       4
+      ],
+      "stripes": [
+       0,
+       4
+      ]
+     },
+     "who": "tio"
+    },
+    "squashed": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "primo": [
+       0,
+       0
+      ],
+      "tio": [
+       1,
+       4
+      ],
+      "flowers": [
+       0,
+       4
+      ],
+      "stripes": [
+       1,
+       3
+      ]
+     },
+     "who": "primo"
+    },
+    "sneeze": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "primo": [
+       0,
+       4
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       1,
+       4
+      ],
+      "stripes": [
+       1,
+       3
+      ]
+     },
+     "who": "primo"
+    },
+    "bonk": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       0
+      ],
+      "primo": [
+       0,
+       4
+      ],
+      "tio": [
+       0,
+       2
+      ],
+      "flowers": [
+       1,
+       3
+      ],
+      "stripes": [
+       0,
+       3
+      ]
+     },
+     "who": "abuela"
+    },
+    "petals": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       3
+      ],
+      "primo": [
+       0,
+       4
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       0,
+       2
+      ],
+      "stripes": [
+       1,
+       3
+      ]
+     },
+     "who": "flowers"
+    },
+    "pop": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       1,
+       3
+      ],
+      "primo": [
+       0,
+       3
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       1,
+       4
+      ],
+      "stripes": [
+       0,
+       2
+      ]
+     },
+     "who": "stripes"
+    },
+    "cannot_see": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       4
+      ],
+      "primo": [
+       0,
+       3
+      ],
+      "tio": [
+       0,
+       0
+      ],
+      "flowers": [
+       1,
+       4
+      ],
+      "stripes": [
+       1,
+       3
+      ]
+     },
+     "who": "abuela"
+    }
+   }
+  },
+  {
+   "number": 8,
+   "moment": "The waltz",
+   "name": "Tail as old as time",
+   "line": "Everybody came. Okay. Deep breath. Tail in.",
+   "map": [
+    "..M.",
+    "##c#",
+    "..c#",
+    "#.c."
+   ],
+   "pieces": [
+    "abuela",
+    "madrina",
+    "cousins",
+    "tio",
+    "cake",
+    "flowers"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "madrina": [
+     "near:cake"
+    ],
+    "cousins": [
+     "cake"
+    ],
+    "tio": [
+     "alone"
+    ]
+   },
+   "dresses": [
+    "short",
+    "gown"
+   ],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       3,
+       3
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       2,
+       0
+      ],
+      "flowers": [
+       3,
+       1
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       0
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       0,
+       0
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       3,
+       1
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       3
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       0,
+       0
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       3,
+       1
+      ],
+      "flowers": [
+       2,
+       0
+      ]
+     }
+    }
+   ],
+   "disasters": {
+    "cake_eaten": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       0
+      ],
+      "cousins": [
+       3,
+       1
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       2,
+       1
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     },
+     "who": "cousins"
+    },
+    "squashed": {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       3,
+       3
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       2,
+       0
+      ],
+      "flowers": [
+       3,
+       1
+      ]
+     },
+     "who": "tio"
+    },
+    "snore": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       0
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       0,
+       0
+      ],
+      "tio": [
+       0,
+       1
+      ],
+      "cake": [
+       3,
+       1
+      ],
+      "flowers": [
+       3,
+       3
+      ]
+     },
+     "who": "tio"
+    },
+    "bonk": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       1
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       0,
+       0
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       3,
+       1
+      ],
+      "flowers": [
+       2,
+       0
+      ]
+     },
+     "who": "abuela"
+    },
+    "petals": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       3,
+       3
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       2,
+       0
+      ],
+      "flowers": [
+       0,
+       1
+      ]
+     },
+     "who": "flowers"
+    },
+    "missing_cake": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       2,
+       0
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       3,
+       3
+      ],
+      "flowers": [
+       3,
+       1
+      ]
+     },
+     "who": "madrina"
+    },
+    "cake_flies": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       1
+      ],
+      "madrina": [
+       0,
+       0
+      ],
+      "cousins": [
+       3,
+       1
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "cake": [
+       0,
+       1
+      ],
+      "flowers": [
+       2,
+       0
+      ]
+     },
+     "who": "cake"
+    },
+    "cannot_see": {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       1
+      ],
+      "madrina": [
+       2,
+       1
+      ],
+      "cousins": [
+       3,
+       3
+      ],
+      "tio": [
+       0,
+       1
+      ],
+      "cake": [
+       2,
+       0
+      ],
+      "flowers": [
+       0,
+       0
+      ]
+     },
+     "who": "abuela"
+    }
+   }
+  },
+  {
+   "number": 9,
+   "moment": "The band arrives",
+   "name": "Sound check",
+   "line": "Abuelo asked to sit near the speaker. The speaker has asked for a day off.",
+   "map": [
+    "#M.#",
+    ".c##",
+    ".cS.",
+    "#...",
+    "...#"
+   ],
+   "pieces": [
+    "abuela",
+    "abuelo",
+    "primo",
+    "flowers",
+    "madrina",
+    "cake",
+    "cousins",
+    "tio"
+   ],
+   "wishes": {
+    "abuela": [
+     "see",
+     "near:flowers"
+    ],
+    "abuelo": [
+     "near:abuela",
+     "near:speaker"
+    ],
+    "primo": [
+     "far:flowers"
+    ],
+    "madrina": [
+     "near:cake",
+     "far:speaker"
+    ],
+    "cousins": [
+     "cake"
+    ],
+    "tio": [
+     "alone"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "answers": {
+    "short": 1
+   },
+   "what_if_steps": 0,
+   "wishes_that_only_help": [],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       1
+      ],
+      "abuelo": [
+       3,
+       2
+      ],
+      "primo": [
+       2,
+       0
+      ],
+      "flowers": [
+       4,
+       1
+      ],
+      "madrina": [
+       3,
+       3
+      ],
+      "cake": [
+       2,
+       3
+      ],
+      "cousins": [
+       4,
+       0
+      ],
+      "tio": [
+       0,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "moment": "The court of honor",
+   "name": "Two left feet, two right",
+   "line": "My court has practiced for weeks. Mostly how to duck.",
+   "map": [
+    "###M#",
+    "#..c.",
+    "#.Sc.",
+    "....."
+   ],
+   "pieces": [
+    "abuela",
+    "tio",
+    "tia",
+    "stripes",
+    "abuelo",
+    "dama",
+    "chambelan",
+    "primo",
+    "flowers"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "tio": [
+     "alone"
+    ],
+    "tia": [
+     "near:stripes"
+    ],
+    "abuelo": [
+     "near:abuela"
+    ],
+    "dama": [
+     "see",
+     "near:speaker"
+    ],
+    "chambelan": [
+     "near:dama"
+    ],
+    "primo": [
+     "far:flowers",
+     "see"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "answers": {
+    "short": 1
+   },
+   "what_if_steps": 4,
+   "wishes_that_only_help": [],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       3
+      ],
+      "tio": [
+       1,
+       4
+      ],
+      "tia": [
+       3,
+       4
+      ],
+      "stripes": [
+       2,
+       4
+      ],
+      "abuelo": [
+       3,
+       2
+      ],
+      "dama": [
+       2,
+       1
+      ],
+      "chambelan": [
+       3,
+       1
+      ],
+      "primo": [
+       1,
+       1
+      ],
+      "flowers": [
+       3,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "moment": "The hall gets warm",
+   "name": "Fan club",
+   "line": "Everyone wants the fan. Tío wants to marry the fan.",
+   "map": [
+    "#.M.#",
+    "..c#.",
+    ".FcS.",
+    "....."
+   ],
+   "pieces": [
+    "abuela",
+    "tio",
+    "papa",
+    "primo",
+    "flowers",
+    "dama",
+    "chambelan",
+    "madrina",
+    "cake",
+    "cousins"
+   ],
+   "wishes": {
+    "abuela": [
+     "see",
+     "near:flowers"
+    ],
+    "tio": [
+     "alone",
+     "near:fan"
+    ],
+    "papa": [
+     "walk"
+    ],
+    "primo": [
+     "far:flowers"
+    ],
+    "dama": [
+     "see"
+    ],
+    "chambelan": [
+     "near:dama"
+    ],
+    "madrina": [
+     "near:cake"
+    ],
+    "cousins": [
+     "cake"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "answers": {
+    "short": 1
+   },
+   "what_if_steps": 8,
+   "wishes_that_only_help": [],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       1
+      ],
+      "tio": [
+       1,
+       1
+      ],
+      "papa": [
+       3,
+       2
+      ],
+      "primo": [
+       3,
+       3
+      ],
+      "flowers": [
+       3,
+       0
+      ],
+      "dama": [
+       2,
+       4
+      ],
+      "chambelan": [
+       3,
+       4
+      ],
+      "madrina": [
+       2,
+       0
+      ],
+      "cake": [
+       1,
+       0
+      ],
+      "cousins": [
+       1,
+       4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "number": 12,
+   "moment": "The formal portrait",
+   "name": "Say queso",
+   "line": "Hold still, everyone. I mean everyone except me. I can’t.",
+   "map": [
+    ".M.##",
+    "#c.##",
+    "#c...",
+    ".SF..",
+    "#...."
+   ],
+   "pieces": [
+    "abuela",
+    "foto",
+    "tio",
+    "papa",
+    "madrina",
+    "cake",
+    "cousins",
+    "primo",
+    "flowers",
+    "tia",
+    "stripes"
+   ],
+   "wishes": {
+    "abuela": [
+     "see",
+     "far:speaker"
+    ],
+    "foto": [
+     "see"
+    ],
+    "tio": [
+     "alone",
+     "near:fan"
+    ],
+    "papa": [
+     "walk",
+     "near:fan"
+    ],
+    "madrina": [
+     "near:cake",
+     "see"
+    ],
+    "cousins": [
+     "cake"
+    ],
+    "primo": [
+     "far:flowers"
+    ],
+    "tia": [
+     "near:stripes"
+    ]
+   },
+   "dresses": [
+    "short",
+    "gown"
+   ],
+   "answers": {
+    "short": 0,
+    "gown": 1
+   },
+   "what_if_steps": 10,
+   "wishes_that_only_help": [
+    "tia near:stripes"
+   ],
+   "solutions": [
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       1,
+       2
+      ],
+      "foto": [
+       3,
+       0
+      ],
+      "tio": [
+       3,
+       3
+      ],
+      "papa": [
+       2,
+       2
+      ],
+      "madrina": [
+       4,
+       2
+      ],
+      "cake": [
+       4,
+       3
+      ],
+      "cousins": [
+       4,
+       1
+      ],
+      "primo": [
+       4,
+       4
+      ],
+      "flowers": [
+       2,
+       3
+      ],
+      "tia": [
+       2,
+       4
+      ],
+      "stripes": [
+       3,
+       4
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "number": 13,
+   "moment": "The little brother",
+   "name": "Pop goes the brother",
+   "line": "He loves the balloons. The balloons are nervous.",
+   "map": [
+    "##M#",
+    "..c.",
+    ".FcS",
+    "....",
+    "#..#",
+    "...#"
+   ],
+   "pieces": [
+    "abuela",
+    "tio",
+    "papa",
+    "hermanito",
+    "dots",
+    "primo",
+    "flowers",
+    "foto",
+    "abuelo",
+    "madrina",
+    "cake",
+    "cousins"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "tio": [
+     "alone",
+     "far:speaker"
+    ],
+    "papa": [
+     "walk"
+    ],
+    "hermanito": [
+     "near:dots"
+    ],
+    "primo": [
+     "far:flowers"
+    ],
+    "foto": [
+     "see",
+     "near:cake"
+    ],
+    "abuelo": [
+     "near:abuela"
+    ],
+    "madrina": [
+     "near:cake"
+    ],
+    "cousins": [
+     "cake"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "answers": {
+    "short": 1
+   },
+   "what_if_steps": 23,
+   "wishes_that_only_help": [],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       3,
+       1
+      ],
+      "tio": [
+       1,
+       1
+      ],
+      "papa": [
+       3,
+       2
+      ],
+      "hermanito": [
+       2,
+       0
+      ],
+      "dots": [
+       1,
+       0
+      ],
+      "primo": [
+       3,
+       3
+      ],
+      "flowers": [
+       4,
+       1
+      ],
+      "foto": [
+       5,
+       1
+      ],
+      "abuelo": [
+       3,
+       0
+      ],
+      "madrina": [
+       4,
+       2
+      ],
+      "cake": [
+       5,
+       2
+      ],
+      "cousins": [
+       5,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "number": 14,
+   "moment": "The sweets table",
+   "name": "Sugar rush",
+   "line": "Fifteen kinds of candy. The cousins have named them all.",
+   "map": [
+    "#####.#",
+    "...#.M.",
+    ".....c.",
+    "#.TFSc#",
+    "###..##",
+    "###.###"
+   ],
+   "pieces": [
+    "abuela",
+    "abuelo",
+    "madrina",
+    "cake",
+    "cousins",
+    "foto",
+    "hermanito",
+    "dots",
+    "tio",
+    "dama",
+    "chambelan",
+    "primo",
+    "flowers"
+   ],
+   "wishes": {
+    "abuela": [
+     "see",
+     "far:fan"
+    ],
+    "abuelo": [
+     "near:abuela",
+     "see"
+    ],
+    "madrina": [
+     "near:cake"
+    ],
+    "cousins": [
+     "cake",
+     "near:sweets"
+    ],
+    "foto": [
+     "see"
+    ],
+    "hermanito": [
+     "near:dots",
+     "near:sweets"
+    ],
+    "tio": [
+     "alone"
+    ],
+    "dama": [
+     "see",
+     "far:cousins"
+    ],
+    "chambelan": [
+     "near:dama"
+    ],
+    "primo": [
+     "far:flowers"
+    ]
+   },
+   "dresses": [
+    "short",
+    "gown"
+   ],
+   "answers": {
+    "short": 0,
+    "gown": 1
+   },
+   "what_if_steps": 14,
+   "wishes_that_only_help": [
+    "primo far:flowers"
+   ],
+   "solutions": [
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       2,
+       4
+      ],
+      "abuelo": [
+       2,
+       3
+      ],
+      "madrina": [
+       4,
+       3
+      ],
+      "cake": [
+       4,
+       4
+      ],
+      "cousins": [
+       3,
+       1
+      ],
+      "foto": [
+       2,
+       6
+      ],
+      "hermanito": [
+       2,
+       2
+      ],
+      "dots": [
+       2,
+       1
+      ],
+      "tio": [
+       2,
+       0
+      ],
+      "dama": [
+       1,
+       2
+      ],
+      "chambelan": [
+       1,
+       1
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "number": 15,
+   "moment": "The comadre",
+   "name": "Not speaking to Tía",
+   "line": "They haven’t talked since the Cretaceous. It was about a hat.",
+   "map": [
+    "##M..#",
+    "#.c..#",
+    "#.c...",
+    "##S.##",
+    ".TF.##",
+    "....##"
+   ],
+   "pieces": [
+    "abuela",
+    "tio",
+    "abuelo",
+    "foto",
+    "dama",
+    "chambelan",
+    "papa",
+    "tia",
+    "stripes",
+    "comadre",
+    "hermanito",
+    "dots",
+    "primo",
+    "flowers"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "tio": [
+     "alone"
+    ],
+    "abuelo": [
+     "near:abuela",
+     "near:speaker"
+    ],
+    "foto": [
+     "see"
+    ],
+    "dama": [
+     "see",
+     "near:flowers"
+    ],
+    "chambelan": [
+     "near:dama"
+    ],
+    "papa": [
+     "walk"
+    ],
+    "tia": [
+     "near:stripes",
+     "far:fan"
+    ],
+    "comadre": [
+     "far:tia",
+     "near:flowers"
+    ],
+    "hermanito": [
+     "near:dots",
+     "see"
+    ],
+    "primo": [
+     "far:flowers"
+    ]
+   },
+   "dresses": [
+    "short"
+   ],
+   "answers": {
+    "short": 1
+   },
+   "what_if_steps": 22,
+   "wishes_that_only_help": [
+    "comadre far:tia",
+    "primo far:flowers"
+   ],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       2,
+       3
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "abuelo": [
+       3,
+       3
+      ],
+      "foto": [
+       2,
+       4
+      ],
+      "dama": [
+       5,
+       1
+      ],
+      "chambelan": [
+       5,
+       2
+      ],
+      "papa": [
+       2,
+       1
+      ],
+      "tia": [
+       5,
+       3
+      ],
+      "stripes": [
+       4,
+       3
+      ],
+      "comadre": [
+       4,
+       0
+      ],
+      "hermanito": [
+       1,
+       4
+      ],
+      "dots": [
+       0,
+       4
+      ],
+      "primo": [
+       2,
+       5
+      ],
+      "flowers": [
+       5,
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "number": 16,
+   "moment": "The whole family",
+   "name": "Fifteen at last",
+   "line": "Everybody I love is in one room. Oh no. Everybody I love is in one room.",
+   "map": [
+    "....M#",
+    "....c#",
+    "##..c#",
+    "#..TS.",
+    "###..#",
+    "###.##"
+   ],
+   "pieces": [
+    "abuela",
+    "foto",
+    "papa",
+    "tio",
+    "abuelo",
+    "tia",
+    "stripes",
+    "primo",
+    "flowers",
+    "comadre",
+    "dama",
+    "chambelan",
+    "madrina",
+    "cake",
+    "cousins"
+   ],
+   "wishes": {
+    "abuela": [
+     "see"
+    ],
+    "foto": [
+     "see"
+    ],
+    "papa": [
+     "walk"
+    ],
+    "tio": [
+     "alone"
+    ],
+    "abuelo": [
+     "near:abuela",
+     "near:speaker"
+    ],
+    "tia": [
+     "near:stripes",
+     "see"
+    ],
+    "primo": [
+     "far:flowers"
+    ],
+    "comadre": [
+     "far:tia",
+     "near:flowers"
+    ],
+    "dama": [
+     "see",
+     "near:flowers"
+    ],
+    "chambelan": [
+     "near:dama"
+    ],
+    "madrina": [
+     "near:cake"
+    ],
+    "cousins": [
+     "cake",
+     "far:abuela"
+    ]
+   },
+   "dresses": [
+    "short",
+    "gown"
+   ],
+   "answers": {
+    "short": 1,
+    "gown": 56
+   },
+   "what_if_steps": 26,
+   "wishes_that_only_help": [
+    "abuela see",
+    "primo far:flowers",
+    "comadre far:tia"
+   ],
+   "solutions": [
+    {
+     "dress": "short",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       3,
+       5
+      ],
+      "papa": [
+       2,
+       3
+      ],
+      "tio": [
+       0,
+       3
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       2,
+       2
+      ],
+      "stripes": [
+       3,
+       2
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       0,
+       2
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       2
+      ],
+      "chambelan": [
+       1,
+       1
+      ],
+      "madrina": [
+       1,
+       0
+      ],
+      "cake": [
+       0,
+       0
+      ],
+      "cousins": [
+       3,
+       1
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       2,
+       3
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       3,
+       1
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       0
+      ],
+      "stripes": [
+       0,
+       0
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       1
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       2
+      ],
+      "chambelan": [
+       1,
+       3
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cake": [
+       3,
+       2
+      ],
+      "cousins": [
+       3,
+       5
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       2,
+       3
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       3,
+       5
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       0
+      ],
+      "stripes": [
+       0,
+       0
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       1
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       2
+      ],
+      "chambelan": [
+       2,
+       2
+      ],
+      "madrina": [
+       3,
+       2
+      ],
+      "cake": [
+       3,
+       1
+      ],
+      "cousins": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       3,
+       5
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       1,
+       0
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       2
+      ],
+      "stripes": [
+       1,
+       1
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       2,
+       2
+      ],
+      "comadre": [
+       3,
+       2
+      ],
+      "dama": [
+       2,
+       3
+      ],
+      "chambelan": [
+       1,
+       3
+      ],
+      "madrina": [
+       0,
+       1
+      ],
+      "cake": [
+       0,
+       0
+      ],
+      "cousins": [
+       3,
+       1
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       2,
+       3
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       3,
+       1
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       2
+      ],
+      "stripes": [
+       1,
+       3
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       1
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       0
+      ],
+      "chambelan": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cake": [
+       3,
+       2
+      ],
+      "cousins": [
+       3,
+       5
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       2,
+       3
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       3,
+       5
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       2
+      ],
+      "stripes": [
+       2,
+       2
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       1
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       0
+      ],
+      "chambelan": [
+       0,
+       0
+      ],
+      "madrina": [
+       3,
+       2
+      ],
+      "cake": [
+       3,
+       1
+      ],
+      "cousins": [
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       2,
+       3
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       3,
+       1
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       3
+      ],
+      "stripes": [
+       1,
+       2
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       1
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       0
+      ],
+      "chambelan": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cake": [
+       3,
+       2
+      ],
+      "cousins": [
+       3,
+       5
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       1,
+       2
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       3,
+       1
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       3
+      ],
+      "stripes": [
+       2,
+       3
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       1
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       0
+      ],
+      "chambelan": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cake": [
+       3,
+       2
+      ],
+      "cousins": [
+       3,
+       5
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       3,
+       5
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       3,
+       1
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       3
+      ],
+      "stripes": [
+       2,
+       3
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       1
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       0
+      ],
+      "chambelan": [
+       0,
+       0
+      ],
+      "madrina": [
+       2,
+       2
+      ],
+      "cake": [
+       3,
+       2
+      ],
+      "cousins": [
+       1,
+       2
+      ]
+     }
+    },
+    {
+     "dress": "gown",
+     "places": {
+      "abuela": [
+       4,
+       3
+      ],
+      "foto": [
+       1,
+       0
+      ],
+      "papa": [
+       0,
+       2
+      ],
+      "tio": [
+       3,
+       5
+      ],
+      "abuelo": [
+       4,
+       4
+      ],
+      "tia": [
+       1,
+       3
+      ],
+      "stripes": [
+       2,
+       3
+      ],
+      "primo": [
+       5,
+       3
+      ],
+      "flowers": [
+       1,
+       1
+      ],
+      "comadre": [
+       0,
+       1
+      ],
+      "dama": [
+       1,
+       2
+      ],
+      "chambelan": [
+       2,
+       2
+      ],
+      "madrina": [
+       3,
+       2
+      ],
+      "cake": [
+       3,
+       1
+      ],
+      "cousins": [
+       0,
+       0
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
