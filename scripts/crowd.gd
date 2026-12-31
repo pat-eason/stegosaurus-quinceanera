@@ -4,15 +4,16 @@ extends Node3D
 ## places to stand, tell it what to watch, and call startle() when it all goes
 ## wrong: the shock spreads outward and every pupil swings toward the trouble.
 
-const COLORS := [ # Felt, trim and cloth.
-	[Color("7fae5d"), Color("e8743b"), Color("f3c14b")], [Color("5aa7a0"), Color("f0b23c"), Color("e2557c")],
-	[Color("d9708b"), Color("50b5a6"), Color("fff0dc")], [Color("9a7cc4"), Color("f3b63f"), Color("5aa86a")],
-	[Color("e39a4a"), Color("8a5fb0"), Color("4fa7a3")], [Color("d8604a"), Color("f5d9a0"), Color("3f7fc0")],
-	[Color("6f9fd0"), Color("f08a5b"), Color("fbe08a")], [Color("c9a57a"), Color("c84462"), Color("7fc4b8")],
-	[Color("eec25a"), Color("d9486e"), Color("7a68b8")], [Color("4d8f78"), Color("f29ab2"), Color("f6e2b8")],
+const Act := CrowdPuppet.Act
+const COLORS := [ # Neighbors share cloth, but have different felt and trim.
+	[Color("85ab85"), Color("f5c677"), Color("79baa4")], [Color("cd9079"), Color("b5e1be"), Color("41978f")],
+	[Color("72aba5"), Color("faad73"), Color("ce6881")], [Color("ba86a6"), Color("ac536c"), Color("f1a786")],
+	[Color("c99a61"), Color("e1e9bc"), Color("7fb8d3")], [Color("84ad94"), Color("99d3dc"), Color("527fa7")],
+	[Color("9694bd"), Color("cf7754"), Color("efd082")], [Color("74a6a2"), Color("f6c788"), Color("db8564")],
+	[Color("cd807c"), Color("daa6ce"), Color("836398")], [Color("d9ac65"), Color("efb888"), Color("af89bb")],
 ]
 
-static var _cast: Array = [] # Of [meshes, band], one for each shape.
+static var _cast: Array = [] # Four outfits per shape.
 static var _poses: ImageTexture
 
 ## Real shadows cost a second drawing of everyone. A soft patch is always there.
@@ -45,13 +46,35 @@ func fill(places: Array[Transform3D], chance := 7) -> void:
 	var rows := []
 	for kind in _cast.size() * CrowdPuppet.OUTFITS:
 		rows.append([])
+	var neighbors := {}
+	var pairs := {}
+	var uncles: Array[Vector3] = []
+	var styles: Array[int] = []
+	var falls: Array[Vector3] = []
 	var last := -1
 	for place in places:
 		var shape := random.randi() % _cast.size()
 		if shape == last: # Neighbors look different.
 			shape = (shape + 1) % _cast.size()
 		last = shape
-		rows[shape * CrowdPuppet.OUTFITS + random.randi() % CrowdPuppet.OUTFITS].append(place)
+		var outfit := random.randi() % CrowdPuppet.OUTFITS
+		# Break up runs of hats. Sometimes two neighbors have a secret.
+		var cell := Vector2i(roundi(place.origin.x / 0.62), roundi(place.origin.z / 0.60))
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if not neighbors.has(cell + step):
+				continue
+			var other: Transform3D = neighbors[cell + step][0]
+			var local := place.basis.inverse() * (other.origin - place.origin)
+			var next: int = neighbors[cell + step][1]
+			if next == 2 and absf(local.x) > 0.41 and not pairs.has(other) and random.randf() < 0.42:
+				pairs[other] = place.origin
+				pairs[place] = other.origin
+				outfit = 2
+				break
+			if next == outfit:
+				outfit = (outfit + 1) % CrowdPuppet.OUTFITS
+		neighbors[cell] = [place, outfit]
+		rows[shape * CrowdPuppet.OUTFITS + outfit].append(place)
 	for kind in rows.size():
 		var shape := kind / CrowdPuppet.OUTFITS
 		var outfit := kind % CrowdPuppet.OUTFITS
@@ -62,12 +85,40 @@ func fill(places: Array[Transform3D], chance := 7) -> void:
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_custom_data = true
-		many.mesh = _cast[shape][0][outfit]
+		many.mesh = _cast[shape][outfit]
 		many.instance_count = rows[kind].size()
 		for i in rows[kind].size():
-			var size := random.randf_range(0.88, 1.12) * (0.66 if random.randf() < 0.16 else 1.0) # Some are children.
-			many.set_instance_transform(i, rows[kind][i] * Transform3D(Basis(Vector3.UP, random.randf_range(-0.35, 0.35)) * Basis.from_scale(Vector3.ONE * size), Vector3.ZERO))
-			many.set_instance_custom_data(i, _person(random, outfit + 1))
+			var place: Transform3D = rows[kind][i]
+			var kid := outfit == 0 and random.randf() < 0.58
+			var size := random.randf_range(0.9, 1.09) * (0.64 if kid else 1.0)
+			var facing := Basis(Vector3.UP, random.randf_range(-0.36, 0.36))
+			var person := _person(random, outfit + 1, place.origin, kid)
+			if outfit == 1:
+				# Nearby uncles pick different hats and whiskers.
+				var available := [0, 1, 2, 3]
+				for j in uncles.size():
+					if place.origin.distance_squared_to(uncles[j]) < 1.0 and available.size() > 1:
+						available.erase(styles[j])
+				var style: int = available[int(person.r) % available.size()]
+				uncles.append(place.origin)
+				styles.append(style)
+				person.b += style * 100
+			if person.g == Act.FAINT:
+				# Long necks and near neighbors need more room than a seat.
+				if shape == 0:
+					person.g = Act.GASP
+				for seat in falls:
+					if seat.distance_squared_to(place.origin) < 1.1:
+						person.g = Act.GASP
+						break
+				if person.g == Act.FAINT:
+					falls.append(place.origin)
+			if pairs.has(place):
+				var friend: Vector3 = place.basis.inverse() * (pairs[place] - place.origin)
+				facing = Basis(Vector3.UP, -signf(friend.x) * 0.52)
+				person.a = Act.WHISPER if friend.x < 0 else Act.CHAT
+			many.set_instance_transform(i, place * Transform3D(facing.scaled(Vector3.ONE * size), Vector3.ZERO))
+			many.set_instance_custom_data(i, person)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
 		node.material_override = _materials[-1]
@@ -86,7 +137,6 @@ func _material(shape: int) -> ShaderMaterial:
 	for column: Array in [[&"skins", 0], [&"accents", 1], [&"cloths", 2]]:
 		mat.set_shader_parameter(column[0], COLORS.map(func(set_of: Array) -> Color: return set_of[column[1]]))
 	mat.set_shader_parameter(&"first_row", shape * CrowdPuppet.Act.size() * CrowdPuppet.POSES)
-	mat.set_shader_parameter(&"band", _cast[shape][1])
 	return mat
 
 
@@ -120,14 +170,24 @@ func _tell(what: StringName, value: Variant) -> void:
 		mat.set_shader_parameter(what, value)
 
 
-## A temper and an outfit: when in the loop, what shock does to them, what they
-## wear, and what they do the rest of the time.
-func _person(random: RandomNumberGenerator, outfit: int) -> Color:
-	var usual := [CrowdPuppet.Act.CHAT, CrowdPuppet.Act.CHAT, CrowdPuppet.Act.CHAT, CrowdPuppet.Act.DANCE, CrowdPuppet.Act.DANCE,
-		CrowdPuppet.Act.CHEER, CrowdPuppet.Act.DOZE]
-	var shock := [CrowdPuppet.Act.GASP, CrowdPuppet.Act.GASP, CrowdPuppet.Act.GASP, CrowdPuppet.Act.LAUGH, CrowdPuppet.Act.FAINT]
+## Phase, reaction, clothing and everyday act. The hundreds digit picks a hat.
+func _person(random: RandomNumberGenerator, outfit: int, at: Vector3, kid: bool) -> Color:
+	var usual: Array
+	var shock := [Act.GASP, Act.GASP, Act.LAUGH, Act.FAINT]
+	match outfit:
+		1:
+			usual = [Act.CHEER, Act.CHEER, Act.DANCE] if kid else [Act.SULK, Act.SULK, Act.DOZE]
+			shock = [Act.LAUGH, Act.LAUGH, Act.GASP]
+		2:
+			usual = [Act.FOLD, Act.FOLD, Act.DOZE, Act.DANCE]
+		3:
+			usual = [Act.WHISPER, Act.WHISPER, Act.CHAT, Act.DANCE]
+		4:
+			usual = [Act.DOZE, Act.CHAT, Act.CHEER]
+	var family := posmod(floori(at.x / 2.0) + 3 * floori(at.z / 1.8), 5)
+	var palette := family * 2 + random.randi() % 2
 	return Color(random.randi() % CrowdPuppet.POSES, shock[random.randi() % shock.size()],
-		random.randi() % COLORS.size() + 10 * outfit, usual[random.randi() % usual.size()])
+		palette + 10 * outfit + (100 if kid else 0), usual[random.randi() % usual.size()])
 
 
 ## One soft patch under each guest, all in one call.
@@ -161,6 +221,6 @@ func _prepare() -> void:
 		if not film:
 			film = Image.create_empty(96, tall * CrowdPuppet.SHAPES.size(), false, Image.FORMAT_RGBAH)
 		film.blit_rect(puppet.recording, Rect2i(Vector2i.ZERO, puppet.recording.get_size()), Vector2i(0, shape * tall))
-		_cast.append([puppet.meshes, puppet.band])
+		_cast.append(puppet.meshes)
 		puppet.free()
 	_poses = ImageTexture.create_from_image(film)
