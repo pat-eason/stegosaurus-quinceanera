@@ -43,11 +43,13 @@ static func take(under: Node) -> void:
 		camera.position = Vector3(0.25, high + 0.12, -far)
 		camera.look_at(Vector3(0, high, 0))
 		guest.look_at_point(camera.position)
-		for frame in 14:
+		for frame in 9:
 			await under.get_tree().process_frame
 		if not is_instance_valid(under) or not under.is_inside_tree():
 			return
 		await RenderingServer.frame_post_draw
+		if not is_instance_valid(under) or not under.is_inside_tree():
+			return
 		faces[String(WHO[i])] = ImageTexture.create_from_image(studio.get_texture().get_image())
 		guest.free()
 	studio.queue_free()

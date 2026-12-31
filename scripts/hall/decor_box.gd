@@ -115,7 +115,7 @@ func _choice(kind: String) -> FeltButton:
 	var button := FeltButton.new(&"petal")
 	button.padding = Vector4.ONE * 3.0
 	button.custom_minimum_size = Vector2.ONE * _side()
-	var named: String = Decor.LIST[kind].name
+	var named: String = Things.facts(Things.family_of(kind), kind).name
 	button.accessibility_name = named
 	button.tooltip_text = named
 	if _pictures.has(kind):
@@ -163,9 +163,14 @@ func first() -> Control:
 		func(b: FeltButton) -> bool: return b.has_meta(&"kind")).front()
 
 
+## Everything the box could ever hold.
+func pictured() -> Array:
+	return Decor.LIST.keys()
+
+
 ## Photographs every piece once, a few each frame, for the pictures in the box.
 func take_pictures() -> void:
-	if DisplayServer.get_name() == "headless" or _pictures.size() == Decor.LIST.size():
+	if DisplayServer.get_name() == "headless" or pictured().all(func(kind: String) -> bool: return _pictures.has(kind)):
 		return
 	var studio := SubViewport.new()
 	studio.size = Vector2i(176, 176)
@@ -186,14 +191,15 @@ func take_pictures() -> void:
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	studio.add_child(camera)
-	for kind: String in Decor.LIST:
+	for kind: String in pictured():
 		if _pictures.has(kind):
 			continue
-		var size_of: Vector3 = Decor.LIST[kind].size
-		var piece := Things.make("decor", kind, 0)
+		var family := Things.family_of(kind)
+		var size_of: Vector3 = Things.facts(family, kind).size
+		var piece := Things.make(family, kind, 0)
 		studio.add_child(piece)
-		var on_wall: bool = Decor.LIST[kind].where == "wall"
-		var middle := Vector3.ZERO if on_wall else Vector3(0, size_of.y / 2, 0)
+		var on_wall := Things.on_wall(family, kind)
+		var middle := Vector3.ZERO if on_wall else Vector3(0, size_of.y / 2 * (-1.0 if Things.hangs(family, kind) else 1.0), 0)
 		camera.rotation_degrees = Vector3(0, 0, 0) if on_wall else Vector3(-55 if size_of.y < 0.1 else -24, 18, 0)
 		camera.position = middle + camera.basis.z * 5.0
 		camera.size = maxf(size_of.x, maxf(size_of.y, size_of.z * 0.7)) * 1.22

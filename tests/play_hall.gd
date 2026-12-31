@@ -9,6 +9,7 @@ func _whole_stage() -> void:
 		Engine.time_scale = 2.0 # A gliding hand overshoots when time runs too fast.
 		await _act(&"down")
 	await _press_side()
+	await _choose("Fix up the hall", game._modal)
 	await _until(func() -> bool: return game.part == &"hall", "the hall")
 	var hall := game.stage.activity as HallParty
 	await _pause(4.5 if film else 1.0)
@@ -47,13 +48,6 @@ func _whole_stage() -> void:
 	else:
 		await _act(&"back")
 	await _until(func() -> bool: return game.part == &"title", "the title")
-
-
-func _press_side() -> void:
-	if _points():
-		await _tap(game._side.get_global_rect().get_center())
-	else:
-		await _act(&"reset")
 
 
 func _lean(way: StringName, down: bool) -> void:

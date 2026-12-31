@@ -267,7 +267,8 @@ static func post(of: Dictionary, wide: float) -> PanelContainer:
 		column.add_child(picture)
 	var likes := absi(hash(of.caption)) % 180 + 24
 	var count := Cloth.row(8)
-	var marks := [["stomped", str(likes)], ["roar", str(of.comments.size())], ["share", ""]]
+	var bones := app == "facebones"
+	var marks := [["bone" if bones else "stomped", str(likes)], ["grumble" if bones and of.get("mood", 0) < 0 else "roar", str(of.comments.size())], ["share", ""]]
 	for mark: Array in marks:
 		count.add_child(Cloth.picture(Apps.picture(mark[0]), Vector2(30, 30)))
 		if mark[1] != "":

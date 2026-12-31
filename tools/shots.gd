@@ -66,6 +66,8 @@ func _ready() -> void:
 			for i in 12:
 				_game.stage.activity.drag(Vector2(at[0], at[1]).lerp(Vector2(at[2], at[3]), (i + 1) / 12.0))
 				await get_tree().process_frame
+		elif step.begins_with("pick:"): # pick:dress=gown, as answered in the interviews
+			Run.choose(step.trim_prefix("pick:").get_slice("=", 0), step.get_slice("=", 1))
 		elif step.begins_with("tool:"): # tool:3, the fourth on the rack
 			_game.stage.activity.use_tool(int(step.trim_prefix("tool:")))
 			await get_tree().create_timer(0.8).timeout

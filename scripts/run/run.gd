@@ -28,7 +28,7 @@ static func open(game: Game, step: StringName) -> void:
 
 
 static func next(game: Game) -> void:
-	open(game, STEPS[mini(int(made().get("step", 0)) + 1, STEPS.size() - 1)])
+	open(game, STEPS[mini(STEPS.find(game.part) + 1, STEPS.size() - 1)])
 
 
 static func start_over() -> void:

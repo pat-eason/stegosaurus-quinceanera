@@ -332,6 +332,8 @@ func _show_wishes() -> void:
 	for old in _wishes.get_children():
 		_wishes.remove_child(old)
 		old.queue_free()
+	if not stage.activity: # Between two of them.
+		return
 	_wishes.visible = not stage.activity.wide and not _note.visible
 	for wish: Array in WISHES:
 		_wishes.add_child(Kit.wish(wish[2 if Cloth.compact else 1], Party.wished(wish[0])))
@@ -649,6 +651,22 @@ func close_modal() -> void:
 			_focus_before.grab_focus()
 		else:
 			_find_focus()
+
+
+## The two shorter games from the comparison, as equals.
+func open_games() -> void:
+	open_modal("Quick games", func(list: VBoxContainer) -> void:
+		for game_of: Array in [["Seat the family", &"puzzle", "guests"], ["Fix up the hall", &"hall", "location"]]:
+			var button := FeltButton.make(game_of[0], &"marigold", game_of[2])
+			button.size_flags_horizontal = SIZE_EXPAND_FILL
+			button.pressed.connect(func() -> void:
+				close_modal()
+				go(game_of[1]))
+			list.add_child(button)
+		var back := FeltButton.make("Back", &"petal")
+		back.size_flags_horizontal = SIZE_EXPAND_FILL
+		back.pressed.connect(close_modal)
+		list.add_child(back))
 
 
 func open_settings() -> void:

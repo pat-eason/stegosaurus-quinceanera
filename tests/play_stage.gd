@@ -150,10 +150,17 @@ func _press_main() -> void:
 		await _act(&"main")
 
 
+func _press_side() -> void:
+	if _points():
+		await _tap(game._side.get_global_rect().get_center())
+	else:
+		await _act(&"reset")
+
+
 ## Finds a button in the tray by its words and presses it.
-func _choose(words: String) -> void:
+func _choose(words: String, among: Node = null) -> void:
 	var button: FeltButton
-	for found: FeltButton in game._choices.find_children("*", "FeltButton", true, false):
+	for found: FeltButton in (among if among else game._choices).find_children("*", "FeltButton", true, false):
 		if found.accessibility_name.begins_with(words):
 			button = found
 	_check(button != null, "no button called " + words)

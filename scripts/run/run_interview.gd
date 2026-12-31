@@ -1,1 +1,339 @@
+class_name RunInterview
 extends Activity
+## Everybody drops by the clean hall to say what they want. Estela says one
+## thing and her tail says another. The family says exactly what it wants, at
+## length.
+
+const HAND := Vector3(0, 0, -0.9)
+## What Estela is asked: the word in her file, where the choice is kept, and
+## the two things on offer. The first is what her tail wants.
+const ASKED := [
+	["Dress", "dress", ["gown", "The big gown"], ["short", "The small dress"]],
+	["Music", "music", ["records", "Abuelo’s records"], ["dj", "A DJ"]],
+	["Flowers", "flowers", ["marigolds", "Marigolds"], ["none", "No flowers"]],
+	["Her tail", "tail", ["ribbon", "A ribbon"], ["coat", "A little coat"]],
+]
+const FAMILY: Array[StringName] = [&"abuela", &"papa", &"tia", &"primo", &"cousins", &"madrina", &"tio"]
+const COLORS := {&"abuela": &"petal", &"papa": &"sky", &"tia": &"petal", &"primo": &"sky", &"cousins": &"marigold", &"madrina": &"petal", &"tio": &"sky"}
+
+var _steps: Array = []
+var _at := 0
+var _who: Node3D
+var _estela: Estela
+var _props := Node3D.new()
+var _card := FeltPatch.new(&"milk")
+var _choices: Array[FeltButton] = []
+var _clock := 0.0
+var _true_side := 0
+
+
+func _init() -> void:
+	wide = true
+	pitch = -13.0
+	turned = 0.0
+	middle = Vector3(0, 0.62, 0)
+	reach = Vector2(4.6, 2.35)
+	sharp = 0.6
+	shelf = 150.0
+
+
+func _ready() -> void:
+	add_child(RunHall.open(Run.made().get("decor", {})))
+	add_child(_props)
+	stage().add_child(_card)
+	tree_exiting.connect(_card.queue_free)
+	shelf = 118.0 if Cloth.compact else 176.0
+	var cast := Run.text("estela_cast")
+	for i in ASKED.size():
+		_steps.append({"who": &"estela", "ask": i, "words": cast.estela.wants[i][1]})
+	for guest in FAMILY:
+		var facts := _facts(guest)
+		_steps.append({"who": guest, "words": facts.opener})
+		for wish: String in HallRules.WISHES[String(guest)]:
+			_steps.append({"who": guest, "words": clue(guest, wish), "wish": wish})
+	_steps.append({"who": &"estela", "words": cast.estela.lines[2]})
+	_at = clampi(int(Run.made().get("asked", 0)), 0, _steps.size() - 1)
+	_show.call_deferred()
+
+
+static func _facts(who: StringName) -> Dictionary:
+	for guest: Dictionary in Run.text("estela_cast").guests:
+		if guest.id == String(who):
+			return guest
+	return {}
+
+
+## A guest's own words for one of their wishes.
+static func clue(who: StringName, wish: String) -> String:
+	var cast := Run.text("estela_cast")
+	var key := "%s:%s" % [who, wish]
+	if cast.hall_clues.has(key):
+		return cast.hall_clues[key]
+	var facts := _facts(who)
+	if facts.is_empty():
+		return ""
+	var old: String = {"near:balloons": "near:stripes", "far:garland": "far:flowers"}.get(wish, wish)
+	return facts.clues.get(old, facts.opener)
+
+
+func heading() -> String:
+	return "Meet the family"
+
+
+func progress() -> String:
+	return "%d of %d heard" % [_at, _steps.size()]
+
+
+func job() -> String:
+	return "interviewing"
+
+
+func focus_point() -> Vector3:
+	return Vector3(0, 0.6, 0)
+
+
+# --- One question at a time -------------------------------------------------
+
+func _show() -> void:
+	var step: Dictionary = _steps[_at]
+	var new_face: bool = _at == 0 or not _who or _who.get_meta(&"who") != step.who
+	if new_face:
+		_welcome(step.who)
+	for old in _props.get_children():
+		old.queue_free()
+	_choices.clear()
+	_true_side = 0
+	var asking := step.has("ask")
+	if asking:
+		_offer(ASKED[step.ask])
+	elif _who is Guest:
+		_who.boing(3.0)
+	if _estela:
+		_estela.cheering = not asking
+	Sounds.play(&"pop", 1.1)
+	_write(step, asking)
+	Run.made()["asked"] = _at
+	Party.save()
+	changed.emit()
+	rebuild.emit()
+
+
+## Hops in from the door, and whoever was there hops off.
+func _welcome(who: StringName) -> void:
+	if _who:
+		var old := _who
+		hop(old, Vector3(5.2, 0, 0.4), 0.7, 0.5).tween_callback(old.queue_free)
+	_estela = null
+	if who == &"estela":
+		_estela = Estela.new()
+		_who = _estela
+	else:
+		_who = Guest.create(who)
+	add_child(_who)
+	_who.set_meta(&"who", who)
+	if who == &"estela" and Run.pick("tail") == "ribbon":
+		Run.dress(_estela)
+	_who.rotation.y = PI
+	_who.position = Vector3(-4.8, 0, -0.4)
+	hop(_who, Vector3.ZERO, 0.75, 0.45)
+	if _who is Guest:
+		_who.asleep = false
+
+
+func _write(step: Dictionary, asking: bool) -> void:
+	var names := {&"estela": "Estela"}
+	names.merge(Placement.NAMES)
+	var column := Cloth.column(4 if Cloth.compact else 8)
+	var top := Cloth.row(12)
+	top.add_child(Cloth.label(_facts(step.who).get("name", names[step.who]) if step.who != &"primo" else "Primo Chuy", &"heading", Cloth.color(&"rosa")))
+	column.add_child(top)
+	var words := Cloth.words(step.words, &"body" if Cloth.compact else &"speech")
+	column.add_child(words)
+	if asking:
+		var row := Cloth.row(16)
+		var of: Array = ASKED[step.ask]
+		var order := [2, 3] if step.ask % 2 else [3, 2]
+		for i: int in order:
+			var button := FeltButton.make(of[i][1], &"sky", "", &"", &"label")
+			button.pressed.connect(_choose.bind(of[1], of[i][0], i == 2))
+			row.add_child(button)
+			_choices.append(button)
+		column.add_child(row)
+	_card.padding = Vector4(18, 10, 18, 12) if Cloth.compact else Vector4(28, 16, 28, 20)
+	_card.fill(column)
+	_card.refresh()
+	if Controls.steers() and asking:
+		_choices[0].grab_focus.call_deferred()
+	elif Controls.steers():
+		stage().grab_focus.call_deferred()
+
+
+func _process(delta: float) -> void:
+	var area := game.floor_area()
+	var wide_by := minf(area.size.x, 860.0)
+	_card.size = Vector2(wide_by, _card.get_combined_minimum_size().y)
+	_card.position = Vector2(area.position.x, area.end.y - _card.size.y)
+	var eye := stage().camera.global_position
+	if _who is Guest:
+		_who.look_at_point(eye)
+	if not _estela:
+		return
+	_clock += delta
+	if _true_side == 0:
+		_estela.look_at_point(eye)
+		_estela.tail_swing = sin(_clock * 5.0) * 0.18
+		return
+	# Her face stays polite and turns to the other one. Her tail does not.
+	_estela.look_at_point(Vector3(-_true_side * 1.6, 0.6, 1.8))
+	var giving_in := smoothstep(0.8, 1.6, _clock)
+	_estela.rotation.y = PI + _true_side * -0.62 * giving_in
+	_estela.tail_swing = _true_side * -0.10 + sin(_clock * 9.0) * 0.16 * giving_in
+
+
+func _choose(what: String, value: String, right: bool) -> void:
+	Run.choose(what, value)
+	Sounds.play(&"chime" if right else &"pat")
+	if right:
+		Controls.buzz(0.4)
+	_go_on()
+
+
+func _go_on() -> void:
+	if _at >= _steps.size() - 1:
+		Run.made()["asked"] = 0
+		Run.next(game)
+		return
+	_at += 1
+	_show()
+
+
+func main_button() -> Array:
+	if _steps.is_empty() or _steps[_at].has("ask"):
+		return ["", "", false]
+	return ["Decorate" if _at == _steps.size() - 1 else "Go on", "decorations" if _at == _steps.size() - 1 else "done", true]
+
+
+func main() -> void:
+	if not _steps[_at].has("ask"):
+		_go_on()
+
+
+func side_button() -> Array:
+	return ["", "", false]
+
+
+func can_undo() -> bool:
+	return _at > 0
+
+
+func undo() -> void:
+	_at -= 1
+	_show()
+
+
+func confirm() -> void:
+	if _choices.is_empty():
+		main()
+
+
+func move(_way: Vector2i) -> bool:
+	return false
+
+
+func next_to(from: Control, way: Vector2i) -> Control:
+	if _choices.is_empty():
+		return null
+	if from == stage():
+		return _choices[0]
+	var here := _choices.find(from)
+	if here >= 0 and way.x != 0 and here + way.x in [0, 1]:
+		return _choices[here + way.x]
+	return null
+
+
+func prompts() -> Array:
+	return [[&"confirm", "Go on"]] if _choices.is_empty() else []
+
+
+func press(_point: Vector2) -> void:
+	if _who is Guest:
+		_who.boing(4.0)
+		Sounds.play(&"boing", 1.3)
+
+
+func hint() -> String:
+	if _steps[_at].has("ask"):
+		return "Don’t listen to her. Watch the other end."
+	return "Remember what they say. You’ll be the one finding them a place."
+
+
+# --- What Estela is offered -------------------------------------------------
+
+func _offer(of: Array) -> void:
+	_clock = 0.0
+	# The buttons are in the same order as the things: left, then right.
+	var first := ASKED.find(of) % 2 == 1
+	for i in 2:
+		var right_one := (i == 0) == first
+		var side := -1 if i == 0 else 1
+		var piece := _prop(of[1], (of[2] if right_one else of[3])[0])
+		_props.add_child(piece)
+		piece.position = Vector3(side * 1.55, 0, -0.75)
+		pop(piece, 0.4)
+		if right_one:
+			_true_side = side
+
+
+func _prop(what: String, value: String) -> Node3D:
+	match what:
+		"music":
+			if value == "records":
+				return Things.make("hall", "jukebox", 0)
+			return _speakers()
+		"flowers":
+			return Things.make("decor", "marigold_pot" if value == "marigolds" else "cactus", 0)
+		"tail":
+			var piece := Node3D.new()
+			var stand := Things.make("decor", "stool", 0)
+			piece.add_child(stand)
+			if value == "ribbon":
+				var bow := Run.ribbon(2.3)
+				bow.position.y = 0.78
+				bow.rotation.y = 0.0
+				piece.add_child(bow)
+			else:
+				Felt.add(piece, Felt.lathe([Vector2(0.0, 0.42), Vector2(0.13, 0.42), Vector2(0.2, 0.2), Vector2(0.26, 0.0)], 7, 0.02), Felt.patterned(Felt.Pattern.GINGHAM, Color("8a8f98"), Color("6e737d"), 5.0), Vector3(0, 0.45, 0))
+				for i in 3:
+					Felt.add(piece, Felt.ball(0.028), Felt.material(Color("3a1733"), false), Vector3(0, 0.56 + i * 0.1, 0.24 - i * 0.03))
+			return piece
+	return _dress(value == "gown")
+
+
+func _dress(big: bool) -> Node3D:
+	var piece := Node3D.new()
+	var cloth := Felt.patterned(Felt.Pattern.GINGHAM if big else Felt.Pattern.DOTS, Color("f8b8cb") if big else Color("a8dec6"), Color("e8759b") if big else Color("f2fbef"), 5.0)
+	var trim := Felt.material(Color("fff3dc"), false)
+	Felt.add(piece, Felt.pill(0.025, 1.3), Felt.material(Color("bd8d5c"), false), Vector3(0, 0.65, -0.05))
+	Felt.add(piece, Felt.pill(0.022, 0.5), Felt.material(Color("bd8d5c"), false), Vector3(0, 1.2, 0), Vector3.ONE, Vector3(0, 0, 90))
+	var wide := 0.72 if big else 0.36
+	var low := 0.05 if big else 0.45
+	Felt.add(piece, Felt.lathe([Vector2(0.13, 1.18), Vector2(0.17, 1.0), Vector2(0.12, 0.84), Vector2(wide * 0.62, lerpf(0.84, low, 0.45)), Vector2(wide, low)], 9, 0.045 if big else 0.02), cloth, Vector3.ZERO)
+	for side: int in [-1, 1]:
+		Felt.add(piece, Felt.ball(0.12 if big else 0.07), cloth, Vector3(side * 0.2, 1.1, 0))
+	var frill: Array[Transform3D] = []
+	for i in 30:
+		var way := Basis(Vector3.UP, TAU * i / 30)
+		frill.append(Transform3D(way, way * Vector3(0, low + 0.04, wide * 0.98)))
+	Felt.stitches(piece, frill, Vector3(0.11, 0.05, 0.05), Color("fff3dc"))
+	Felt.add(piece, Felt.ball(0.05), trim, Vector3(0, 0.86, 0.14), Vector3(2.2, 0.8, 0.6))
+	return piece
+
+
+func _speakers() -> Node3D:
+	var piece := Node3D.new()
+	var dark := Felt.material(Color("3a2b4d"), false)
+	for i in 2:
+		Felt.add(piece, Felt.box(Vector3(0.62, 0.6, 0.45)), dark, Vector3(0, 0.31 + i * 0.62, 0), Vector3.ONE, Vector3(0, 6 - i * 12, 0))
+		Felt.add(piece, Felt.ball(0.2), Felt.material(Color("7cded0"), false), Vector3(0, 0.31 + i * 0.62, 0.2), Vector3(1, 1, 0.35))
+		Felt.add(piece, Felt.ball(0.09), dark, Vector3(0, 0.31 + i * 0.62, 0.27), Vector3(1, 1, 0.4))
+	return piece

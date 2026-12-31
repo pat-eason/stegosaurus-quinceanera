@@ -13,7 +13,8 @@ func _whole_stage() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--puzzle="):
 			Party.made.puzzle = int(argument.trim_prefix("--puzzle="))
-	await _press_main()
+	await _press_side()
+	await _choose("Seat the family", game._modal)
 	await _until(func() -> bool: return game.part == &"puzzle", "the puzzle")
 	var last := false
 	while not last:
