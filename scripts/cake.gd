@@ -2,7 +2,11 @@ class_name Cake
 extends Node3D
 ## Tío's masterpiece: three wobbly felt tiers on a skirted table.
 
-const TIERS := [[0.27, 0.17], [0.195, 0.155], [0.125, 0.13]]
+const TIERS := [[0.28, 0.137], [0.204, 0.118], [0.125, 0.098]]
+const RASPBERRY := Color("bc3056")
+const BUTTERCREAM := Color("f7ead2")
+const LILAC := Color("a886cc")
+const CARAMEL := Color("84311f")
 
 ## Felt colors for the three tiers.
 const ICINGS := [
@@ -23,130 +27,211 @@ var _last_motion := Vector3.ZERO
 
 
 func _ready() -> void:
-	var cloth := Felt.patterned(Felt.Pattern.GINGHAM, Color("fff6e6"), Color("4fa7a3"), 9.0)
-	Felt.add(self, Felt.lathe([Vector2(0.0, 0.27), Vector2(0.30, 0.27), Vector2(0.345, 0.255), Vector2(0.36, 0.14), Vector2(0.385, 0.01)], 13, 0.03), cloth)
+	# A low stand towards the front of the square keeps Abuela's feet in view.
+	position.z = -0.105
+	var cloth := Felt.patterned(Felt.Pattern.GINGHAM, Color("fff6e6"), Color("4fa7a3"), 10.0)
+	Felt.add(self, Felt.lathe([Vector2(0.0, 0.113), Vector2(0.34, 0.113),
+		Vector2(0.351, 0.084), Vector2(0.362, 0.005)], 13, 0.02), cloth)
 	var lace := Felt.material(Color("f5e8d2"), false)
-	Felt.add(self, Felt.lathe([Vector2(0.0, 0.284), Vector2(0.35, 0.281), Vector2(0.385, 0.25), Vector2(0.395, 0.20)], 18, 0.014), lace)
-	Felt.stitch_ring(self, Vector3(0, 0.215, 0), 0.392, 36, Vector3(0.03, 0.011, 0.011), false, Color("e0578a"))
-	Felt.add(self, Felt.tube(0.335, 0.335, 0.03), Felt.material(Color("895337"), false), Vector3(0, 0.297, 0))
-	Felt.add(self, Felt.tube(0.305, 0.305, 0.03), Felt.shiny(Color("d9a441")), Vector3(0, 0.317, 0))
+	Felt.add(self, Felt.lathe([Vector2(0.0, 0.125), Vector2(0.35, 0.124),
+		Vector2(0.365, 0.116), Vector2(0.371, 0.088)], 18, 0.013), lace)
+	Felt.stitch_ring(self, Vector3(0, 0.097, 0), 0.37, 36, Vector3(0.03, 0.011, 0.011), false, Color("e0578a"))
+	Felt.add(self, Felt.tube(0.336, 0.34, 0.023), Felt.material(Color("895337"), false), Vector3(0, 0.134, 0))
+	Felt.add(self, Felt.tube(0.322, 0.328, 0.014), Felt.shiny(Color("d9a441")), Vector3(0, 0.15, 0))
+	Felt.merge(self)
 	var colors: Array = ICINGS[icing_choice]
-	var icing := Felt.material(Color("f7ead2"), false)
-	var parent: Node3D = self
-	var height := 0.33
+	var icing := Felt.material(BUTTERCREAM.lerp(colors[0], 0.21), false)
+	var swirl := Felt.lathe([Vector2(0, 0.058), Vector2(0.02, 0.054), Vector2(0.034, 0.042),
+		Vector2(0.04, 0.021), Vector2(0.031, 0.0)], 4, 0.0025, 12)
+	var height := 0.157
 	for i in 3:
 		var tier := Node3D.new()
 		tier.position.y = height
-		parent.add_child(tier)
 		tiers.append(tier)
-		parent = tier
-		_build_tier(tier, i, colors[i], icing)
+		_build_tier(tier, i, colors, icing, swirl)
 		height = TIERS[i][1]
+	_crumbs(tiers[0], TIERS[0][1])
 	_build_topper(tiers[2], TIERS[2][1])
+	# Join each tier before stacking them so it can still sway or be eaten.
+	var parent: Node3D = self
 	for tier in tiers:
-		_join(tier)
+		Felt.merge(tier)
+		parent.add_child(tier)
+		parent = tier
 
 
-## Joins a tier's own parts, leaving the next tier free to sway.
-func _join(tier: Node3D) -> void:
-	var above: Array[Node] = tier.get_children().filter(func(child: Node) -> bool: return child in tiers)
-	for child in above:
-		tier.remove_child(child)
-	Felt.merge(tier)
-	for child in above:
-		tier.add_child(child)
-
-
-func _build_tier(tier: Node3D, i: int, color: Color, icing: Material) -> void:
+func _build_tier(tier: Node3D, i: int, colors: Array, icing: Material, swirl: Mesh) -> void:
 	var radius: float = TIERS[i][0]
 	var tall: float = TIERS[i][1]
 	Felt.add(tier, Felt.lathe([Vector2(0.0, tall), Vector2(radius * 0.92, tall), Vector2(radius, tall * 0.86),
-		Vector2(radius * 1.03, tall * 0.4), Vector2(radius, 0.0)], 0, 0.0, 28), Felt.material(color))
-	# Icing that has run down the side.
-	var drip: Array[Vector2] = [Vector2(0.0, tall + 0.012), Vector2(radius * 0.94, tall + 0.012), Vector2(radius * 1.05, tall * 0.86)]
-	Felt.add(tier, _drips(drip, 7 - i, tall * 0.42, radius * 1.075), icing)
+		Vector2(radius * 1.03, tall * 0.4), Vector2(radius, 0.0)], 0, 0.0, 32), Felt.material(colors[i]))
+	Felt.add(tier, _drips(radius, tall, 8 - i), icing)
 	# A jam stripe, sewn round the middle.
-	Felt.add(tier, Felt.hoop(radius * 0.99, radius * 1.045), Felt.material(Color("b93654"), false), Vector3(0, tall * 0.30, 0))
-	# Piped rosettes around the foot of the tier.
-	var swirl := Felt.lathe([Vector2(0.0, 0.05), Vector2(0.012, 0.04), Vector2(0.026, 0.02), Vector2(0.032, 0.0)], 5, 0.006, 15)
-	var count: int = [16, 12, 8][i]
-	var dollops := MultiMesh.new()
-	dollops.transform_format = MultiMesh.TRANSFORM_3D
-	dollops.mesh = swirl
-	dollops.instance_count = count
+	var jam := Felt.hoop(radius - 0.002, radius + 0.014)
+	jam.ring_segments = 6
+	Felt.add(tier, jam, Felt.material(RASPBERRY, false), Vector3(0, tall * 0.37, 0))
+	# Place the button flowers in the valleys between swirls.
+	var count: int = [12, 9, 6][i]
+	for k: int in [4, 3, 0][i]:
+		var angle := TAU * (k * 3 + 1.5) / count
+		var at := Vector3(sin(angle), 0, cos(angle)) * (radius + 0.013)
+		at.y = tall * 0.42
+		_flower(tier, at, angle, 1.0 - 0.13 * i, [RASPBERRY, LILAC][k % 2])
+	# The piping shares the icing's mesh after merging.
+	var piping := Felt.material([BUTTERCREAM, colors[0], colors[2]][i], false)
+	var shape := Vector3(1.38, 1.0 - 0.08 * i, 0.92)
 	for k in count:
 		var angle := TAU * k / count
-		dollops.set_instance_transform(k, Transform3D(Basis(Vector3.UP, angle), Vector3(sin(angle), 0, cos(angle)) * radius * 1.04))
-	var ring := MultiMeshInstance3D.new()
-	ring.multimesh = dollops
-	ring.material_override = Felt.material([Color("fff8ea"), Color("ee7f9f"), Color("f3b63f")][i], false)
-	tier.add_child(ring)
-	# Felt flowers with button middles.
-	for k in [4, 3, 2][i]:
-		var angle: float = TAU * k / [4, 3, 2][i] + 0.5 + i * 0.7
-		var flower := Node3D.new()
-		flower.position = Vector3(sin(angle), 0, cos(angle)) * radius * 1.05 + Vector3(0, tall * 0.36, 0)
-		flower.rotation.y = angle
-		tier.add_child(flower)
-		var petal := Felt.material([Color("f3b63f"), Color("d2456a"), Color("a886cc")][(k + i) % 3], false)
-		for p in 5:
-			var turn := TAU * p / 5
-			Felt.add(flower, Felt.ball(0.02), petal, Vector3(sin(turn) * 0.024, cos(turn) * 0.024, 0.006), Vector3(1, 1, 0.45))
-		Felt.button(flower, Vector3(0, 0, 0.016), Vector3(90, 0, 0), 0.014, Color("fff0d6"))
+		var at := Vector3(sin(angle), 0, cos(angle)) * radius * 1.075
+		Felt.add(tier, swirl, piping, at, shape, Vector3(0, rad_to_deg(angle), 0))
 
 
-func _drips(top: Array[Vector2], count: int, reach: float, radius: float) -> ArrayMesh:
-	var around := 56
+## The middle tier hides these until the cousins get to it.
+func _crumbs(tier: Node3D, tall: float) -> void:
+	var crumb := Felt.ball(0.016)
+	crumb.radial_segments = 6
+	crumb.rings = 2
+	var sponge := Felt.material(Color("d89a56"), false)
+	var jam := Felt.material(RASPBERRY, false)
+	var surface := Vector3.UP * (tall + 0.016)
+	for spot: Vector3 in [Vector3(-0.09, 1.3, 0.067), Vector3(0.11, 0.71, -0.03), Vector3(0.025, 1, -0.115)]:
+		var at := surface + Vector3(spot.x, 0, spot.z)
+		var scatter := Vector3(spot.z, 0, -spot.x) * 0.31
+		Felt.add(tier, crumb, sponge, at, Vector3(1.3, 1, 0.9) * spot.y)
+		Felt.add(tier, crumb, sponge, at + scatter, Vector3.ONE * 0.52)
+		Felt.add(tier, crumb, jam, at - scatter, Vector3.ONE * 0.7)
+
+
+func _flower(tier: Node3D, at: Vector3, angle: float, size: float, color: Color) -> void:
+	var flower := Node3D.new()
+	flower.position = at
+	flower.rotation.y = angle
+	flower.scale = Vector3.ONE * size
+	tier.add_child(flower)
+	var petal := Felt.material(color, false)
+	var puff := Felt.ball(0.02)
+	puff.rings = 3
+	for p in 5:
+		var turn := TAU * p / 5
+		Felt.add(flower, puff, petal, Vector3(sin(turn) * 0.024, cos(turn) * 0.024, 0.006), Vector3(1, 1, 0.55))
+	Felt.button(flower, Vector3(0, 0, 0.016), Vector3(90, 0, 0), 0.014, Color("fff0d6"))
+
+
+## Round the shoulder and tuck the dripping hem back into the sponge.
+func _drips(radius: float, tall: float, count: int) -> ArrayMesh:
+	var around := count * 8
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for r in 6:
-		for a in around + 1:
-			var angle := TAU * a / around
-			var point := top[mini(r, 2)]
-			if r > 2:
-				var run := pow(0.5 + 0.5 * cos(angle * count + sin(angle * 2.0)), 2.0) * (0.75 + 0.25 * sin(angle * 3.0))
-				point = Vector2(radius if r < 5 else radius * 0.99, top[2].y - run * reach * (r - 2) / 3.0 - 0.006)
-			tool.set_smooth_group(0)
+	for a in around:
+		var angle := TAU * a / around
+		var run := 0.5 + 0.5 * cos(angle * count + 0.6 * sin(angle * 2.0))
+		var bottom := tall * (0.77 - 0.32 * run * (0.8 + 0.2 * sin(angle * 3.0)))
+		var profile := [Vector2(0, tall + 0.014), Vector2(radius - 0.026, tall + 0.014),
+			Vector2(radius, tall + 0.009), Vector2(radius + 0.014, tall - 0.004),
+			Vector2(radius + 0.019, bottom + 0.012), Vector2(radius + 0.016, bottom + 0.004),
+			Vector2(radius + 0.009, bottom), Vector2(radius - 0.003, bottom + 0.004)]
+		for point: Vector2 in profile:
 			tool.add_vertex(Vector3(sin(angle) * point.x, point.y, cos(angle) * point.x))
-	for r in 5:
-		for a in around:
-			var i := r * (around + 1) + a
-			for corner: int in [i, i + 1, i + around + 1, i + 1, i + around + 2, i + around + 1]:
+		for r in profile.size() - 1:
+			var i := a * profile.size() + r
+			var j := (a + 1) % around * profile.size() + r
+			for corner: int in [i, j, i + 1, j, j + 1, i + 1]:
 				tool.add_index(corner)
 	tool.generate_normals()
 	return tool.commit()
 
 
 func _build_topper(tier: Node3D, tall: float) -> void:
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color("f3b63f")
-	gold.roughness = 0.45
-	gold.emission_enabled = true
-	gold.emission = Color("5a3a08")
+	# Tip the padded cutouts up towards the player.
+	var topper := Node3D.new()
+	topper.position = Vector3(0, tall + 0.032, -0.107)
+	topper.rotation = Vector3(-0.27, PI, 0)
+	tier.add_child(topper)
 	match topper_choice:
 		0:
-			var number := TextMesh.new()
-			number.text = "XV"
-			number.font_size = 40
-			number.pixel_size = 0.0052
-			number.depth = 0.028
-			Felt.add(tier, number, gold, Vector3(0, tall + 0.10, 0), Vector3.ONE, Vector3(0, 180, 0))
-		1: # A felt heart.
-			var red := Felt.material(Color("d2456a"))
-			for side: int in [-1, 1]:
-				Felt.add(tier, Felt.pill(0.042, 0.15), red, Vector3(0.029 * side, tall + 0.085, 0), Vector3(1, 1, 0.6), Vector3(0, 0, 38 * side))
-		2: # A tiny Estela plate crest.
-			for i in 3:
-				Felt.add(tier, Felt.leaf(0.045, [0.12, 0.17, 0.12][i], 0.02), Felt.material([Color("e2694f"), Color("f0a03c"), Color("e2694f")][i]),
-					Vector3((i - 1) * 0.05, tall, 0), Vector3.ONE, Vector3(0, 90, 0))
+			_stroke(topper, Vector2(-0.1, 0.108), Vector2(-0.021, 0.0))
+			_stroke(topper, Vector2(-0.099, 0.0), Vector2(-0.025, 0.112))
+			_stroke(topper, Vector2(0.019, 0.11), Vector2(0.058, 0.0))
+			_stroke(topper, Vector2(0.058, 0.0), Vector2(0.105, 0.115))
+		1:
+			var heart := _heart()
+			Felt.add(topper, heart, Felt.material(RASPBERRY, false), Vector3(0, 0.055, 0))
+			Felt.add(topper, heart, Felt.material(Color("ff7693"), false),
+				Vector3(0, 0.055, 0.009), Vector3(0.8, 0.8, 1))
+			Felt.button(topper, Vector3(0, 0.055, 0.032), Vector3(90, 0, 0), 0.019, BUTTERCREAM)
+		2:
+			for i in range(-1, 2):
+				var height := 0.155 if i == 0 else 0.116
+				var at := Vector3(0.047 * i, -0.021, 0.014 if i == 0 else 0.0)
+				var turn := Vector3(26 * i, 90, 0)
+				Felt.add(topper, Felt.leaf(height * 0.36, height, 0.017), Felt.material(Color("dc563b"), false),
+					at, Vector3.ONE, turn)
+				Felt.add(topper, Felt.leaf(height * 0.25, height * 0.76, 0.025), Felt.material(Color("ffb327"), false),
+					at + Vector3(0, 0.009, 0.004), Vector3.ONE, turn)
+	var wax := Felt.wrapped(Felt.Pattern.STRIPES, Color("fff8ea"), RASPBERRY, 1.0)
+	var candle := _candle()
+	var flame := StandardMaterial3D.new()
+	flame.albedo_color = Color("ff7826")
+	flame.emission_enabled = true
+	flame.emission = Color("fa5114")
+	var spacing := 0.038 if topper_choice == 1 else 0.063
 	for side: int in [-1, 1]:
-		Felt.add(tier, Felt.pill(0.012, 0.10), Felt.patterned(Felt.Pattern.STRIPES, Color("fff8ea"), Color("e0578a"), 40.0),
-			Vector3(0.085 * side, tall + 0.05, 0.02))
-		var flame := StandardMaterial3D.new()
-		flame.albedo_color = Color("ffb52e")
-		flame.emission_enabled = true
-		flame.emission = Color("ff9a1f")
-		Felt.add(tier, Felt.leaf(0.014, 0.05, 0.012), flame, Vector3(0.085 * side, tall + 0.10, 0.02))
+		_flower(tier, Vector3(spacing * side, tall + 0.018, -0.124), PI, 0.64, RASPBERRY)
+		var base := Vector3(0.169 * side, 0.006, -0.075)
+		Felt.add(tier, candle, wax, base)
+		Felt.add(tier, Felt.tube(0.003, 0.003, 0.016), Felt.material(CARAMEL, false), base + Vector3.UP * 0.177)
+		Felt.add(tier, Felt.leaf(0.021, 0.065, 0.015), flame, base + Vector3.UP * 0.182,
+			Vector3.ONE, Vector3(0, 90, 7 * side))
+		Felt.add(tier, Felt.leaf(0.012, 0.04, 0.01), Felt.material(Color("ffce45"), false), base + Vector3(0, 0.182, -0.011),
+			Vector3.ONE, Vector3(0, 90, 7 * side))
+
+
+## Mirror the hand-cut edge about the fold and pad both faces.
+func _heart() -> ArrayMesh:
+	var edge: Array[Vector3] = [Vector3(0, 0.037, 0), Vector3(0.017, 0.056, 0),
+		Vector3(0.036, 0.068, 0), Vector3(0.058, 0.069, 0), Vector3(0.079, 0.062, 0),
+		Vector3(0.094, 0.044, 0), Vector3(0.099, 0.022, 0), Vector3(0.094, 0.002, 0),
+		Vector3(0.079, -0.018, 0), Vector3(0.043, -0.048, 0), Vector3(0, -0.083, 0)]
+	for i in range(edge.size() - 2, 0, -1):
+		edge.append(Vector3(-edge[i].x, edge[i].y, 0))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side: int in [-1, 1]:
+		for i in edge.size():
+			tool.add_vertex(Vector3(0, 0, 0.024 * side))
+			tool.add_vertex(edge[i])
+			tool.add_vertex(edge[(i + side) % edge.size()])
+	tool.generate_normals()
+	return tool.commit()
+
+
+## Wind the stripe around the wax three times.
+func _candle() -> ArrayMesh:
+	var mesh := Felt.lathe([Vector2(0, 0.174), Vector2(0.015, 0.174),
+		Vector2(0.017, 0.172), Vector2(0.017, 0)], 0, 0, 12)
+	var arrays := mesh.surface_get_arrays(0)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	for i in uvs.size():
+		uvs[i].x += 3.0 * uvs[i].y / 0.174
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	mesh.clear_surfaces()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _stroke(letters: Node3D, a: Vector2, b: Vector2) -> void:
+	var at := Vector3(a.x + b.x, a.y + b.y, 0) * 0.5
+	var turn := Vector3(0, 0, rad_to_deg((b - a).angle()) - 90)
+	var length := a.distance_to(b)
+	Felt.add(letters, Felt.pill(0.021, length + 0.042), Felt.material(CARAMEL, false), at, Vector3.ONE, turn)
+	Felt.add(letters, Felt.pill(0.013, length + 0.026), Felt.material(Color("ffb327"), false),
+		at + Vector3.BACK * 0.013, Vector3.ONE, turn)
+	var thread := Felt.pill(0.0035, 0.017)
+	thread.radial_segments = 5
+	thread.rings = 1
+	for t: float in [0.08, 0.3, 0.7, 0.92]:
+		var stitch := a.lerp(b, t)
+		Felt.add(letters, thread, Felt.material(BUTTERCREAM, false), Vector3(stitch.x, stitch.y, 0.026), Vector3.ONE, turn)
 
 
 ## The tiers sway like a stack that was never quite straight.
