@@ -89,6 +89,7 @@ func _studio():
 	root.add_child(world)
 	if OS.get_cmdline_user_args().has("cutout"):
 		root.transparent_bg = true
+		RenderingServer.set_default_clear_color(Color("fff5e6")) # Eyes reflect it.
 		e.background_mode = Environment.BG_CLEAR_COLOR
 
 	var paper := CanvasLayer.new()

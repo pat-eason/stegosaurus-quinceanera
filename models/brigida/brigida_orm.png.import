@@ -3,17 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfi4dap4luqtb"
-path.s3tc="res://.godot/imported/brigida_orm.png-9a6b4c18264d33ff0d7235fffb834db8.s3tc.ctex"
-path.etc2="res://.godot/imported/brigida_orm.png-9a6b4c18264d33ff0d7235fffb834db8.etc2.ctex"
-metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
-}
+valid=false
 
 [deps]
 
 source_file="res://models/brigida/brigida_orm.png"
-dest_files=["res://.godot/imported/brigida_orm.png-9a6b4c18264d33ff0d7235fffb834db8.s3tc.ctex", "res://.godot/imported/brigida_orm.png-9a6b4c18264d33ff0d7235fffb834db8.etc2.ctex"]
 
 [params]
 

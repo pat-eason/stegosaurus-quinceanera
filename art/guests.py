@@ -10,8 +10,8 @@ class Relative(Workshop):
     """Bones are named and placed as scripts/relative.gd expects them."""
     SPINE = ((0, 0.90, -0.040, 0.086), (0, 0.80, 0.000, 0.098), (0, 0.71, 0.020, 0.122), (0, 0.59, 0.026, 0.166), (0, 0.44, 0.020, 0.200), (0, 0.31, 0.024, 0.202), (0, 0.22, 0.026, 0.165), (0, 0.17, 0.026, 0.110))
 
-    def __init__(self, name, skin, belly, extras=(), size=None):
-        super().__init__(name, size if len(sys.argv) < 2 else None)
+    def __init__(self, name, skin, belly, extras=(), size=None, grow=1.0):
+        super().__init__(name, size if len(sys.argv) < 2 else None, grow=grow)
         self.skin, self.belly = self.cloth(skin), self.cloth(belly)
         self.CLAW, self.WOOD = self.cloth(wool("ecdcb8")), self.cloth(wood("d9a05c"))
         self.MOUTH, self.TONGUE, self.PINK = self.cloth(plain("8f2a30", "b24a48")), self.cloth(plain("e8705c", "f49a86")), self.cloth(felt("ef8a8c", "df6f74", "f9b8b2"))
@@ -35,7 +35,7 @@ class Relative(Workshop):
             if dress is None: return f
             d = dress(P, N, a); return np.where(d < 0, f, d)
         spine = [(self.id("hips"), A(0, 0.17, 0.02), A(0, 0.40, 0.02)), (self.id("chest"), A(0, 0.47, 0.03), A(0, 0.68, 0.025)), (self.id("neck"), A(0, 0.75, 0.02), A(0, 0.90, -0.03))]
-        self.body = self.part(sock, (-0.25, 0.05, -0.22), (0.25, 1.02, 0.27), tris, spine, cloth, voxel=0.0048, soft=0.036, lumps=0.0013)
+        self.body = self.part(sock, (-0.27, 0.03, -0.27), (0.27, 1.02, 0.29), tris, spine, cloth, voxel=0.0048, soft=0.036, lumps=0.0013)
         self.body.wrap = lambda P: np.stack([np.arctan2(P[:, 0], -(P[:, 2] - 0.022)) * 0.19, P[:, 1]], 1)
         if seams:
             for s in (-1, 1):
@@ -68,8 +68,8 @@ class Relative(Workshop):
             p.wrap = lambda P, s=s: np.stack([np.arctan2(P[:, 2], P[:, 0] - 0.2 * s) * 0.055, P[:, 1]], 1)
             u = np.linspace(0.06, arm.length[-1] - 0.05, 50); self.seam(p, lay(arm, *arm.ray(u, 0 * u + (np.pi if s < 0 else 0))), slant=0.0, length=0.0150)
             for k in (-1, 0, 1):
-                c = A((0.211 + 0.028 * k) * s, 0.262 + 0.008 * abs(k), -0.014)
-                self.part(ball(c, (0.0145, 0.022, 0.0155)), c - 0.035, c + 0.035, 170, [(self.id("arm%d_3" % s), c, c + A(0, 0, 1))], self.CLAW if fingers is None else fingers, voxel=0.0036)
+                c = A((0.211 + 0.028 * k) * s, 0.246 + 0.009 * abs(k), -0.020)
+                self.part(ball(c, (0.0160, 0.022, 0.0170)), c - 0.035, c + 0.035, 170, [(self.id("arm%d_3" % s), c, c + A(0, 0, 1))], self.CLAW if fingers is None else fingers, voxel=0.0036)
             if button: self.button(A(0.232 * s, 0.640, -0.018), (0.95 * s, 0.35, -0.25), 0.0235, "arm%d_1" % s, self.WOOD, "e23a5c")
 
     def legs(self, trousers=None, shoe=None, toes=True, wide=1.0, ankle=0.075, shine=None):
@@ -87,25 +87,26 @@ class Relative(Workshop):
                     c = A((0.108 + np.sin(a) * 0.082) * s, 0.026, -0.046 - np.cos(a) * 0.112); self.part((lambda P, c=c: smax(ball(c, (0.021, 0.022, 0.024))(P), 0.002 - P[:, 1], 0.006)), c - 0.04, c + 0.04, 200, [(self.id("foot%d" % s), c, c + A(0, 0, 1))], self.CLAW, voxel=0.0036)
 
     # ------------------------------------------------ face
-    def face(self, eyes=(0.068, 0.992, -0.118, 0.060), skull=(0.138, 0.128, 0.130), nose=(0.116, 0.066, 0.108), at=(0, 0.940, -0.045), out=0.150, drop=0.046, cheeks=True, smile=1.0, teeth=False, extra=None, jaw_cloth=None, cloth=None, tris=5200, name="head"):
+    def face(self, eyes=(0.068, 0.992, -0.118, 0.060), skull=(0.138, 0.128, 0.130), nose=(0.116, 0.066, 0.108), at=(0, 0.940, -0.045), out=0.150, drop=0.046, cheeks=True, smile=1.0, teeth=False, extra=None, jaw_cloth=None, cloth=None, tris=5200, name="head", reach=0.0):
         """A round skull and a soft muzzle over a real mouth. eyes: across, up, forward, size."""
         c = A(*at); n = c + A(0, -drop, -out); ew = A(eyes[0], eyes[1], eyes[2]); self.eye = eyes
+        hinge = n[2] + 0.030  # Where the corners of her mouth meet.
         lip = lambda P: n[1] - 0.022 + smile * 0.62 * np.maximum(np.abs(P[:, 0]) - 0.045, 0) + smile * 0.30 * np.maximum(P[:, 2] - (n[2] - 0.03), 0)
         a, b = ball(c, skull), ball(n, nose); chin = ball(c + A(0, -0.055, 0.012), A(*skull) * 0.86)
         def shape(P):
             d = smin(a(P), b(P), 0.055)
             if extra is not None: d = extra(P, d)
-            mouth = np.maximum(lip(P) - P[:, 1], P[:, 2] - (c[2] - 0.035)); d = smax(d, mouth, 0.010)
-            d = smin(d, smax(chin(P), (c[2] - 0.045) - P[:, 2], 0.02), 0.012)
+            mouth = np.maximum(lip(P) - P[:, 1], P[:, 2] - hinge); d = smax(d, mouth, 0.010)
+            d = smin(d, smax(chin(P), hinge + 0.004 - P[:, 2], 0.012), 0.012)
             for s in (-1, 1):
                 d = smax(d, -ball(ew * A(s, 1, 1), eyes[3] * 0.965)(P), 0.008)
                 d = smax(d, -ball(n + A(0.034 * s, 0.026, -nose[2] * 0.93), (0.0085, 0.0105, 0.0140))(P), 0.006)
             return d
         self.skull = shape
         def paint(P, N):
-            under = (P[:, 1] < lip(P) + 0.004) & (N[:, 1] < -0.35) & (P[:, 2] < c[2] - 0.03) | (P[:, 2] < c[2] - 0.02) & (N[:, 2] < -0.5) & (P[:, 1] < lip(P) + 0.002)
+            under = (P[:, 1] < lip(P) + 0.004) & (N[:, 1] < -0.35) & (P[:, 2] < hinge + 0.004) | (P[:, 2] < hinge + 0.010) & (N[:, 2] < -0.5) & (P[:, 1] < lip(P) + 0.002) & (np.abs(P[:, 0]) < nose[0] * 0.80)
             f = np.broadcast_to(self.skin if cloth is None else cloth(P, N), len(P)); return np.where(under, self.MOUTH, f)
-        lo, hi = np.minimum(c - A(*skull), n - A(*nose)) - 0.05, np.maximum(c + A(*skull), n + A(*nose)) + 0.06
+        lo, hi = np.minimum(c - A(*skull), n - A(*nose)) - 0.05, np.maximum(c + A(*skull), n + A(*nose)) + 0.06 + A(0, reach, reach * 2)
         self.head = self.part(shape, lo, hi, tris, [(self.id(name), c, c + A(0, 0, 0.001))], paint, voxel=0.0040, lumps=0.0012)
         # The lower jaw follows the same lip, with a tongue in it.
         jb = ball(n + A(0, -0.026, 0.012), A(*nose) * A(0.97, 0.80, 0.98))

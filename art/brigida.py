@@ -28,7 +28,7 @@ L = sock.length[-1]; tail_at = lambda x: np.interp(Z(x)[0], sock.c[120:, 2], soc
 marks = [high(y) for y in (352, 560, 850, 985, 1112)] + [tail_at(x) for x in (612, 735, 850, 960, 1050)]
 panel = lambda s: interp(s, marks, (0.90, 0.88, 0.88, 0.90, 0.92, 0.88, 0.82, 0.80, 0.70, 0.40))
 def body_cloth(P, N):
-    s, a = sock.where(P); mouth = (P[:, 1] > Y(350)[0]) & (P[:, 2] < Z(262)[0]) & (np.abs(P[:, 0]) < 0.060)
+    s, a = sock.where(P); mouth = (P[:, 1] > Y(350)[0]) & (np.abs(a) < 0.42)
     return np.where(mouth, MOUTH, np.where((np.abs(a) < panel(s)) & (s < tail_at(1060)), CREAM, BLUE))
 spine_ = [(w.id("head"), A(*q(300, 330)), A(*q(300, 360)))] + w.run("neck5", tip=q(303, 370)) + w.run("neck4", "neck5")[:1] + w.run("neck3", "neck4")[:1] + w.run("neck2", "neck3")[:1] + w.run("neck1", "neck2")[:1] + w.run("chest", "neck1")[:1] + w.run("chest", tip=q(590, 1170)) + w.run("hips", tip=q(640, 1205)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=q(1100, 1264))
 body = w.part(sock, q(180, 1450, -240), q(1130, 250, 240), 15000, spine_, body_cloth, voxel=0.0050, soft=0.034, lumps=0.0013)
