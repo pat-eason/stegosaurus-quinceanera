@@ -1039,9 +1039,13 @@ func _party() -> void:
 	Controls.buzz(0.8, 0.5)
 	_confetti.restart()
 	_estela.cheering = true
+	var points: Array[Vector3] = [_estela.position + Vector3(0, 1.2, 0)]
 	for piece: StringName in _nodes:
+		points.append(_nodes[piece].position)
+		_nodes[piece].boing(4.0)
 		if _nodes[piece] is Guest:
 			_nodes[piece].dancing = true
+	_frame_on(points, 1.1, 1.0, -37.0)
 	_sew_feelings(plan)
 	say("Abuela", "She missed everybody. I'm not crying, you're crying.", &"done", 12.0)
 	rebuild.emit()
@@ -1051,12 +1055,12 @@ func _build_confetti() -> void:
 	_confetti = CPUParticles3D.new()
 	_confetti.emitting = false
 	_confetti.one_shot = true
-	_confetti.amount = 90
+	_confetti.amount = 220
 	_confetti.lifetime = 3.2
 	_confetti.explosiveness = 0.9
-	_confetti.position = room.center(rules.mark) + Vector3(0, 1.7, 0)
+	_confetti.position = room.center(rules.mark) + Vector3(0.8, 1.9, 1.0)
 	_confetti.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_confetti.emission_box_extents = Vector3(2.0, 0.2, 1.6)
+	_confetti.emission_box_extents = Vector3(2.6, 0.2, 2.2)
 	_confetti.spread = 60.0
 	_confetti.initial_velocity_min = 1.0
 	_confetti.initial_velocity_max = 2.6
@@ -1064,7 +1068,7 @@ func _build_confetti() -> void:
 	_confetti.angular_velocity_min = -300.0
 	_confetti.angular_velocity_max = 300.0
 	var paper := BoxMesh.new()
-	paper.size = Vector3(0.07, 0.012, 0.05)
+	paper.size = Vector3(0.10, 0.014, 0.07)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	paper.material = mat

@@ -12,6 +12,10 @@ This build is Estela's whole stage: plan the place, the dress, the food and the 
 
 The four parts can be done in any order. The big day opens when all four are made.
 
+Play opens the new placement puzzle, "The reception": put guests and flowers where everyone is happy, then watch Estela twirl. It lives in `scripts/activities/placement.gd`, with its rules in `scripts/placement_rules.gd` and all 16 layouts in `data/estela.json`. Only the first one is staged so far.
+
+The parts below came before it. They still work, but the title no longer leads to them.
+
 | Part | The puzzle |
 | --- | --- |
 | Place | Each paper tab moves two pieces of furniture. Clear the gold carpet. |
@@ -81,6 +85,12 @@ godot --headless --path . --script res://tests/test_controls.gd
 # Plays the whole stage through real input events. Swap in touch, keys, xbox,
 # playstation or nintendo, or mishaps to see and stop every disaster.
 godot --headless --path . res://tests/play_stage.tscn -- --no-save --with=mouse
+
+# Plays the placement puzzle: every disaster, then the answer. Takes the same devices.
+godot --headless --path . res://tests/play_placement.tscn -- --no-save --with=mouse
+
+# Checks the listed answers and disasters of all 16 placement puzzles.
+godot --headless --path . --script res://tests/test_placement.gd
 
 # Saves pictures of any part. --ready starts with everything made, --phone uses the phone layout.
 godot --path . --resolution 1280x720 res://tools/shots.tscn -- --no-save --ready --out=/tmp --open=bigday shot:bigday
