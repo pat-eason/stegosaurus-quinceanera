@@ -35,7 +35,7 @@ void fragment() {
 	float nap = texture(fibers, UV * vec2(4.2, mix(1.7, 0.55, ribbon))).r - 0.5;
 	float thread = 1.0 + dot(weave, vec2(0.045, 0.055 + 0.055 * ribbon)) + nap * 1.25;
 	vec3 dye = COLOR.rgb * mix(vec3(0.39, 0.28, 0.36), vec3(1.0), open);
-	vec3 cloth = dye * vec3(0.94, 1.25, 0.95) + vec3(0.01, 0.002, 0.005);
+	vec3 cloth = dye * vec3(0.94, mix(1.25, 0.99, smoothstep(0.08, 0.40, dye.g)), 0.95) + vec3(0.01, 0.002, 0.005);
 	vec3 tape = dye * vec3(1.01, 0.88, 1.16) + vec3(0.04, 0.035, 0.04);
 	// A narrow woven edge on both sides of the ribbon.
 	float border = abs(abs(UV.y - 0.5) - 0.42);
@@ -43,7 +43,7 @@ void fragment() {
 	float trim = 1.0 - smoothstep(0.0, 0.03 + width, border);
 	tape *= 1.0 + 0.35 * trim * (1.0 - smoothstep(0.02, 0.10, width));
 	ALBEDO = mix(cloth, tape, ribbon) * thread * (1.0 + 0.21 * gather);
-	sheen = mix(vec3(0.49, 0.14, 0.155), vec3(0.12, 0.09, 0.055), ribbon);
+	sheen = mix(dye * 0.85 + vec3(0.05, 0.06, 0.06), dye * 0.12 + vec3(0.09, 0.08, 0.055), ribbon);
 	sheen *= open * thread * (1.0 - 0.45 * smoothstep(0.16, 0.85, length(fwidth(NORMAL))));
 	ROUGHNESS = mix(0.72, 0.93, ribbon);
 	SPECULAR = 0.12;

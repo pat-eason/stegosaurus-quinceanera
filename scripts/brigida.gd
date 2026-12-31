@@ -12,8 +12,14 @@ var snack := false
 ## How far her eyelids hang, from 0 to 1.
 var sleepy := 0.34
 
-## Her round 1 gown. Added once it is sewn.
-var gown := false
+## Her round 1 gown, with a string of lights, a moon tiara and yellow sneakers.
+var gown := false:
+	set(on):
+		gown = on
+		if _gown:
+			_gown.visible = on
+
+var _gown: MeshInstance3D
 
 var _news: Array = [] # Of [when, look].
 var _seen := Vector3.INF
@@ -24,12 +30,14 @@ var _sunflower: Node3D
 
 func _ready() -> void:
 	wear("brigida")
+	_gown = wear("brigida", "dress")
+	gown = gown
 	finish_bones()
 	gait = {"front-1_1": 1.0, "back1_1": 1.0, "front1_1": -1.0, "back-1_1": -1.0}
 	var head := holder_at_origin("head")
 	for side: int in [-1, 1]:
-		var eye := add_eye(head, Vector3(0.0689 * side, 1.6406, -0.4413), 0.0522, Vector3(0.10, -0.26 * side, 0))
-		eye.add_lid(Felt.material(LILAC, false), 0.5, 0.10 * side)
+		var eye := add_eye(head, Vector3(0.0689 * side, 1.6539, -0.4579), 0.0567, Vector3(0.10, -0.22 * side, 0))
+		eye.add_lid(Felt.material(LILAC, false), 0.5, -0.20 * side)
 	flop("tail2", "tail4", 0.12, 3.6, 0.32, 0.08, SkeletonModifier3D.BONE_DIRECTION_PLUS_Z)
 	flop("neck2", "head", 0.2, 5.5, 0.38, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	merge_parts()

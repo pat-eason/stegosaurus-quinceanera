@@ -9,7 +9,7 @@ def rows(*r): return [(*q(x, y, side), radius * K) for x, y, side, radius in r]
 Z = lambda *x: tuple((k - 640) * K for k in x)
 Y = lambda *y: tuple((1700 - k) * K for k in y)
 R = lambda *x: tuple(k * K for k in x)
-BLUE = w.cloth(felt("5472a6", "3d5890", "a3b6d0")); CREAM = w.cloth(felt("dfd3b0", "c4b58a", "f6efd4")); WHITE = w.cloth(felt("ece6da", "d3cbbd", "ffffff")); LILAC = w.cloth(felt("b79bcf", "9a7dba", "dccbe8"))
+BLUE = w.cloth(felt("637ba3", "495f89", "aab8cc")); CREAM = w.cloth(felt("dfd3b0", "c4b58a", "f6efd4")); WHITE = w.cloth(felt("ece6da", "d3cbbd", "ffffff")); LILAC = w.cloth(felt("b79bcf", "9a7dba", "dccbe8"))
 NAIL = w.cloth(wool("ecdcb8")); MOUTH = w.cloth(plain("a83a34", "c8645a")); TONGUE = w.cloth(plain("e27a72", "f09a92")); BUTTON = w.cloth(wood("d9a05c"))
 CHECK = w.cloth(gingham("f6efdc", "6f8fce", 0.0165)); CALICO = w.cloth(cotton("f4ecdc", "8f6fc0", "5f86cf", "e79ab8"))
 
@@ -26,9 +26,9 @@ for s in (-1, 1):
 sock = Chain(rows((303, 352, 0, 70), (308, 430, 0, 73), (320, 560, 0, 77), (332, 700, 0, 81), (358, 850, 0, 94), (424, 985, 0, 142), (508, 1112, 0, 198), (612, 1198, 0, 210), (735, 1250, 0, 163), (850, 1256, 0, 96), (960, 1262, 0, 60), (1050, 1265, 0, 31), (1090, 1264, 0, 14)), flat=0.98, many=260)
 L = sock.length[-1]; tail_at = lambda x: np.interp(Z(x)[0], sock.c[120:, 2], sock.length[120:]); high = lambda y: np.interp(-Y(y)[0], -sock.c[:140, 1], sock.length[:140])
 marks = [high(y) for y in (352, 560, 850, 985, 1112)] + [tail_at(x) for x in (612, 735, 850, 960, 1050)]
-panel = lambda s: interp(s, marks, (1.10, 1.06, 1.02, 1.00, 0.98, 0.88, 0.82, 0.80, 0.70, 0.40))
+panel = lambda s: interp(s, marks, (0.90, 0.88, 0.88, 0.90, 0.92, 0.88, 0.82, 0.80, 0.70, 0.40))
 def body_cloth(P, N):
-    s, a = sock.where(P); mouth = (P[:, 1] > Y(362)[0]) & (P[:, 2] < Z(290)[0]) & (np.abs(P[:, 0]) < 0.075)
+    s, a = sock.where(P); mouth = (P[:, 1] > Y(350)[0]) & (P[:, 2] < Z(290)[0]) & (np.abs(P[:, 0]) < 0.060)
     return np.where(mouth, MOUTH, np.where((np.abs(a) < panel(s)) & (s < tail_at(1060)), CREAM, BLUE))
 spine_ = [(w.id("head"), A(*q(300, 330)), A(*q(300, 360)))] + w.run("neck5", tip=q(303, 370)) + w.run("neck4", "neck5")[:1] + w.run("neck3", "neck4")[:1] + w.run("neck2", "neck3")[:1] + w.run("neck1", "neck2")[:1] + w.run("chest", "neck1")[:1] + w.run("chest", tip=q(590, 1170)) + w.run("hips", tip=q(640, 1205)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=q(1100, 1264))
 body = w.part(sock, q(180, 1450, -240), q(1130, 250, 240), 15000, spine_, body_cloth, voxel=0.0050, soft=0.034, lumps=0.0013)
@@ -43,12 +43,12 @@ for s in (-1, 1):  # Clouds drift over her, white on one side where they are lil
         w.patch(body, q(x, y, 6 * s), (n[0] * s, n[1], n[2]), cloud(wd * K, ht * K), c, depth=0.12, length=0.0110, gap=0.0170, thick=0.0016)
 
 # ---------------------------------------------------------------- head
-snout = snoutish(Z(84, 120, 180, 240, 300, 350), R(80, 92, 99, 104, 108, 92), Y(252, 230, 216, 204, 200, 230), Y(304, 312, 316, 316, 322, 340), 0.18, 2.3)
-EYE = [(A(*q(243, 224, 62 * s)), 47 * K, unit(A(0.26 * s, 0.10, -0.95))) for s in (-1, 1)]
+snout = snoutish(Z(84, 120, 180, 240, 300, 350), R(80, 92, 99, 104, 108, 92), Y(256, 238, 232, 238, 240, 250), Y(304, 312, 316, 316, 322, 340), 0.18, 2.3)
+EYE = [(A(*q(228, 212, 62 * s)), 51 * K, unit(A(0.26 * s, 0.10, -0.95))) for s in (-1, 1)]
 nape = Chain(rows((296, 230, 0, 82), (300, 320, 0, 80), (304, 385, 0, 73)), many=30)
-lip = lambda z: interp(z, Z(84, 130, 190, 240, 280), Y(300, 306, 306, 300, 288))
+lip = lambda z: interp(z, Z(84, 130, 190, 240, 280), Y(302, 308, 306, 294, 270))
 def head_shape(P):
-    d = smin(smin(snout(P), ball(q(288, 214), R(86, 92, 76))(P), 0.05), nape(P), 0.03)
+    d = smin(smin(snout(P), ball(q(292, 212), R(84, 92, 72))(P), 0.05), nape(P), 0.03)
     for s in (-1, 1): d = smin(d, ball(q(290, 296, 80 * s), R(34, 46, 40))(P), 0.03)
     d = smax(d, interp(P[:, 2], Z(80, 130, 190, 245, 270, 292, 330), Y(312, 318, 318, 312, 345, 520, 900)) - P[:, 1], 0.010)
     for c, r, way in EYE: d = smax(d, -ball(c, r * 0.96)(P), 0.010)
@@ -61,7 +61,7 @@ z = np.linspace(0.85, 2.9, 70); w.seam(head, lay(head_shape, np.tile([q(285, 235
 for s in (-1, 1):  # Sleepy cheeks.
     w.patch(head, q(275, 275, 40 * s), (0.95 * s, -0.1, -0.2), oval(0.040, 0.034), LILAC, sew=False)
 
-jaw_shape = snoutish(Z(110, 140, 190, 240, 290, 322), R(52, 84, 102, 112, 106, 84), Y(350, 346, 336, 318, 296, 300), Y(374, 394, 404, 398, 368, 350), -0.10, 2.15)
+jaw_shape = snoutish(Z(110, 140, 190, 240, 290, 322), R(40, 72, 97, 110, 106, 84), Y(358, 354, 342, 314, 276, 284), Y(376, 400, 412, 404, 370, 350), -0.10, 2.15)
 def jaw_scoop(P): return smax(jaw_shape(P), -ball(q(214, 306), R(82, 54, 94))(P), 0.012)
 def jaw_cloth(P, N): return np.where((np.hypot(P[:, 0] / R(90)[0], (P[:, 2] - Z(222)[0]) / R(100)[0]) < 1) & (N[:, 1] > -0.2) & (P[:, 1] > Y(382)[0]), MOUTH, CREAM)
 bite = [(w.id("jaw"), A(*q(280, 330)), A(*q(140, 370)))]

@@ -35,7 +35,7 @@ class Tailor:
     def ring(self, s, a, off=0.0):
         """A hoop round the body, in her resting shape: places and outward ways."""
         s = np.broadcast_to(np.asarray(s, F), a.shape)
-        c, d = self.sock.ray(s, a); p = lay(self.sock, c, d, far=0.25, many=80)
+        c, d = self.sock.ray(s, a); p = lay(self.sock, c, d, far=0.45, many=140)
         n = unit(gradient(self.sock, p)); return p + n * off, n
 
     def add(self, kind, v, n, t, uv, color, j=None, w=None, gloss=0.0):
@@ -186,25 +186,25 @@ class Tailor:
             ruffle("satin", max(d0 - 0.02, 0.0), d1 + (0.035 if i else 0.012), 0.150 if i else 0.180, 0.036 + 0.002 * i, satins[i], 0.016, step, 11, i == 0, trim)
             ruffle("tulle", d0 + 0.03, d1 + (0.070 if i else 0.050), 0.085, 0.015 + 0.002 * i, tulle, 0.006, step * 1.1, 6, i == 0)
 
-    def bow(self, s, color, lift=0.080):
+    def bow(self, s, color, lift=0.080, size=1.0):
         p, n = self.ring(np.array([s]), np.array([np.pi]), 0.030); j, w = skin_weights(p, self.body.skin, self.body.soft)
         n, c = n[0], p[0]; x = A(1, 0, 0); up = unit(np.cross(x, n)); up = up if up[2] < 0 else -up
         for side in (-1, 1):
             rows = []; u = np.linspace(0, 1, 26)
             for k in np.linspace(-1, 1, 8):
                 wide = 0.012 + 0.030 * np.sin(np.pi * u) ** 0.8
-                rows.append(c + x * (side * 0.120 * np.sin(np.pi * u) ** 0.85)[:, None] + n * (0.010 + 0.040 * np.sin(2 * np.pi * u) + 0.012 * np.sin(np.pi * u) + 0.003 * np.cos(k * 6 + u * 4))[:, None] + up * (k * wide - 0.008 * np.sin(np.pi * u))[:, None])
+                rows.append(c + x * (side * size * 0.120 * np.sin(np.pi * u) ** 0.85)[:, None] + n * (0.010 + 0.040 * np.sin(2 * np.pi * u) + 0.012 * np.sin(np.pi * u) + 0.003 * np.cos(k * 6 + u * 4))[:, None] + up * (k * wide * size - 0.008 * np.sin(np.pi * u))[:, None])
             G = np.stack(rows); self.sheet("satin", G, color, False, away=c, j=np.tile(j, (208, 1)), w=np.tile(w, (208, 1)), gloss=1.0)
             # The loose end trails over the ruffles.
             k = np.linspace(0.0, 0.41 + 0.07 * side, 30); phi = np.pi - side * (0.10 + 0.85 * k); mid = self.S(phi, k); e = 0.02
             N = unit(np.cross(self.S(phi + e, k) - self.S(phi - e, k), self.S(phi, k + e) - self.S(phi, np.maximum(k - e, 0)))); N = np.where(N[:, 1:2] < 0, -N, N)
             T = unit(np.cross(N, np.gradient(mid, axis=0))); up_by = 0.03 + (lift - 0.03) * smooth(np.arange(30), 0, 7) + 0.008 * np.sin(k * 26); rows, js, ws = [], [], []
             for q in np.linspace(-1, 1, 7):
-                tip = np.zeros(30); wide = 0.013 + 0.024 * smooth(k, 0, 0.35)
+                tip = np.zeros(30); wide = (0.013 + 0.024 * smooth(k, 0, 0.35)) * size
                 line = mid + N * (up_by + 0.004 * np.cos(q * 3))[:, None] + T * (q * wide)[:, None]; line[-1] += (line[-1] - line[-3]) * (np.abs(q) * 0.9 - 0.3); rows.append(line)
                 a, b = self.flare(line, phi, k ** 0.7); js.append(a); ws.append(b)
             G = np.stack(rows); self.sheet("satin", self.unpose(G.reshape(-1, 3)).reshape(G.shape), color, False, away=self.unpose(A([[0, 0.2, 0.1]]))[0], j=np.concatenate(js), w=np.concatenate(ws), gloss=1.0)
-        m = np.stack([x, up, n], 1); before = len(self.out["gilded"]); self.bead(c + n * 0.022, (0.020, 0.023, 0.017), color, m, seg=14, j=j, w=w); knot = self.out["gilded"].pop(before); knot["uv2"][:, 0] = 1.0; self.out["satin"].append(knot)
+        m = np.stack([x, up, n], 1); before = len(self.out["gilded"]); self.bead(c + n * 0.022, (0.020 * size, 0.023 * size, 0.017 * size), color, m, seg=14, j=j, w=w); knot = self.out["gilded"].pop(before); knot["uv2"][:, 0] = 1.0; self.out["satin"].append(knot)
 
     def tiara(self, c, r, gold, stone, bone):
         c = A(*c); a = np.linspace(-1.55, 1.55, 60)
@@ -220,6 +220,49 @@ class Tailor:
             else: self.bead(base + up * (0.006 + h * 0.36), (wd * 0.40,) * 2 + (0.005,), gold, m, seg=8, **self.on(bone))
         for q in np.linspace(-1.45, 1.45, 15): self.bead(at_(np.array([q]))[0] + A(0, 0.0045, 0) + A(np.sin(q), 0, -np.cos(q)) * 0.003, 0.0034, gold, seg=6, **self.on(bone))
 
+    def star(self, at, n, size, color, kind="gilded", spin=0.0, **on):
+        """A puffy five-pointed star."""
+        x, y, z = (k[0] for k in frame(unit(A(*n))[None])); a = spin + np.arange(10) * np.pi / 5; r = size * np.where(np.arange(10) % 2 == 0, 1.0, 0.50)
+        rim = at + x * (np.sin(a) * r)[:, None] + y * (np.cos(a) * r)[:, None]; v = np.concatenate([rim, [at + z * size * 0.34], [at - z * size * 0.10]]); t = [q for i in range(10) for q in ((i, 10, (i + 1) % 10), (i, (i + 1) % 10, 11))]
+        t = np.array(t); v = v[t].reshape(-1, 3); t = np.arange(len(v)).reshape(-1, 3); m = unit(np.cross(v[1::3] - v[0::3], v[2::3] - v[0::3])); away = v.reshape(-1, 3, 3).mean(1) - at
+        flip = (m * (away + z * 1e-4)).sum(1) < 0; t[flip] = t[flip][:, ::-1]; m[flip] *= -1; m = unit(np.repeat(m, 3, 0) + 0.7 * unit(v - at + z * size * 0.3))
+        if "j" in on: on = dict(on, j=np.tile(on["j"], (len(v), 1)), w=np.tile(on["w"], (len(v), 1)))
+        self.add(kind, v, m, t, np.zeros((len(v), 2)), color, **on)
+
+    def blob(self, kind, f, low, high, grain, color, bone, gloss=0.0):
+        """Sculpts a solid piece, such as a shoe. color: from places and outward ways."""
+        from skimage.measure import marching_cubes
+        low, high = np.minimum(low, high), np.maximum(low, high); many = np.ceil((high - low) / grain).astype(int) + 1
+        X = np.stack(np.meshgrid(*[np.arange(k) for k in many], indexing="ij"), -1).reshape(-1, 3) * grain + low
+        v, t, _, _ = marching_cubes(f(X).reshape(many), 0.0, spacing=(grain,) * 3); v = v + low; n = unit(gradient(f, v))
+        if (np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]) * n[t[:, 0]]).sum() < 0: t = t[:, ::-1]
+        self.add(kind, v, n, t, np.stack([v[:, 0], v[:, 1] + v[:, 2]], 1), color(v, n) if callable(color) else color, gloss=gloss, **self.all_on(bone, len(v)))
+
+    def ruff(self, s, layers, many=340):
+        """A gathered frill round her. layers: color, kind, length, lift, folds, offset."""
+        a = np.linspace(-np.pi, np.pi, many, endpoint=False); s = np.broadcast_to(s(a) if callable(s) else s, many)
+        for tint, kind, long, lift, folds, off in layers:
+            p, n = self.ring(s + off, a, 0.004); up = -np.stack([np.interp(s, self.sock.length, self.sock.t[:, k]) for k in range(3)], 1); rows = []; j, w = skin_weights(p, self.body.skin, self.body.soft)
+            for v in np.linspace(0, 1, 8): rows.append(p + n * (long * v * (0.86 + 0.14 * np.cos(a * folds)))[:, None] + up * (long * lift * v * v + 0.024 * np.sin(a * folds + 1.2 * np.sin(a * 5)) * v ** 0.8)[:, None])
+            self.sheet(kind, np.stack(rows), tint, True, away=p.mean(0) - up.mean(0) * 0.2, j=np.tile(j, (8, 1)), w=np.tile(w, (8, 1)), gloss=0.0 if kind == "satin" else np.repeat(np.linspace(0, 1, 8), many)); self.frill = rows[-1], j, w
+
+    def scatter(self, P, N, j, w, here, sequin, charm, every=0.165, gap=0.024, loose=3, size=0.0078):
+        """Sequins along a hem, and charms above it. charm(at, way, **joints)."""
+        rows, m = P.shape[:2]; far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[-1], axis=0), axis=1))]); lo = self.luck.uniform(0, 0.02)
+        way = lambda r, i: N[r, i] * (1 if N[r, i] @ (P[r, i] - self.heart) > 0 else -1); on = lambda r, i: dict(j=j[r][i:i + 1], w=w[r][i:i + 1])
+        for d in np.arange(lo, far[-1], gap):
+            i = int(np.searchsorted(far, d)) % m
+            if here[i] < 0.6: continue
+            n = way(-2, i); x, y, z = (k[0] for k in frame(n[None]))
+            self.bead(P[-1, i] * 0.35 + P[-2, i] * 0.65 + n * 0.004, (size, size, 0.0020), sequin * self.luck.uniform(0.85, 1.12), np.stack([x, y, unit(z + 0.35 * self.luck.normal(0, 1, 3))], 1), seg=6, j=j[-1][i:i + 1], w=w[-1][i:i + 1])
+        for d in np.arange(lo + 0.07, far[-1], every) if charm else ():
+            i = int(np.searchsorted(far, d + self.luck.uniform(-0.03, 0.03))) % m; r = int(rows * self.luck.uniform(0.60, 0.82))
+            if here[i] < 0.9: continue
+            charm(P[r, i] + way(r, i) * 0.004, way(r, i), **on(r, i))
+            for _ in range(loose):
+                i2, r2 = (i + self.luck.integers(6, 18)) % m, self.luck.integers(rows // 2, rows - 2)
+                if here[i2] > 0.9: self.bead(P[r2, i2] + way(r2, i2) * 0.003, 0.0042, sequin, seg=6, **on(r2, i2))
+
     def crown(self, c, r, tall, gold, stones, bone, tilt=0.0, points=8):
         """A stuffed gold crown with a ball on every point."""
         c, m = A(*c), points * 8; a = np.linspace(-np.pi, np.pi, m, endpoint=False); T = turn_x(tilt); on = self.all_on(bone, m)
@@ -234,12 +277,12 @@ class Tailor:
             q = (i / points / 2 - 0.5) * 2 * np.pi; d = T @ A(np.sin(q), 0, -np.cos(q)); self.bead(c + d * (r + 0.013) + T @ A(0, tall * 0.18, 0), 0.0055, stones[i % len(stones)], seg=8, gloss=1.0, **self.on(bone))
         d = T @ A(0, 0, -1); self.bead(c + d * (r * 1.09 + 0.010) + T @ A(0, tall * 0.74, 0), (0.012, 0.016, 0.007), stones[0], np.stack([A(1, 0, 0), T @ A(0, 1, 0), -d], 1), seg=14, gloss=1.0, **self.on(bone))
 
-    def flower(self, at, n, size, color, gold, petals=5, **on):
+    def flower(self, at, n, size, color, gold, petals=5, kind="satin", **on):
         """Felt petals round a gold bead."""
         x, y, z = (k[0] for k in frame(unit(A(*n))[None])); spin = self.luck.uniform(0, 6)
         for i in range(petals):
             a = spin + 2 * np.pi * i / petals; d = x * np.cos(a) + y * np.sin(a); B = np.stack([d, np.cross(z, d), z], 1)
-            self.bead(at + d * size * 0.60 + z * size * 0.10, (size * 0.46, size * 0.36, size * 0.17), color * self.luck.uniform(0.92, 1.06), B, seg=8 if size < 0.03 else 12, kind="satin", **on)
+            self.bead(at + d * size * 0.60 + z * size * 0.10, (size * 0.46, size * 0.36, size * 0.17), color * self.luck.uniform(0.92, 1.06), B, seg=8 if size < 0.03 else 12, kind=kind, **on)
         self.bead(at + z * size * 0.22, size * 0.24, gold, seg=8, **on)
 
     def bowtie(self, at, up, n, size, color, bone, tails=1.0):
@@ -268,3 +311,19 @@ class Tailor:
             s["uv2"][:, 1] = both[0]; s["c"][:, 3] = both[1]; s["name"], s["both"] = kind, kind != "gilded"
         out = os.path.join(self.girl.out, self.name + ".glb"); write_glb(out, self.bones, list(join.values()), self.girl.grow)
         print("dress", {k: len(s["t"]) for k, s in join.items()}, "%.0fs" % (time.time() - self.began))
+
+
+class Wrap(Tailor):
+    """For a girl on four legs: a skirt that opens like curtains round her front legs.
+    line: from 0 at her chest to pi over her back, where along her body the waist runs, and how far round."""
+    def cut(self, line, mid, opening=(0.36, 0.78), fall=1.12, out=0.74): self.line, self.mid, self.opening, self.fall, self.out_by = line, mid, opening, fall, out; self.heart = A(0, 0.35, mid)
+
+    def drape(self, s, width, reach, hem, spread=0.0):
+        a = np.linspace(-np.pi, np.pi, 361); along, turn = self.line(np.abs(a)); c, d = self.sock.ray(along, np.sign(a + 1e-9) * turn)
+        self.top = lay(self.sock, c, d, far=0.5, many=100); self.ways = unit(gradient(self.sock, self.top)); self.top += self.ways * 0.010; side = np.sign(self.top[270, 0])
+        def S(phi, k):
+            b = (1 - np.cos(phi)) / 2; W = np.stack([np.interp(phi, a, self.top[:, i]) for i in range(3)], -1); sn, cs = np.sin(phi), np.cos(phi)
+            H = np.stack([side * np.sign(sn) * np.abs(sn) ** 0.80 * width(b), 0 * phi + 0.012, self.mid - cs * reach(b)], -1); H = W + (H - W) * smooth(np.abs(phi), *self.opening)[..., None]
+            k = np.maximum(k, 0); out = k ** self.out_by
+            return np.stack([W[..., 0] + (H[..., 0] - W[..., 0]) * out, W[..., 1] + (H[..., 1] - W[..., 1]) * k ** self.fall, W[..., 2] + (H[..., 2] - W[..., 2]) * out], -1)
+        return S
