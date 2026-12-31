@@ -807,6 +807,14 @@ func _twirl(victim: StringName, take: int) -> void:
 	_tween(_estela).tween_property(_estela, "rotation:y", contact, _secs(strike)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if not await _beat(strike, take):
 		return
+	# On twos she may still hold the pose before the hit. Nothing gets bonked
+	# until the frame where her tail is seen to land.
+	while true:
+		await get_tree().process_frame
+		if take != _take:
+			return
+		if Pace.ticks(get_process_delta_time()):
+			break
 	Sounds.play(&"bonk")
 	Controls.buzz(1.0, 0.25)
 	if struck is FlowerVase:
