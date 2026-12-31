@@ -22,24 +22,34 @@ void fragment() {
 	vec2 uv = SCREEN_UV;
 
 	// Drops bend the picture behind them, like real ones on glass.
-	vec3 pink = vec3(0.0);
 	float drop = 0.0;
 	float shine = 0.0;
+	float depth = 0.0;
 	if (wet > 0.0) {
-		for (int i = 0; i < 13; i++) {
-			vec2 seed = vec2(float(i) * 1.7, 3.1);
-			float size = mix(0.022, 0.085, pow(hash(seed), 2.0));
-			vec2 spot = vec2(hash(seed + 1.0), mix(0.14, 0.80, hash(seed + 2.0)));
-			spot.y += slide * slide * size * mix(0.4, 2.2, hash(seed + 3.0));
-			vec2 away = (SCREEN_UV - spot) * shape;
-			away.y *= away.y < 0.0 ? 1.0 / (1.0 + slide * 1.4) : 1.0; // A tail as it runs.
-			away.x *= away.y < 0.0 ? 1.0 - away.y * 4.0 : 1.0;
-			float edge = length(away) / size;
-			float here = smoothstep(1.0, 0.9, edge) * wet;
-			if (here > drop) {
-				drop = here;
-				uv = SCREEN_UV - away / shape * edge * edge * 1.5;
-				shine = smoothstep(0.30, 0.16, length(away / size - vec2(-0.35, -0.4)));
+		// Two staggered grids. Only evaluate the bead in this cell of each.
+		for (int i = 0; i < 2; i++) {
+			float pitch = i == 0 ? 0.39 : 0.235;
+			vec2 grid = (SCREEN_UV - 0.5) * shape / pitch + vec2(0.23, 0.61) + float(i) * 3.42;
+			float lane = hash(vec2(floor(grid.x), 6.7));
+			grid.y += lane - slide * slide * (i == 0 ? 0.12 : 0.035) * (0.5 + lane);
+			vec2 cell = floor(grid);
+			float seed = hash(cell + 9.7);
+			vec2 offset = vec2(hash(cell + 2.1), hash(cell + 5.4)) - 0.5;
+			float radius = i == 0 ? 0.09 + 0.11 * seed : 0.025 + 0.055 * seed;
+			vec2 q = (fract(grid) - 0.5 - offset * vec2(0.53, 0.24)) / radius;
+			// The trailing edge clings to the glass while the belly runs.
+			float tail = clamp(-q.y, 0.0, 1.0) * min(slide, 1.5);
+			q.y /= 1.0 + tail * (i == 0 ? 0.58 : 0.18);
+			q.x = q.x * (1.0 + tail * 0.48) + tail * (seed - 0.5) * 0.24;
+			float r2 = dot(q, q);
+			float mask = step(0.26, seed) * (1.0 - smoothstep(0.84, 1.0, r2)) * wet;
+			if (mask > drop) {
+				drop = mask;
+				depth = sqrt(1.0 - r2);
+				uv = SCREEN_UV - q * radius * pitch / shape * (0.48 + r2) * mask;
+				vec2 glint = (q + vec2(0.32, 0.52)) * vec2(0.65, 1.4);
+				shine = 0.78 * (1.0 - smoothstep(0.005, 0.044, dot(glint, glint)));
+				shine += 0.48 * max(q.y, 0.0) * smoothstep(0.45, 0.85, r2);
 			}
 		}
 	}
@@ -61,7 +71,9 @@ void fragment() {
 		color.r = texture(screen, uv + middle * jolt * 0.045).r;
 		color.b = texture(screen, uv - middle * jolt * 0.045).b;
 	}
-	color = mix(color, mix(color, vec3(0.95, 0.12, 0.30), 0.42) + shine * 0.7, drop);
+	vec3 juice = color * vec3(1.0, 0.58, 0.67) * (0.58 + 0.42 * depth);
+	juice += vec3(0.22, 0.012, 0.045) * depth + vec3(1.0, 0.94, 0.83) * shine;
+	color = mix(color, juice, drop);
 
 	// Warm lights, plum shadows, and a little more contrast than the game has.
 	float light = dot(color, vec3(0.299, 0.587, 0.114));
