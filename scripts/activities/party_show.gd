@@ -169,6 +169,7 @@ func stop() -> void:
 				var primo: Primo = node.puppet()
 				primo.flung = false
 				primo.soaked = false
+				primo.hanging = false
 				primo.sneeze = 0.0
 		else:
 			node.regrow()
@@ -376,15 +377,18 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 		film.smear_along(way)
 		film.shot(func(t: float) -> Vector3: return guest.global_transform * HIPS + side * lerpf(3.3, 2.7, t) + way * 0.5 + Vector3(0, 0.1, 0),
 			func(_t: float) -> Vector3: return guest.global_transform * HIPS + way * 0.12, Vector2(30, 30), 0.5, {"smear": 0.035, "roll": 4.0})
-	_tween(guest).tween_method(func(t: float) -> void:
-		var here := from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.10, 0)
-		guest.transform = _tumble(here, facing, way, 0.35 + t * (TAU + PI - 0.35)), 0.0, 1.0, _secs(0.88))
-	if filmed: # Then the punch bowl's point of view.
-		if not await _beat(0.50, take):
+	var arc := func(t: float) -> Vector3: return from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.10, 0)
+	if filmed:
+		if not await _hang(guest, facing, way, arc, take):
 			return
+		_tween(guest).tween_method(func(t: float) -> void:
+			guest.transform = _tumble(arc.call(t), facing, way, TAU + PI * (t * 2.0 - 1.0)), 0.5, 1.0, _secs(0.38)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		var under := _bowl.position + way * 1.15 + Vector3(0, 0.62, 0)
 		film.shot(func(_t: float) -> Vector3: return under, func(t: float) -> Vector3: return (guest.global_transform * HIPS).lerp(to + Vector3(0, 0.5, 0), t * 0.5),
 			Vector2(50, 58), 0.38, {"roll": -6.0})
+	else:
+		_tween(guest).tween_method(func(t: float) -> void:
+			guest.transform = _tumble(arc.call(t), facing, way, 0.35 + t * (TAU + PI - 0.35)), 0.0, 1.0, _secs(0.88))
 	if not await _beat(0.38 if filmed else 0.88, take):
 		return
 	if filmed:
@@ -423,13 +427,17 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 		_bowl.screen_off(false)
 		var top := _bowl.position + Vector3(0, 0.78, 0)
 		var eye := film.stand(top, 3.3, 1.12, Vector3(0.1, 0, 1), [top], _in_the_way([_bowl, guest]))
-		film.shot(func(t: float) -> Vector3: return eye.lerp(top, 0.22 * t), func(_t: float) -> Vector3: return top, Vector2(26, 26), 3.0)
+		film.shot(func(t: float) -> Vector3: return eye.lerp(top, 0.22 * t), func(t: float) -> Vector3: return top + Vector3(0, 0.22 * smoothstep(0.45, 0.6, t), 0), Vector2(27, 33), 4.4)
 	_bowl.bubble()
 	Sounds.play(&"blub")
 	if not await _beat(0.95 if filmed else 0.65, take):
 		return
-	# And up he comes.
+	var duck := _duck()
+	if not await _beat(1.25 if filmed else 0.5, take):
+		return
+	# And up he comes, underneath it.
 	guest.visible = true
+	duck.perch = func() -> Vector3: return _crown_of(guest)
 	var seat := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.50, 0.22)
 	guest.transform = Transform3D(Basis(Vector3.RIGHT, -0.32) * Basis(Vector3.UP, PI * 0.96), seat - Vector3(0, 0.9, 0))
 	if guest.puppet() is Primo:
@@ -459,6 +467,64 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	_loose_thread(home, _estela.position)
 	_tape_it()
 	_trouble(&"bonk", take)
+
+
+## Up to the top of the arc, where falling is only a matter of noticing.
+func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) -> bool:
+	var film := stage().film
+	_tween(guest).tween_method(func(t: float) -> void:
+		guest.transform = _tumble(arc.call(t * 0.5), facing, way, lerpf(0.35, TAU, t)), 0.0, 1.0, _secs(0.42)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	if not await _beat(0.42, take):
+		return false
+	var top: Vector3 = arc.call(0.5)
+	var side := Vector3(way.z, 0, -way.x)
+	if side.z < 0.0:
+		side = -side
+	var middle := top + HIPS + Vector3(0, 0.1, 0)
+	var eye := middle + (side + way * 0.25).normalized() * 3.0
+	guest.transform = Transform3D(Basis.looking_at(Vector3(eye.x - top.x, 0, eye.z - top.z).normalized()), top)
+	film.speed(1.0)
+	Sounds.hush()
+	film.shot(func(t: float) -> Vector3: return eye.lerp(middle, 0.16 * t), func(_t: float) -> Vector3: return middle, Vector2(27, 27), 1.7)
+	var primo := guest.puppet() as Primo
+	if primo:
+		primo.hanging = true
+	# At us. Down. At us again.
+	for look: Array in [[eye, 0.55], [top - Vector3(0, 2.0, 0) + (eye - top).normalized() * 0.6, 0.5], [eye, 0.6]]:
+		guest.look_at_point(look[0])
+		if not await _beat(look[1], take):
+			return false
+		if primo and look[0] != eye:
+			primo.blink()
+	if primo:
+		primo.hanging = false
+	Sounds.play(&"whistle")
+	film.speed(0.6)
+	return true
+
+
+## Surfaces first, as if this happens all the time.
+func _duck() -> RubberDuck:
+	var duck := RubberDuck.new()
+	_leftovers.add_child(duck)
+	var afloat := _bowl.position + Vector3(0, PunchBowl.SURFACE - 0.03, 0.22)
+	duck.position = afloat - Vector3(0, 0.5, 0)
+	duck.rotation.y = PI + 0.5
+	var rise := _tween(duck)
+	rise.tween_property(duck, "position", afloat, _secs(0.28)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	rise.tween_property(duck, "rotation:y", PI - 0.25, _secs(0.5)).set_trans(Tween.TRANS_SINE)
+	Sounds.play(&"quack")
+	return duck
+
+
+## The top of somebody's head, hat and all.
+func _crown_of(guest: Guest) -> Vector3:
+	var bones := guest.puppet().skeleton
+	for bone_name: String in ["cap", "bun", "head"]:
+		var bone := bones.find_bone(bone_name)
+		if bone >= 0:
+			return bones.global_transform * bones.get_bone_global_pose(bone).origin + Vector3(0, 0.1, 0)
+	return guest.global_position + FACE + Vector3(0, 0.25, 0)
 
 
 func _react_nearest(guest: Node3D) -> void:

@@ -1,0 +1,35 @@
+{
+  "fill": {
+    "solid": "srgb:0.98824,0.71373,0.01176,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": false,
+          "name": "estela",
+          "image-name-specializations": [
+            {
+              "value": "estela.png"
+            },
+            {
+              "appearance": "tinted",
+              "value": "estela-tinted.png"
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}
