@@ -200,6 +200,7 @@ static func set_pattern(mat: ShaderMaterial, pattern: Pattern, accent: Color, sc
 static func scrap_body(color: Color, belly: Color, band: Vector2, pattern: Pattern,
 		band_color: Color, accent: Color, fuzz_length := 0.012) -> ShaderMaterial:
 	var mat := material(color, false, true, fuzz_length)
+	mat.set_shader_parameter(&"soft_wool", true)
 	mat.set_shader_parameter(&"belly_color", belly)
 	mat.set_shader_parameter(&"band", band)
 	mat.set_shader_parameter(&"band_color", band_color)
@@ -243,7 +244,9 @@ static func lathe(profile: Array[Vector2], waves := 0, depth := 0.0, segments :=
 			along += profile[r].distance_to(profile[r - 1])
 		var grow := float(r) / (profile.size() - 1)
 		for a in around + 1:
-			var angle := TAU * a / around
+			# Keep distinct UVs, but share the exact position so generate_normals
+			# averages the faces on both sides of the wrap.
+			var angle := TAU * (a % around) / around
 			var radius := profile[r].x + cos(angle * waves) * depth * grow
 			tool.set_uv(Vector2(float(a) / around, along))
 			tool.set_smooth_group(0)
@@ -371,6 +374,8 @@ static func gather(node: Node3D, place: Transform3D, parts: Array, bone := -1, j
 ## the mesh, so a whole puppet needs only a few materials.
 static func join(root: Node3D, parts: Array, skin: Skin = null) -> void:
 	var groups := {}
+	# The relatives use softer scraps. Estela keeps her original felt.
+	var soft := skin != null and root.get_parent() is Relative
 	for part: Array in parts:
 		var mat: Material = part[0].material_override
 		var paint: Array = mat.get_meta(&"paint", []) if not _glows(mat) else []
@@ -378,7 +383,7 @@ static func join(root: Node3D, parts: Array, skin: Skin = null) -> void:
 		var casts: bool = part[0].cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var key := "%s %s" % [paint[1] if paint else str(mat.get_instance_id()), casts]
 		if not groups.has(key):
-			groups[key] = {"mat": _joined(mat, paint, skin != null), "parts": []}
+			groups[key] = {"mat": _joined(mat, paint, skin != null, soft), "parts": []}
 		groups[key].parts.append([part, paint[0] if paint else Color.WHITE])
 	for key: String in groups:
 		_join_group(root, groups[key].mat, groups[key].parts, skin)
@@ -395,8 +400,8 @@ static func _glows(mat: Material) -> bool:
 
 
 ## The version of a material used on joined meshes.
-static func _joined(mat: Material, paint: Array, skinned: bool) -> Material:
-	var key := "joined %s %s" % [paint[1] if paint else str(mat.get_instance_id()), skinned]
+static func _joined(mat: Material, paint: Array, skinned: bool, soft := false) -> Material:
+	var key := "joined %s %s %s" % [paint[1] if paint else str(mat.get_instance_id()), skinned, soft]
 	if _plain.has(key):
 		return _plain[key]
 	var made := mat
@@ -409,6 +414,7 @@ static func _joined(mat: Material, paint: Array, skinned: bool) -> Material:
 		made = mat.duplicate()
 		made.set_shader_parameter(&"painted", not paint.is_empty())
 		made.set_shader_parameter(&"rest_in_custom", skinned)
+		made.set_shader_parameter(&"soft_wool", soft)
 		if mat in _materials:
 			_materials.append(made)
 			_apply_fuzz(made)
