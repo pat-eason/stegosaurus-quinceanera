@@ -22,13 +22,13 @@ static func make(of: Dictionary, wide: float) -> Clip:
 
 func _build(of: Dictionary, wide: float) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	const APP := "triceratok"
+	var white := Apps.color(APP, "ink")
 	var paper := StyleBoxFlat.new()
-	paper.bg_color = Color("3a1733")
-	paper.content_margin_bottom = 14
+	paper.bg_color = Apps.color(APP, "page")
+	paper.content_margin_bottom = 4
 	add_theme_stylebox_override("panel", paper)
-	var column := Cloth.column(8)
-	add_child(column)
-	var tall := minf(wide * 0.95, 430.0)
+	var tall := wide * (1.12 if Cloth.compact else 1.34)
 	_studio.size = Vector2i(int(wide), int(tall)) * 2 if wide < 400 else Vector2i(int(wide * 1.5), int(tall * 1.5))
 	_studio.own_world_3d = true
 	_studio.msaa_3d = Viewport.MSAA_4X
@@ -40,23 +40,56 @@ func _build(of: Dictionary, wide: float) -> void:
 	screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	screen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	screen.mouse_filter = MOUSE_FILTER_IGNORE
-	column.add_child(screen)
+	add_child(screen)
+	# The video fills the screen. Words sit over a dark fade.
+	var fade := TextureRect.new()
+	var shade := GradientTexture2D.new()
+	shade.gradient = Gradient.new()
+	shade.gradient.set_color(0, Color(Apps.color(APP, "page"), 0.0))
+	shade.gradient.set_color(1, Color(Apps.color(APP, "page"), 0.94))
+	shade.gradient.set_offset(0, 0.3 if Cloth.compact else 0.42)
+	shade.gradient.set_offset(1, 0.8)
+	shade.fill_to = Vector2(0, 1)
+	fade.texture = shade
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(fade)
 	var inset := MarginContainer.new()
 	inset.mouse_filter = MOUSE_FILTER_IGNORE
 	inset.add_theme_constant_override("margin_left", 16)
-	inset.add_theme_constant_override("margin_right", 16)
-	column.add_child(inset)
-	var under := Cloth.column(4)
-	inset.add_child(under)
-	under.add_child(Cloth.label("@" + Apps.account(of.who).at, &"label", Color("ffb52b")))
-	var asked := Phone.said("Tito", String(of.get("tito", "")), &"small")
-	asked.add_theme_color_override("default_color", Color("d9c5e8"))
+	inset.add_theme_constant_override("margin_right", 12)
+	inset.add_theme_constant_override("margin_bottom", 16)
+	add_child(inset)
+	var over := Cloth.row(10)
+	inset.add_child(over)
+	var under := Cloth.column(3)
+	under.size_flags_horizontal = SIZE_EXPAND_FILL
+	under.size_flags_vertical = SIZE_SHRINK_END
+	over.add_child(under)
+	under.add_child(Apps.label(APP, Apps.account(of.who).at, &"bold"))
 	if String(of.get("tito", "")) != "":
-		under.add_child(asked)
+		under.add_child(Phone.said(APP, "Tito", String(of.tito), &"small", "soft"))
 	_line = of.line
-	_words = Phone.said("", _line, &"body")
-	_words.add_theme_color_override("default_color", Color("fff3dc"))
+	_words = Phone.said(APP, "", _line)
 	under.add_child(_words)
+	under.add_child(Apps.label(APP, Apps.word(APP, "sound"), &"small", "soft"))
+	var buttons := Cloth.column(6 if Cloth.compact else 10)
+	buttons.size_flags_vertical = SIZE_SHRINK_END
+	over.add_child(buttons)
+	var face := Portraits.Face.new(of.who, 34.0 if Cloth.compact else 46.0, APP)
+	face.size_flags_horizontal = SIZE_SHRINK_CENTER
+	buttons.add_child(face)
+	var loud := absi(hash(_line))
+	for one: Array in [["horned", str(loud % 900 + 90)], ["bellow", str(loud % 70 + 6)], ["headbutt", Apps.word(APP, "reply_video")], ["share", "Share"]]:
+		var pair := Cloth.column(-1)
+		var mark := Apps.icon(APP, one[0], 24.0 if Cloth.compact else 32.0, Color.TRANSPARENT if one[0] == "horned" else white)
+		mark.size_flags_horizontal = SIZE_SHRINK_CENTER
+		pair.add_child(mark)
+		if not Cloth.compact:
+			var count := Apps.label(APP, one[1], &"small")
+			count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			pair.add_child(count)
+		buttons.add_child(pair)
 	_guest = StringName(of.who)
 
 
@@ -100,9 +133,9 @@ func _set_up(who: StringName) -> void:
 	_camera.fov = 30.0
 	_studio.add_child(_camera)
 	_camera.position = _who.position + Vector3(0.15, high + 0.12, 2.9)
-	_camera.look_at_from_position(_camera.position, _who.position + Vector3(0, high, 0))
-	_spoon.position = _who.position + Vector3(0.17, high - 0.42, 0.95)
-	_spoon.rotation_degrees = Vector3(-18, 0, 14)
+	_camera.look_at_from_position(_camera.position, _who.position + Vector3(0, high - 0.24, 0))
+	_spoon.position = _who.position + Vector3(0.27, high - 0.27, 0.62)
+	_spoon.rotation_degrees = Vector3(-10, 0, 20)
 
 
 func play(on: bool) -> void:

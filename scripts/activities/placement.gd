@@ -519,15 +519,17 @@ func drag(at: Vector2) -> void:
 		return
 	var point := stage().to_table(at)
 	_nodes[_held].position = Vector3(point.x, 0.35, point.z + 0.3)
-	_hover(_spot_near(point))
+	_hover(_spot_near(at))
 
 
-## The free floor under a point, forgiving a finger that is a little off.
-func _spot_near(point: Vector3) -> Vector2i:
+## The free spot under a finger, forgiving one that is a little off. A chair
+## is pointed at where its cushion is, not on the floor behind it.
+func _spot_near(at: Vector2) -> Vector2i:
 	var best := Vector2i(-1, -1)
 	var least := 0.72
 	for spot in rules.spots:
-		var gap := _flat(room.center(spot)).distance_to(_flat(point))
+		var center := room.center(spot)
+		var gap := _flat(center).distance_to(_flat(stage().to_table(at, center.y)))
 		if gap < least:
 			least = gap
 			best = spot
@@ -547,7 +549,7 @@ func _hover(cell: Vector2i) -> void:
 func release(at: Vector2) -> void:
 	if _held == &"" or _steering:
 		return
-	var spot := _spot_near(stage().to_table(at))
+	var spot := _spot_near(at)
 	var piece := _let_go()
 	if _moved:
 		_put(piece, spot)

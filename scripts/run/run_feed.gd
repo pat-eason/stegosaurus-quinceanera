@@ -152,28 +152,7 @@ static func can_fix(about: Dictionary) -> bool:
 
 ## Her profile again, so everybody can see what changed.
 func _after() -> Control:
-	var card := Phone.sheet(Color("fde3ec"))
-	var column := Cloth.column(8)
-	card.add_child(column)
-	var row := Cloth.row(12)
-	row.add_child(Portraits.Face.new("estela", 64.0))
-	var names := Cloth.column(0)
-	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	names.add_child(Cloth.label("Estela", &"heading"))
-	names.add_child(Cloth.label("@" + Apps.account("estela").at, &"small", Cloth.color(&"ink-soft")))
-	row.add_child(names)
-	column.add_child(row)
-	for line: String in _feed.bio:
-		column.add_child(Phone.said("", line))
-	var counts := Cloth.row(10)
-	for count: Array in _feed.counts:
-		var one := Cloth.column(-2)
-		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		one.add_child(Cloth.label(str(count[0]), &"heading", Cloth.color(&"rosa")))
-		one.add_child(Cloth.words(count[1], &"small") if " " in String(count[1]) else Cloth.label(count[1], &"small"))
-		counts.add_child(one)
-	column.add_child(counts)
-	return card
+	return Phone.profile("estela", _feed.bio, _feed.counts)
 
 
 func _look_at_card(which: int) -> void:
@@ -192,7 +171,7 @@ func _fill_sides() -> void:
 	column.add_child(row)
 	column.add_child(Cloth.words(Run.text("estela_cast").estela.stars[str(_feed.stars)], &"small" if small else &"body"))
 	if not small:
-		column.add_child(Cloth.words(" ".join(_feed.trending), &"small", Apps.color("extinctagram")))
+		column.add_child(Cloth.words(" ".join(_feed.trending), &"small", Cloth.color(&"rosa")))
 	_stars.padding = Vector4(12, 8, 12, 10) if small else Vector4(20, 16, 20, 20)
 	_stars.fill(column)
 	_stars.refresh()
@@ -204,7 +183,7 @@ func _fill_sides() -> void:
 	for review: Dictionary in _feed.reviews.slice(0, 2 if small else 4):
 		var one := Cloth.row(8)
 		one.add_child(Portraits.Face.new(review.by, 30.0 if small else 40.0))
-		one.add_child(Phone.said("", review.text, &"small"))
+		one.add_child(Cloth.words(review.text, &"small"))
 		list.add_child(one)
 	_said.padding = Vector4(12, 8, 12, 10) if small else Vector4(18, 14, 18, 18)
 	_said.fill(list)

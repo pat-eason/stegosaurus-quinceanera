@@ -58,36 +58,13 @@ func _process(_delta: float) -> void:
 func _fill(at := 0.0) -> void:
 	_phone.clear()
 	var facts: Dictionary = Run.text("estela_profile").player_sees
-	var top := Phone.sheet(Color("fde3ec"))
-	var column := Cloth.column(8)
-	top.add_child(column)
-	var row := Cloth.row(14)
-	row.add_child(Portraits.Face.new("estela", 62.0 if Cloth.compact else 92.0))
-	var words := Cloth.column(0)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	words.add_child(Cloth.label(facts.name, &"title"))
-	words.add_child(Cloth.label("@" + facts.handle, &"small", Cloth.color(&"ink-soft")))
-	row.add_child(words)
-	column.add_child(row)
-	for line: String in facts.bio:
-		column.add_child(Phone.said("", line))
-	var counts := Cloth.row(10)
-	for count: Array in facts.counts:
-		var one := Cloth.column(-2)
-		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		one.size_flags_stretch_ratio = 1.6 if String(count[1]).length() > 14 else 1.0
-		one.add_child(Cloth.label(count[0], &"heading", Cloth.color(&"rosa")))
-		one.add_child(Cloth.words(count[1], &"small") if " " in String(count[1]) else Cloth.label(count[1], &"small"))
-		counts.add_child(one)
-	column.add_child(counts)
-	_phone.add(top, "extinctagram")
+	_phone.add(Phone.profile("estela", facts.bio, facts.counts), "extinctagram")
 	_posts = facts.posts
 	for post: Dictionary in _posts:
 		var pinned := is_pinned(post.id)
 		_phone.add(Phone.post({"by": "estela", "app": "extinctagram", "caption": post.caption, "photo": load("res://assets/profile/" + post.photo),
 			"comments": post.comments.map(func(c: Array) -> Dictionary: return {"by": _whose(c[0]), "text": c[1]}),
-			"pinned": pinned, "badge": "Pinned in your notebook" if pinned else "Pin it in your notebook", "badge_icon": "done" if pinned else "scrapbook"}, _phone.screen_width()), "extinctagram")
+			"pinned": pinned, "badge": "Pinned in your notebook" if pinned else "Pin it in your notebook"}, _phone.screen_width()), "extinctagram")
 	_phone.scroll(at)
 
 

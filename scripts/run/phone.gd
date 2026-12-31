@@ -6,6 +6,7 @@ extends Control
 signal passed(card: int)
 
 const BAR := 58.0
+const SIDE := 16.0
 
 var cards: Array[Control] = []
 ## The post nearest the middle, which the confirm button acts on.
@@ -32,7 +33,7 @@ func _init() -> void:
 	_case.corner = 44.0
 	_case.lift = 9.0
 	var glass := StyleBoxFlat.new()
-	glass.bg_color = Cloth.color(&"milk")
+	glass.bg_color = Color.WHITE
 	glass.set_corner_radius_all(26)
 	_glass.add_theme_stylebox_override("panel", glass)
 	_glass.clip_children = CLIP_CHILDREN_AND_DRAW
@@ -43,12 +44,6 @@ func _init() -> void:
 	_glass.add_child(_bar)
 	_bar.mouse_filter = MOUSE_FILTER_IGNORE
 	_hoop.mouse_filter = MOUSE_FILTER_IGNORE
-	var ring := StyleBoxFlat.new()
-	ring.draw_center = false
-	ring.border_color = Cloth.color(&"marigold")
-	ring.set_border_width_all(6)
-	ring.set_corner_radius_all(16)
-	_hoop.add_theme_stylebox_override("panel", ring)
 	_hoop.visible = false
 
 
@@ -85,37 +80,37 @@ func add(card: Control, app := "") -> void:
 	cards.append(card)
 
 
-## The strip along the top, in the colors of whichever app this post is on.
+## The top of whichever app this post is on.
 func wear(app: String) -> void:
 	if app == _app or app == "":
 		return
 	_app = app
+	var page := StyleBoxFlat.new()
+	page.bg_color = Apps.color(app, "page")
+	page.set_corner_radius_all(26)
+	_glass.add_theme_stylebox_override("panel", page)
 	var strip := StyleBoxFlat.new()
-	strip.bg_color = Apps.LOOKS[app].ground
-	strip.content_margin_left = 16
-	strip.content_margin_right = 16
+	strip.bg_color = Apps.color(app, "page")
+	strip.border_color = Apps.color(app, "line")
+	strip.border_width_bottom = 1
+	strip.content_margin_left = SIDE
+	strip.content_margin_right = SIDE
 	_bar.add_theme_stylebox_override("panel", strip)
+	var ring := StyleBoxFlat.new()
+	ring.draw_center = false
+	ring.border_color = Apps.color(app)
+	ring.set_border_width_all(5)
+	ring.set_corner_radius_all(18)
+	_hoop.add_theme_stylebox_override("panel", ring)
 	for old in _bar.get_children():
 		_bar.remove_child(old)
 		old.queue_free()
-	var row := Cloth.row(10)
-	var logo := Apps.picture(app)
-	if logo:
-		row.add_child(Cloth.picture(logo, Vector2(42, 42)))
-	var lettering := Apps.picture(app + "-name")
-	if lettering:
-		row.add_child(Cloth.picture(lettering, Vector2(BAR * 2.9, BAR - 8.0)))
-	else:
-		var title := Cloth.label(Apps.named(app), &"heading", Color.WHITE)
-		title.size_flags_vertical = SIZE_SHRINK_CENTER
-		row.add_child(title)
-	if not lettering and size.x > 380.0:
-		var slogan := Cloth.label(Apps.facts(app).slogan, &"small", Color(1, 1, 1, 0.85))
-		slogan.size_flags_horizontal = SIZE_EXPAND_FILL
-		slogan.size_flags_vertical = SIZE_SHRINK_CENTER
-		slogan.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		slogan.clip_text = true
-		row.add_child(slogan)
+	var row := Cloth.row(10 if Cloth.compact else 16)
+	var lettering := Apps.wordmark(app, (27.0 if app == "extinctagram" else 23.0) * (0.72 if Cloth.compact else 1.0))
+	lettering.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_BEGIN
+	row.add_child(lettering)
+	for called: String in ["search" if app == "facebones" else "post", "message"]:
+		row.add_child(Apps.icon(app, called, 24 if Cloth.compact else 28, Apps.color(app, "ink")))
 	_bar.add_child(row)
 	_bar.size = Vector2(_glass.size.x, BAR)
 
@@ -208,95 +203,226 @@ func release(at: Vector2) -> int:
 
 # --- What goes on the page --------------------------------------------------
 
-static func sheet(color := Color.TRANSPARENT) -> PanelContainer:
+static func _box(color: Color, corner := 0.0, side := 0.0, top := 0.0, bottom := 0.0) -> StyleBoxFlat:
+	var made := StyleBoxFlat.new()
+	made.bg_color = color
+	made.set_corner_radius_all(int(corner))
+	made.content_margin_left = side
+	made.content_margin_right = side
+	made.content_margin_top = top
+	made.content_margin_bottom = bottom
+	return made
+
+
+static func _panel(box: StyleBox, inside: Control) -> PanelContainer:
 	var made := PanelContainer.new()
 	made.mouse_filter = MOUSE_FILTER_IGNORE
-	var paper := StyleBoxFlat.new()
-	paper.bg_color = color
-	paper.border_color = Color(Cloth.color(&"ink"), 0.12)
-	paper.border_width_bottom = 2
-	paper.content_margin_left = 14
-	paper.content_margin_right = 14
-	paper.content_margin_top = 12
-	paper.content_margin_bottom = 14
-	made.add_theme_stylebox_override("panel", paper)
+	made.add_theme_stylebox_override("panel", box)
+	made.add_child(inside)
+	return made
+
+
+## Keeps words away from the edges that photos run into.
+static func _inset(inside: Control, side := SIDE) -> MarginContainer:
+	var made := MarginContainer.new()
+	made.mouse_filter = MOUSE_FILTER_IGNORE
+	made.add_theme_constant_override("margin_left", int(side))
+	made.add_theme_constant_override("margin_right", int(side))
+	made.add_child(inside)
 	return made
 
 
 ## Words with somebody's name in front, wrapped together like a real post.
-static func said(who: String, words: String, style := &"body") -> RichTextLabel:
+static func said(app: String, who: String, words: String, style := &"body", ink := "ink") -> RichTextLabel:
 	var made := RichTextLabel.new()
 	made.bbcode_enabled = true
 	made.fit_content = true
 	made.scroll_active = false
 	made.mouse_filter = MOUSE_FILTER_IGNORE
 	made.size_flags_horizontal = SIZE_EXPAND_FILL
-	made.add_theme_font_override("normal_font", Cloth.font(&"body"))
-	made.add_theme_font_override("bold_font", Cloth.font(&"label"))
-	made.add_theme_font_size_override("normal_font_size", Cloth.size(style))
-	made.add_theme_font_size_override("bold_font_size", Cloth.size(style))
-	made.add_theme_color_override("default_color", Cloth.color(&"ink"))
+	made.add_theme_font_override("normal_font", Apps.font(app))
+	made.add_theme_font_override("bold_font", Apps.font(app, &"bold"))
+	made.add_theme_font_size_override("normal_font_size", Apps.size(style))
+	made.add_theme_font_size_override("bold_font_size", Apps.size(style))
+	made.add_theme_color_override("default_color", Apps.color(app, ink))
 	made.text = ("[b]%s[/b]  " % who if who != "" else "") + words.replace("[", "[lb]")
 	return made
 
 
-## A post: by, app, caption, photo (a texture), comments [{by, text}], and
-## badge, a line sewn on at the end such as "Fix it".
-static func post(of: Dictionary, wide: float) -> PanelContainer:
-	var app: String = of.app
-	var made := sheet(Color("fffaf0") if of.get("mood", 1) >= 0 else Color("f3e6ee"))
-	var column := Cloth.column(8)
-	made.add_child(column)
-	var account := Apps.account(of.by)
-	var top := Cloth.row(10)
-	top.add_child(Portraits.Face.new(of.by, 36.0 if Cloth.compact else 46.0))
-	var names := Cloth.column(-3)
-	names.size_flags_horizontal = SIZE_EXPAND_FILL
-	names.add_child(Cloth.label(account.name.replace(" (typed by Mamá)", ""), &"label"))
-	names.add_child(Cloth.label("@" + account.at, &"small", Cloth.color(&"ink-soft")))
-	top.add_child(names)
-	column.add_child(top)
-	if of.get("photo"):
-		var picture := TextureRect.new()
-		picture.texture = of.photo
-		picture.custom_minimum_size = Vector2(0, (wide - 28.0) * clampf(float(of.photo.get_height()) / of.photo.get_width(), 0.5, 1.15))
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		picture.mouse_filter = MOUSE_FILTER_IGNORE
-		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		column.add_child(picture)
-	var likes := absi(hash(of.caption)) % 180 + 24
-	var count := Cloth.row(8)
-	var bones := app == "facebones"
-	var marks := [["bone" if bones else "stomped", str(likes)], ["grumble" if bones and of.get("mood", 0) < 0 else "roar", str(of.comments.size())], ["share", ""]]
-	for mark: Array in marks:
-		count.add_child(Cloth.picture(Apps.picture(mark[0]), Vector2(30, 30)))
-		if mark[1] != "":
-			count.add_child(Cloth.label(mark[1], &"small", Apps.color(app)))
-	if of.get("pinned", false):
-		var kept := Cloth.picture(Apps.picture("fossilize"), Vector2(30, 30))
-		kept.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
-		count.add_child(kept)
-	column.add_child(count)
-	column.add_child(said("", of.caption, &"body"))
-	if not of.comments.is_empty():
-		var under := Cloth.column(5)
-		var inset := MarginContainer.new()
-		inset.mouse_filter = MOUSE_FILTER_IGNORE
-		inset.add_theme_constant_override("margin_left", 12)
-		inset.add_child(under)
-		for comment: Dictionary in of.comments:
-			under.add_child(said(Apps.account(comment.by).at, comment.text, &"small"))
-		column.add_child(inset)
-	if of.get("badge", "") != "":
-		var badge := FeltPatch.new(&"marigold")
-		badge.lift = 3.0
-		badge.corner = 14.0
-		badge.padding = Vector4(14, 6, 14, 8)
-		var row := Cloth.row(8)
-		row.add_child(Cloth.icon(of.get("badge_icon", "undo"), 22))
-		row.add_child(Cloth.label(of.badge, &"small"))
-		badge.fill(row)
-		badge.size_flags_horizontal = SIZE_SHRINK_BEGIN
-		column.add_child(badge)
+static func _photo(texture: Texture2D, tall: float) -> TextureRect:
+	var made := TextureRect.new()
+	made.texture = texture
+	made.custom_minimum_size = Vector2(0, tall)
+	made.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	made.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	made.mouse_filter = MOUSE_FILTER_IGNORE
+	made.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return made
+
+
+## The one button on a post: cut from the app's own felt, or plain once done.
+static func _button(app: String, words: String, done := false) -> PanelContainer:
+	var row := Cloth.row(8)
+	row.add_child(Apps.label(app, words, &"bold", "ink" if done else "on_brand"))
+	var box := _box(Apps.color(app, "page" if app == "facebones" else "quiet") if done else Apps.color(app), 12, 18, 9, 10)
+	if not done:
+		box.shadow_color = Color(Apps.color(app, "ink"), 0.25)
+		box.shadow_size = 2
+		box.shadow_offset = Vector2(0, 2)
+	var made := _panel(box, row)
+	made.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	return made
+
+
+## A post: by, app, caption, photo (a texture), comments [{by, text}], and
+## badge, the words on its button, such as "Fix it".
+static func post(of: Dictionary, wide: float) -> Control:
+	return _on_facebones(of, wide) if of.app == "facebones" else _on_extinctagram(of, wide)
+
+
+static func _names(app: String, account: Dictionary) -> VBoxContainer:
+	var names := Cloth.column(-2)
+	names.size_flags_horizontal = SIZE_EXPAND_FILL
+	names.size_flags_vertical = SIZE_SHRINK_CENTER
+	var called := Apps.label(app, account.name.replace(" (typed by Mamá)", ""), &"bold")
+	called.clip_text = true
+	names.add_child(called)
+	var at := Apps.label(app, account.at, &"small", "soft")
+	at.clip_text = true
+	names.add_child(at)
+	return names
+
+
+static func _likes(of: Dictionary) -> int:
+	return absi(hash(of.caption)) % 180 + 24
+
+
+static func _on_extinctagram(of: Dictionary, wide: float) -> Control:
+	const APP := "extinctagram"
+	var ink := Apps.color(APP, "ink")
+	var column := Cloth.column(10)
+	var top := Cloth.row(10)
+	top.add_child(Portraits.Face.new(of.by, 36.0 if Cloth.compact else 44.0, APP))
+	top.add_child(_names(APP, Apps.account(of.by)))
+	top.add_child(Apps.icon(APP, "more", 24, ink))
+	column.add_child(_inset(top))
+	if of.get("photo"): # Square, and all the way to the edges.
+		column.add_child(_photo(of.photo, wide))
+	var under := Cloth.column(7)
+	var count := Cloth.row(8)
+	count.add_child(Apps.icon(APP, "stomped", 28))
+	count.add_child(Apps.label(APP, str(_likes(of)), &"small-bold"))
+	count.add_child(Apps.icon(APP, "roar", 28, ink))
+	count.add_child(Apps.label(APP, str(of.comments.size()), &"small-bold"))
+	count.add_child(Apps.icon(APP, "share", 28, ink))
+	var kept := Apps.icon(APP, "fossilize", 28, Apps.color(APP) if of.get("pinned", false) else ink)
+	kept.size_flags_horizontal = SIZE_EXPAND | SIZE_SHRINK_END
+	count.add_child(kept)
+	under.add_child(count)
+	under.add_child(said(APP, "", of.caption))
+	for comment: Dictionary in of.comments:
+		under.add_child(said(APP, Apps.account(comment.by).at, comment.text, &"small"))
+	if of.get("badge", "") != "":
+		under.add_child(_button(APP, of.badge, of.get("pinned", false)))
+	column.add_child(_inset(under))
+	var page := _box(Apps.color(APP, "page"), 0, 0, 14, 18)
+	page.border_color = Apps.color(APP, "line")
+	page.border_width_bottom = 1
+	return _panel(page, column)
+
+
+static func _on_facebones(of: Dictionary, wide: float) -> Control:
+	const APP := "facebones"
+	var soft := Apps.color(APP, "soft")
+	var side := 14.0
+	var column := Cloth.column(10)
+	var top := Cloth.row(10)
+	top.add_child(Portraits.Face.new(of.by, 36.0 if Cloth.compact else 44.0, APP))
+	top.add_child(_names(APP, Apps.account(of.by)))
+	top.add_child(Apps.icon(APP, "more", 24, soft))
+	column.add_child(_inset(top, side))
+	column.add_child(_inset(said(APP, "", of.caption), side))
+	if of.get("photo"):
+		column.add_child(_photo(of.photo, (wide - 16.0) * 0.86))
+	var count := Cloth.row(7)
+	count.add_child(Apps.icon(APP, "bone-thrown", 22))
+	var bones := Apps.label(APP, "%d %s" % [_likes(of), Apps.word(APP, "likes")], &"small", "soft")
+	bones.size_flags_horizontal = SIZE_EXPAND_FILL
+	count.add_child(bones)
+	var said_so: int = of.comments.size()
+	count.add_child(Apps.label(APP, "1 grumble" if said_so == 1 else "%d %s" % [said_so, Apps.word(APP, "comments")], &"small", "soft"))
+	column.add_child(_inset(count, side))
+	var line := ColorRect.new()
+	line.color = Apps.color(APP, "line")
+	line.custom_minimum_size.y = 1
+	line.mouse_filter = MOUSE_FILTER_IGNORE
+	column.add_child(line)
+	var words := Cloth.row(4)
+	for one: Array in [["bone", Apps.word(APP, "like")], ["grumble" if of.get("mood", 0) < 0 else "roar", Apps.word(APP, "comment")], ["share", "Share"]]:
+		var pair := Cloth.row(5)
+		pair.size_flags_horizontal = SIZE_EXPAND_FILL
+		pair.alignment = BoxContainer.ALIGNMENT_CENTER
+		if not Cloth.compact: # The words are enough.
+			pair.add_child(Apps.icon(APP, one[0], 22, soft))
+		pair.add_child(Apps.label(APP, one[1], &"small-bold", "soft"))
+		words.add_child(pair)
+	column.add_child(_inset(words, 6))
+	for comment: Dictionary in of.comments:
+		var row := Cloth.row(8)
+		var face := Portraits.Face.new(comment.by, 30.0, APP)
+		face.size_flags_vertical = SIZE_SHRINK_BEGIN
+		row.add_child(face)
+		var bubble := _panel(_box(Apps.color(APP, "page"), 14, 12, 7, 9), said(APP, Apps.account(comment.by).name, comment.text, &"small"))
+		bubble.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.add_child(bubble)
+		column.add_child(_inset(row, side))
+	if of.get("badge", "") != "":
+		column.add_child(_inset(_button(APP, of.badge, of.get("pinned", false)), side))
+	var card := _panel(_box(Apps.color(APP, "quiet"), 18, 0, 14, 14), column)
+	return _panel(_box(Apps.color(APP, "page"), 0, 8, 5, 5), card)
+
+
+## The top of somebody's Extinctagram: who they are and how they're counted.
+static func profile(who: String, bio: Array, counts: Array) -> Control:
+	const APP := "extinctagram"
+	var column := Cloth.column(4)
+	var top := Cloth.row(12)
+	var numbers := Cloth.row(8 if Cloth.compact else 12)
+	numbers.size_flags_horizontal = SIZE_EXPAND_FILL
+	top.add_child(Portraits.Face.new(who, 62.0 if Cloth.compact else 96.0, APP, true))
+	for count: Array in counts:
+		var one := Cloth.column(-2)
+		one.size_flags_horizontal = SIZE_EXPAND_FILL
+		one.size_flags_vertical = SIZE_SHRINK_CENTER
+		one.size_flags_stretch_ratio = 1.4 if String(count[1]).length() > 14 else 1.0
+		var number := Apps.label(APP, str(count[0]), &"name")
+		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		one.add_child(number)
+		var what := Apps.label(APP, count[1], &"small")
+		what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if " " in String(count[1]):
+			what.autowrap_mode = TextServer.AUTOWRAP_WORD
+			what.custom_minimum_size.x = 44
+		one.add_child(what)
+		numbers.add_child(one)
+	column.add_child(top)
+	var account := Apps.account(who)
+	var names := Cloth.row(7)
+	if not Cloth.compact:
+		top.add_child(numbers)
+	names.add_child(Apps.label(APP, account.name, &"bold"))
+	names.add_child(Apps.label(APP, account.at, &"body", "soft"))
+	if Cloth.compact:
+		var beside := _names(APP, account)
+		top.add_child(beside)
+		names.free()
+	else:
+		column.add_child(names)
+	for line: String in bio:
+		column.add_child(said(APP, "", line))
+	if Cloth.compact:
+		column.add_child(numbers)
+	var page := _box(Apps.color(APP, "page"), 0, SIDE, 14, 16)
+	page.border_color = Apps.color(APP, "line")
+	page.border_width_bottom = 1
+	return _panel(page, column)

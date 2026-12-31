@@ -59,17 +59,28 @@ static func take(under: Node) -> void:
 ## who has no puppet yet.
 class Face extends Control:
 	var who := ""
+	## Inside an app there's no felt rim, and the letters are the app's.
+	var app := ""
+	var egg := false
 
-	func _init(of: String, side: float) -> void:
+	func _init(of: String, side: float, on := "", as_egg := false) -> void:
 		who = of
-		custom_minimum_size = Vector2.ONE * side
+		app = on
+		egg = as_egg
+		custom_minimum_size = Vector2(side, side * 102.0 / 90.0) if egg else Vector2.ONE * side
 		mouse_filter = MOUSE_FILTER_IGNORE
 		size_flags_vertical = SIZE_SHRINK_CENTER
 
 	func _draw() -> void:
+		if egg:
+			_draw_egg()
+			return
 		var middle := custom_minimum_size / 2.0
 		var r := middle.x - 2.0
-		draw_circle(middle, r + 2.0, Cloth.color(&"rosa"), true, -1.0, true)
+		if app == "":
+			draw_circle(middle, r + 2.0, Cloth.color(&"rosa"), true, -1.0, true)
+		else:
+			r = middle.x
 		var texture: Texture2D = Portraits.faces.get(who)
 		if texture:
 			var ring := PackedVector2Array()
@@ -83,7 +94,29 @@ class Face extends Control:
 		var cloths: Array[Color] = [Color("8fd0e6"), Color("ffcf73"), Color("a9d68f"), Color("d3bdf0"), Color("ffc3a0"), Color("9fdccf")]
 		draw_circle(middle, r, cloths[absi(who.hash()) % cloths.size()], true, -1.0, true)
 		var letter: String = Apps.account(who).name.trim_prefix("Don ").trim_prefix("Doña ").left(1)
-		var font := Cloth.font(&"title")
-		var tall := int(r * 1.15)
+		var font := Cloth.font(&"title") if app == "" else Apps.font(app, &"bold")
+		var tall := int(r * (1.15 if app == "" else 0.95))
 		var wide := font.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
-		draw_string(font, middle + Vector2(-wide / 2.0, tall * 0.36), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, Cloth.color(&"ink"))
+		draw_string(font, middle + Vector2(-wide / 2.0, tall * 0.36), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, Cloth.color(&"ink") if app == "" else Apps.color("extinctagram", "ink"))
+
+	## Profile pictures on Extinctagram are eggs, with an orange ring.
+	func _draw_egg() -> void:
+		var around := func(inset: float) -> PackedVector2Array:
+			var shape := PackedVector2Array()
+			var high := custom_minimum_size.y
+			for i in 64:
+				var way := Vector2.from_angle(TAU * i / 64.0)
+				shape.append(Vector2(custom_minimum_size.x / 2.0, high * 0.58) + Vector2(way.x * (custom_minimum_size.x / 2.0 - inset), way.y * (high * (0.58 if way.y < 0.0 else 0.42) - inset)))
+			return shape
+		draw_colored_polygon(around.call(0.0), Apps.color(app))
+		draw_colored_polygon(around.call(3.0), Apps.color(app, "page"))
+		var picture: PackedVector2Array = around.call(6.0)
+		var grain := PackedVector2Array()
+		for point in picture:
+			grain.append(Vector2(0.5, 0.5) + (point - custom_minimum_size / 2.0) / custom_minimum_size.y)
+		var texture: Texture2D = Portraits.faces.get(who)
+		if texture:
+			draw_colored_polygon(picture, Color.WHITE, grain, texture)
+		var rim: PackedVector2Array = around.call(1.5)
+		rim.append(rim[0])
+		draw_polyline(rim, Apps.color(app), 3.0, true)

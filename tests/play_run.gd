@@ -40,6 +40,9 @@ func _mark(named: String) -> void:
 func _whole_stage() -> void:
 	if film and DisplayServer.get_name() != "headless": # The real mouse has nothing to do with this.
 		get_window().mouse_passthrough = true
+		# Nearly off the screen, on top of everything: never in the way, never covered.
+		var screen := DisplayServer.window_get_current_screen()
+		get_window().position = DisplayServer.screen_get_position(screen) + DisplayServer.screen_get_size(screen) - Vector2i(6, 6)
 	if not _points():
 		Engine.time_scale = 2.0
 		await _act(&"down")
@@ -95,11 +98,12 @@ func _read_profile() -> void:
 func _show_post(phone: Phone, which: int) -> void:
 	if film and device == "mouse": # A wheel, a notch at a time.
 		await _glide(phone.get_global_rect().get_center())
-		for i in 80:
-			if phone.at_end() or phone.cards[which].get_global_rect().position.y < phone._glass.get_global_rect().position.y + 110.0:
+		for i in 400:
+			var top := phone.cards[which].get_global_rect().position.y - phone._glass.get_global_rect().position.y - Phone.BAR
+			if absf(top - 20.0) < 32.0 or (top > 0.0 and phone.at_end()) or (top < 0.0 and phone._goal <= 0.0):
 				break
-			game.stage.activity.wheel(0.6)
-			await _pause(0.07)
+			game.stage.activity.wheel(clampf((top - 20.0) / 90.0, -0.7, 0.7))
+			await _pause(0.07 if top > 0.0 else 0.03)
 		await _pause(0.4)
 		return
 	for i in 60:
