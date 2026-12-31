@@ -25,7 +25,7 @@ p, n = t.ring(np.array([top(0) + 0.030]), np.zeros(1), 0.016); t.star(p[0], n[0]
 for _ in range(46):
     k = A(t.luck.uniform(-0.8, 0.8)); p, n = t.ring(top(k) + t.luck.uniform(0.05, 0.22, 1), k, 0.011); t.bead(p[0], 0.0036, SILVER, seg=6, **skin(p))
 
-t.ruff(high(868), [(NAVY, "satin", 0.082, -0.45, 14, 0.0), (LILAC, "satin", 0.076, 0.15, 12, -0.012), (NET, "tulle", 0.115, 0.45, 11, -0.018), (NET, "tulle", 0.105, -0.15, 10, 0.004)], 420, 0.014)
+t.ruff(high(868), [(NAVY, "satin", 0.070, -0.50, 30, 0.0), (NET, "tulle", 0.110, -0.20, 28, 0.003), (LILAC, "satin", 0.066, 0.20, 27, -0.010), (NET, "tulle", 0.112, 0.40, 25, -0.016), (NET, "tulle", 0.090, 0.95, 23, -0.022)], 700, 0.013)
 p, n = t.ring(np.array([high(880)]), np.zeros(1), 0.090); t.star(p[0], n[0], 0.052, SILVER, **skin(p))
 
 # Lights and stars wound up her neck.

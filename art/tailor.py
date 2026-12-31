@@ -164,13 +164,13 @@ class Tailor:
             m = int(L[-1] / step); phi = np.interp(np.linspace(0, L[-1], m, endpoint=False), L, ring_); run = np.interp(phi, ring_, L); full = run / L[-1] * 2 * np.pi
             waves = max(5, round(L[-1] / fold)); lu = self.luck.uniform(0, 6.28, 5)
             th = waves * full + 0.8 * np.sin(full * 5 + lu[0]) + 0.5 * np.sin(full * 9 + lu[1]); swell = 1 + 0.30 * np.sin(full * 7 + lu[2]) + 0.15 * np.sin(full * 13 + lu[3])
-            here = np.clip((D(phi) - d0) / (d1 - d0), 0, 1); here = here * here * (3 - 2 * here); b = (1 - np.cos(phi)) / 2; out = []
+            here = np.clip((D(phi) - d0) / (d1 - d0), 0, 1) * (np.interp(phi, ring_, self.hang) if scallop else 1); here = here * here * (3 - 2 * here); b = (1 - np.cos(phi)) / 2; out = []
             for v in np.linspace(0, 1, rows):
-                k = np.clip((d0 + (d1 - d0 + (0.008 * np.sin(full * 23) + (0 if first else self.net) * smooth(np.sin(full * 7), -0.4, 0.8) if kind == "tulle" else 0) - (cut[1] * (1 - np.abs(np.sin(full * cut[0] / 2))) if cut else 0)) * v) / D(phi), 0, 1.06 + (0.06 * smooth(b, 0.55, 1.0) if self.net and kind == "tulle" else 0)); P = S(phi, k); e = 0.01; up_ = np.maximum(k, 0.03)
+                k = np.clip((d0 + (d1 - d0 + (0.008 * np.sin(full * 23) * (not scallop) + (0 if first else self.net) * smooth(np.sin(full * 7), -0.4, 0.8) if kind == "tulle" else 0) - (cut[1] * (1 - np.abs(np.sin(full * cut[0] / 2))) if cut else 0)) * v) / D(phi), 0, 1.06 + (0.06 * smooth(b, 0.55, 1.0) if self.net and kind == "tulle" else 0)); P = S(phi, k); e = 0.01; up_ = np.maximum(k, 0.03)
                 N = unit(np.cross(S(phi + e, up_) - S(phi - e, up_), S(phi, up_ + e) - S(phi, up_ - e)))
                 N = np.where(((P - self.heart) * N).sum(1, keepdims=True) < 0, -N, N)
                 T = unit(S(phi + e, up_) - S(phi - e, up_)); amp = amount * swell * v ** 1.1 * here; lean = th + 0.5 * v * np.sin(full * 11 + lu[4])
-                belly = (off * (min(v * 3, 1) if first else 1) + ((0.030 if first else self.puff) if kind == "satin" else 0.018) * np.sin(np.pi * min(v * 0.60, 1))) * (0.25 + 0.75 * here)
+                belly = ((off * (min(v * 3, 1) if first else 1) if not (scallop and kind == "tulle") else 0.012 + off * smooth(v, 0.42, 0.72)) + ((0.030 if first else self.puff) if kind == "satin" else 0.018) * np.sin(np.pi * min(v * 0.60, 1))) * (0.25 + 0.75 * here)
                 P = P + N * (belly + amp * (0.70 + (0.95 if first or kind != "satin" else self.fold) * np.sin(lean)))[:, None] - T * (amp * (0.32 if kind == "satin" else 0.46) * np.sin(2 * lean))[:, None]
                 if first and kind == "satin": P = P + N * (0.030 * max(v - 0.8, 0) / 0.2 * here)[:, None] * 0.6  # A curled lip.
                 P[:, 1] = np.maximum(P[:, 1], 0.004 + (0.010 if kind == "satin" else 0) + (self.curl if kind == "satin" else 0.010) * (np.sin(lean) + 1) * v)
@@ -184,17 +184,18 @@ class Tailor:
             self.sheet(kind, rest, (color * shade_[..., None]).reshape(-1, 3), True, away=self.unpose(A([[0, 0.45, 0.15]]))[0], uv=uv, j=np.concatenate(j), w=np.concatenate(w), gloss=0.0 if kind == "satin" else np.repeat(np.linspace(0, 1, rows), m))
             if fancy is not None and kind == "satin": fancy(self.tier, rest, unit(np.cross(np.gradient(rest, axis=1), np.gradient(rest, axis=0))), j, w, here)
             if edge_cord is not None: self.cord(rest[-1], np.append(0.0042 * np.clip(here * 4 - 0.4, 0, 1), 0.0042 * np.clip(here[0] * 4 - 0.4, 0, 1)), edge_cord, True, around=5, kind=cord, j=j[-1], w=w[-1])
-        a = np.linspace(-np.pi, np.pi, 160, endpoint=False); rows = np.linspace(0, 0.92, 22)  # A plain lining closes it.
+        a = np.linspace(-np.pi, np.pi, 160, endpoint=False); rows = np.linspace(0, 0.975 if scallop else 0.92, 22)  # A plain lining closes it.
         far = lambda k: k * (1 - self.open_flank * np.exp(-(((1 - np.cos(a)) / 2 - 0.5) / 0.14) ** 2)); G = np.stack([S(a, far(k)) for k in rows]); G[..., 1] = np.maximum(G[..., 1], 0.008)
         q = [self.flare(P, a, far(k) ** 0.7) for P, k in zip(G, rows)]
         self.sheet("satin", self.unpose(G.reshape(-1, 3)).reshape(G.shape), satin * 0.62, True, away=self.unpose(A([[0, 0.45, 0.15]]))[0], j=np.concatenate([i[0] for i in q]), w=np.concatenate([i[1] for i in q]), gloss=0.6)
         drops = np.cumsum([0.0] + list(np.linspace(0.8, 1.2, tiers))); drops = (drops / drops[-1] if self.drops is None else A(*self.drops)) * long.max()
+        self.hang = np.clip(long / (0.45 * long.max()), 0, 1)
         if scallop: long[:] = long.max()  # Tiers hang evenly all the way round.
         for i in range(tiers):
             d0, d1 = drops[i], drops[i + 1]; self.tier = i
             if scallop:
                 ruffle("satin", max(d0 - 0.02, 0.0), d0 + (d1 - d0) * 0.74, 0.210, 0.011, satins[i], 0.030, step, 14, i == 0, trim, (scallop[0] + 2 * i, scallop[1]))
-                ruffle("tulle", d0 + (d1 - d0) * 0.25, d1 + (0.05 if i < tiers - 1 else 0.03), 0.075, 0.020, tulle, 0.012, step, 9, False, trim if i == tiers - 1 else None); continue
+                ruffle("tulle", d0 + (d1 - d0) * 0.25, d1 + (0.05 if i < tiers - 1 else 0.03), 0.095, 0.017, tulle, 0.062, step, 13, False, trim if i == tiers - 1 else None); continue
             ruffle("satin", max(d0 - self.tuck, 0.0), d1 + (0.035 if i else 0.012), 0.150 if i else 0.180, 0.036 + 0.002 * i, satins[i], 0.016, step, 11, i == 0, trim)
             ruffle("tulle", d0 + 0.03, d1 + (0.070 if i else 0.050), 0.085, 0.015 + 0.002 * i, tulle, 0.006, step * 1.1, 6, i == 0)
 
@@ -273,7 +274,7 @@ class Tailor:
             charm(P[r, i] + way(r, i) * 0.004, way(r, i), **on(r, i))
             for _ in range(loose):
                 i2, r2 = (i + self.luck.integers(6, 18)) % m, self.luck.integers(rows // 2, rows - 2)
-                if here[i2] > 0.9: self.bead(P[r2, i2] + way(r2, i2) * 0.003, 0.0042, sequin, seg=6, **on(r2, i2))
+                if here[i2] > 0.9: self.bead(P[r2, i2] + way(r2, i2) * 0.006, 0.0046, sequin, seg=6, **on(r2, i2))
 
     def crown(self, c, r, tall, gold, stones, bone, tilt=0.0, points=8):
         """A stuffed gold crown with a ball on every point."""
@@ -313,16 +314,17 @@ class Tailor:
     def finish(self):
         join = {}
         for kind, pieces in self.out.items():
+            if not pieces: continue
             count, T = 0, []
             for p in pieces: T.append(p["t"] + count); count += len(p["v"])
             join[kind] = {k: np.concatenate([p[k] for p in pieces]) for k in ("v", "n", "uv", "uv2", "c", "j", "w")}; join[kind]["t"] = np.concatenate(T)
-        solid = [join["satin"], join["gilded"]]; V = np.concatenate([s["v"] for s in solid]); off = len(solid[0]["v"]); T = np.concatenate([solid[0]["t"], solid[1]["t"] + off])
+        solid = [join[k] for k in ("satin", "gilded") if k in join]; V = np.concatenate([s["v"] for s in solid]); T = np.concatenate([s["t"] + sum(len(o["v"]) for o in solid[:i]) for i, s in enumerate(solid)])
         for kind, s in join.items():
             P, N = s["v"], s["n"]
             both = [shade(P + n * 0.001, n, V, T, rays=20, far=0.09) for n in (N, -N)]
             s["uv2"][:, 1] = both[0]; s["c"][:, 3] = both[1]; s["name"], s["both"] = kind, kind != "gilded"
         out = os.path.join(self.girl.out, self.name + ".glb"); write_glb(out, self.bones, list(join.values()), self.girl.grow)
-        print("dress", {k: len(s["t"]) for k, s in join.items()}, "%.0fs" % (time.time() - self.began))
+        print(self.name, {k: len(s["t"]) for k, s in join.items()}, "%.0fs" % (time.time() - self.began))
 
 
 class Wrap(Tailor):

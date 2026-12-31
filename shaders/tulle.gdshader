@@ -2,6 +2,9 @@ shader_type spatial;
 // Stiff net under the ruffles.
 render_mode cull_disabled, specular_disabled, depth_draw_never;
 
+uniform bool dyed = false;
+uniform vec3 trim_dye : source_color;
+
 // UV2.x runs from 0 at the seam to 1 at the hem.
 void fragment() {
 	vec2 mesh = UV.x * 141.0 + vec2(1.0, -1.0) * UV2.x * 27.0;
@@ -15,6 +18,7 @@ void fragment() {
 	float edge = 1.0 - smoothstep(0.975, 1.0, UV2.x);
 	float facing = smoothstep(0.0, 0.48, abs(dot(NORMAL, VIEW)));
 	vec3 dye = COLOR.rgb;
+	dye = dyed ? trim_dye * clamp(dye.r / 0.8, 0.0, 1.1) : dye;
 	float pink = smoothstep(0.0, 0.25, dye.r - dye.b) * smoothstep(0.0, 0.10, dye.b - dye.g);
 	ALBEDO = mix(dye * 1.22, vec3(1.0, 0.32, 0.46), pink * 0.72);
 	ALBEDO *= mix(0.68, 1.0, open);
