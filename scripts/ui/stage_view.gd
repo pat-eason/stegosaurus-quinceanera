@@ -1,6 +1,6 @@
 class_name StageView
 extends Control
-## The window onto the craft table, framed in felt. Owns the 3D world, the
+## The window onto the craft table: the whole screen, or a felt frame beside a tray. Owns the 3D world, the
 ## camera and the tilt-shift, and turns screen points into points on the table.
 
 const FRAME := 13.0
@@ -18,6 +18,10 @@ var _focus := Vector3.ZERO
 var _tags := {}
 var _sharp := 0.42
 var _frame := Control.new()
+## Off when the play set fills the screen.
+var framed := true
+## Room to keep clear for notches and floating buttons: left, top, right, bottom.
+var inset := Vector4.ZERO
 
 
 func _init() -> void:
@@ -96,10 +100,12 @@ func frame(seconds := 0.6) -> void:
 		return
 	var area := activity.area()
 	var half := tan(deg_to_rad(LENS / 2.0))
-	var shape := size.x / size.y
-	var distance := maxf(area.size.y / (2.0 * half), area.size.x / (2.0 * half * shape))
+	var clear := (size - Vector2(inset.x + inset.z, inset.y + inset.w)).max(Vector2.ONE * 50.0)
+	var distance := maxf(area.size.y / clear.y, area.size.x / clear.x) * size.y / (2.0 * half)
 	var turn := Basis.from_euler(Vector3(deg_to_rad(activity.pitch), deg_to_rad(activity.turned), 0))
-	var place := Transform3D(turn, activity.middle + turn.z * distance)
+	var per_pixel := 2.0 * half * distance / size.y
+	var aside := Vector2(inset.z - inset.x, inset.y - inset.w) / 2.0 * per_pixel
+	var place := Transform3D(turn, activity.middle + turn.z * distance + turn.x * aside.x + turn.y * aside.y)
 	if _glide: # One from the last activity must not drag the camera back.
 		_glide.kill()
 	if seconds <= 0.0 or Party.settings.calm:
@@ -166,7 +172,7 @@ func _draw() -> void:
 
 ## A ring of rosa felt with cross stitches, over the edges of the picture.
 func _draw_frame() -> void:
-	if size.x < 40.0:
+	if not framed or size.x < 40.0:
 		return
 	var outer := FeltShape.new(size + Vector2.ONE * FRAME * 1.3, 34.0)
 	var inner := FeltShape.new(size - Vector2.ONE * FRAME * 0.7, 20.0)

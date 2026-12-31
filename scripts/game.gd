@@ -294,9 +294,17 @@ func _layout() -> void:
 	var foot := 66.0 if Cloth.compact else 82.0
 	var wide := clampf(inner.size.x * 0.33, 300.0, 460.0)
 	var gap := 22.0 if not Cloth.compact else 18.0
-	stage.position = inner.position + Vector2(FRAME_ROOM, top + FRAME_ROOM)
-	stage.size = Vector2(inner.size.x - (0.0 if alone else wide + gap) - FRAME_ROOM * 2.0,
-		inner.size.y - top - (foot if not alone else 0.0) - FRAME_ROOM * 2.0)
+	stage.framed = not alone
+	_quilt.visible = not alone
+	if alone: # The play set is the whole screen, and the buttons float over it.
+		stage.inset = edge + Vector4(0, 0.0 if part == &"title" else 6.0 if Cloth.compact else 56.0, 0, 0)
+		stage.position = Vector2.ZERO
+		stage.size = size
+	else:
+		stage.inset = Vector4.ZERO
+		stage.position = inner.position + Vector2(FRAME_ROOM, top + FRAME_ROOM)
+		stage.size = Vector2(inner.size.x - wide - gap, inner.size.y - top - foot) - Vector2.ONE * FRAME_ROOM * 2.0
+	stage.refresh()
 	_tray.visible = not alone
 	_tray.position = Vector2(inner.end.x - wide, inner.position.y + (62.0 if Cloth.compact else top))
 	_tray_room = Vector2(wide, inner.size.y - foot - (62.0 if Cloth.compact else top) - 6.0)
@@ -314,12 +322,6 @@ func _layout_buttons() -> void:
 	var edge := _margins()
 	var right := size.x - edge.z
 	var top := edge.y
-	if part == &"title": # The frame fills the screen, so tuck the button inside it.
-		right -= 30.0
-		top += 30.0
-	elif stage.activity.wide and Cloth.compact:
-		right -= 24.0
-		top += 22.0
 	for button: FeltButton in [_settings, _hint, _undo]:
 		button.size = button.get_combined_minimum_size()
 		if button.visible:
@@ -327,7 +329,7 @@ func _layout_buttons() -> void:
 			button.position = Vector2(right, top)
 			right -= 14.0
 	_back.size = _back.get_combined_minimum_size()
-	_back.position = Vector2(edge.x, top) + (Vector2(26, 0 if stage.activity.wide else 24) if Cloth.compact else Vector2.ZERO)
+	_back.position = Vector2(edge.x, top) + (Vector2(26, 24) if Cloth.compact and not stage.activity.wide else Vector2.ZERO)
 	_heading.padding = Vector4(18, 8, 18, 10) if Cloth.compact else Vector4(26, 11, 26, 14)
 	_heading.visible = part != &"title" and not Cloth.compact
 	_heading.size = _heading.get_combined_minimum_size()
@@ -339,9 +341,9 @@ func _layout_buttons() -> void:
 	_side.size = _side.get_combined_minimum_size()
 	if alone:
 		_main.position = Vector2((size.x - _main.size.x) / 2.0, bottom - _main.size.y - (34.0 if Cloth.compact else 56.0))
-		_side.position = Vector2(size.x - edge.z - _side.size.x - 40.0, _main.position.y + 6.0)
-	elif on_stage: # Tucked into the corner of the picture.
-		_main.position = Vector2(size.x - edge.z - _main.size.x - 30.0, bottom - _main.size.y - 30.0)
+		_side.position = Vector2(size.x - edge.z - _side.size.x, _main.position.y + 6.0)
+	elif on_stage: # In the bottom corner.
+		_main.position = Vector2(size.x - edge.z - _main.size.x, bottom - _main.size.y - 6.0)
 		_side.position = Vector2(_main.position.x - _side.size.x - 16.0, _main.position.y + (_main.size.y - _side.size.y) / 2.0)
 	else:
 		var tray_wide := _tray.size.x
@@ -363,6 +365,9 @@ func _place_floating() -> void:
 		return
 	var left := stage.position.x + 24.0
 	var bottom := stage.position.y + stage.size.y - 18.0
+	if stage.activity.wide:
+		left = _margins().x
+		bottom = size.y - _margins().w - 6.0
 	if _prompts.visible:
 		_prompts.size = _prompts.get_combined_minimum_size()
 		_prompts.position = Vector2(left, bottom - _prompts.size.y)
@@ -374,7 +379,7 @@ func _place_floating() -> void:
 		if _side.visible: # Two long buttons can reach past the tray.
 			room = minf(room, _side.position.x - 14.0 - stage.position.x + FRAME_ROOM / 2.0)
 		if stage.activity.wide:
-			room = minf(_main.position.x if not _side.visible else _side.position.x, 720.0) - stage.position.x - 40.0
+			room = minf(_main.position.x if not _side.visible else _side.position.x, 720.0) - left - 16.0
 		_note.size.x = room
 		_note.size.y = _note.get_combined_minimum_size().y
 		_note.position = Vector2(stage.position.x - FRAME_ROOM / 2.0, size.y - _margins().w - _note.size.y + 6.0)
