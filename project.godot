@@ -6,9 +6,9 @@ config/name="Stegosaurus Quinceañera"
 config/version="0.1.0"
 run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
-config/icon="res://assets/brand/icon.png"
-config/macos_native_icon="res://platform/mac.icns"
-config/windows_native_icon="res://platform/windows.ico"
+config/icon="res://icon.png"
+config/macos_native_icon="res://brand/export/mac/icon.icns"
+config/windows_native_icon="res://brand/export/windows/icon.ico"
 boot_splash/bg_color=Color(0.953, 0.804, 0.812, 1)
 boot_splash/show_image=false
 
