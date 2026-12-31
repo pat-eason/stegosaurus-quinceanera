@@ -1,0 +1,250 @@
+class_name StageView
+extends Control
+## The window onto the craft table, framed in felt. Owns the 3D world, the
+## camera and the tilt-shift, and turns screen points into points on the table.
+
+const FRAME := 13.0
+const LENS := 17.0 # A long lens from far away flattens the set like a photo of a toy.
+
+var camera := Camera3D.new()
+var world := Node3D.new()
+var activity: Activity
+
+var _port := SubViewport.new()
+var _tilt := ColorRect.new()
+var _tilt_look := ShaderMaterial.new()
+var _focus := Vector3.ZERO
+var _tags := {}
+var _sharp := 0.42
+var _frame := Control.new()
+
+
+func _init() -> void:
+	focus_mode = FOCUS_ALL
+	accessibility_name = "Craft table"
+	_port.own_world_3d = true
+	_port.msaa_3d = Viewport.MSAA_2X
+	_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_port.gui_disable_input = true
+	add_child(_port)
+	_port.add_child(world)
+	world.add_child(camera)
+	camera.fov = LENS
+	camera.far = 90.0
+	_build_light()
+	var layer := CanvasLayer.new()
+	_port.add_child(layer)
+	_tilt_look.shader = preload("res://shaders/tilt_shift.gdshader")
+	_tilt.material = _tilt_look
+	_tilt.mouse_filter = MOUSE_FILTER_IGNORE
+	_tilt.set_anchors_preset(PRESET_FULL_RECT)
+	layer.add_child(_tilt)
+	_frame.mouse_filter = MOUSE_FILTER_IGNORE
+	_frame.texture_repeat = TEXTURE_REPEAT_ENABLED
+	_frame.z_index = 1
+	_frame.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_frame)
+	_frame.draw.connect(_draw_frame)
+	focus_entered.connect(_frame.queue_redraw)
+	focus_exited.connect(_frame.queue_redraw)
+	Controls.device_changed.connect(_frame.queue_redraw)
+	resized.connect(_fit)
+
+
+func refresh() -> void:
+	_tilt.visible = Party.settings.tilt
+	_fit()
+	queue_redraw()
+	_frame.queue_redraw()
+
+
+## Renders at the screen's real sharpness, up to a limit that phones can afford.
+func _fit() -> void:
+	var sharp := get_viewport().get_screen_transform().get_scale().x if is_inside_tree() else 1.0
+	var tallest := 1000.0 if OS.has_feature("mobile") else 1600.0
+	sharp = minf(sharp, tallest / maxf(size.y, 1.0))
+	_port.size = Vector2i((size * sharp).max(Vector2.ONE * 16.0))
+	frame(0.0)
+	queue_redraw()
+	_frame.queue_redraw()
+
+
+## The picture as it is now, for the scrapbook.
+func photo() -> Image:
+	return _port.get_texture().get_image()
+
+
+func _process(delta: float) -> void:
+	queue_redraw()
+	if not activity:
+		return
+	_focus = _focus.lerp(activity.focus_point(), 1.0 - exp(-4.0 * delta))
+	_tilt_look.set_shader_parameter(&"focus", camera.unproject_position(_focus).y / _port.size.y)
+	_sharp = lerpf(_sharp, activity.sharp, 1.0 - exp(-4.0 * delta))
+	_tilt_look.set_shader_parameter(&"sharp_half_height", _sharp)
+	for tag: FeltPatch in _tags:
+		var spot := to_screen(_tags[tag])
+		tag.position = (spot - Vector2(tag.size.x / 2.0, tag.size.y)).round()
+
+
+## Points the camera so the activity's area fills the window on any screen shape.
+func frame(seconds := 0.6) -> void:
+	if not activity or size.y < 1.0:
+		return
+	var area := activity.area()
+	var half := tan(deg_to_rad(LENS / 2.0))
+	var shape := size.x / size.y
+	var distance := maxf(area.size.y / (2.0 * half), area.size.x / (2.0 * half * shape))
+	var turn := Basis.from_euler(Vector3(deg_to_rad(activity.pitch), deg_to_rad(activity.turned), 0))
+	var place := Transform3D(turn, activity.middle + turn.z * distance)
+	if seconds <= 0.0 or Party.settings.calm:
+		camera.transform = place
+	else:
+		create_tween().tween_property(camera, "transform", place, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func to_screen(point: Vector3) -> Vector2:
+	return camera.unproject_position(point) * size.y / _port.size.y
+
+
+## Where a screen point touches a level surface, in the world.
+func to_table(point: Vector2, height := 0.0) -> Vector3:
+	var inside := point * _port.size.y / size.y
+	var from := camera.project_ray_origin(inside)
+	var along := camera.project_ray_normal(inside)
+	return from - along * ((from.y - height) / along.y)
+
+
+## Hangs a small felt label over a point in the world.
+func tag(text: String, at: Vector3, cloth := &"milk") -> FeltPatch:
+	var patch := FeltPatch.new(cloth)
+	patch.lift = 2.0
+	patch.corner = 11.0
+	patch.padding = Vector4(11, 4, 11, 5)
+	patch.fill(Cloth.label(text, &"label" if not Cloth.compact else &"small", Cloth.on(cloth)))
+	add_child(patch)
+	_tags[patch] = at
+	return patch
+
+
+func move_tag(patch: FeltPatch, at: Vector3) -> void:
+	_tags[patch] = at
+
+
+func untag(patch: FeltPatch) -> void:
+	_tags.erase(patch)
+	patch.queue_free()
+
+
+func clear_tags() -> void:
+	for patch: FeltPatch in _tags.keys():
+		untag(patch)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not activity:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		if event.pressed:
+			activity.press(event.position)
+		else:
+			activity.release(event.position)
+	elif event is InputEventMouseMotion:
+		activity.drag(event.position)
+
+
+func _draw() -> void:
+	draw_texture_rect(_port.get_texture(), Rect2(Vector2.ZERO, size), false)
+
+
+## A ring of rosa felt with cross stitches, over the edges of the picture.
+func _draw_frame() -> void:
+	if size.x < 40.0:
+		return
+	var outer := FeltShape.new(size + Vector2.ONE * FRAME * 1.3, 34.0)
+	var inner := FeltShape.new(size - Vector2.ONE * FRAME * 0.7, 20.0)
+	var shift_out := -Vector2.ONE * FRAME * 0.65
+	var shift_in := Vector2.ONE * FRAME * 0.35
+	const STEPS := 220
+	var points := PackedVector2Array()
+	var grain := PackedVector2Array()
+	for i in STEPS:
+		var wobble := 1.1 * sin(i * 0.61) + 0.7 * sin(i * 1.7)
+		var a := outer.at(i * outer.length / STEPS)
+		# Match by direction so the ring's corners don't twist.
+		var b := inner.at(_matching(outer, inner, i * outer.length / STEPS))
+		points.append(a[0] + shift_out + a[1] * wobble)
+		points.append(b[0] + shift_in + b[1] * wobble * 0.5)
+	for point in points:
+		grain.append(point / 190.0)
+	var triangles := PackedInt32Array()
+	for i in STEPS:
+		var a := i * 2
+		var b := (i * 2 + 2) % points.size()
+		triangles.append_array([a, a + 1, b, a + 1, b + 1, b])
+	var item := _frame.get_canvas_item()
+	var ink := Cloth.color(&"ink")
+	var ring := PackedVector2Array()
+	for i in STEPS + 1:
+		ring.append(points[(i % STEPS) * 2 + 1])
+	_frame.draw_set_transform(Vector2(0, 4))
+	_frame.draw_polyline(ring, Color(ink, 0.45), 7.0, true) # The frame's own shadow on the picture.
+	_frame.draw_set_transform(Vector2.ZERO)
+	RenderingServer.canvas_item_add_triangle_array(item, triangles, points, [Cloth.color(&"rosa")])
+	if Party.settings.clear:
+		_frame.draw_polyline(ring, ink, 2.5, true)
+	else:
+		RenderingServer.canvas_item_add_triangle_array(item, triangles, points, [Color.WHITE], grain,
+			PackedInt32Array(), PackedFloat32Array(), Cloth.TILE.get_rid())
+	var middle := FeltShape.new(size + Vector2.ONE * FRAME * 0.25, 27.0)
+	var seam := middle.stitches(&"running", 0.0, 15, false)
+	_frame.draw_set_transform(-Vector2.ONE * FRAME * 0.125)
+	_frame.draw_multiline(seam, Color(Cloth.color(&"milk"), 0.5), 2.2)
+	_frame.draw_set_transform(Vector2.ZERO)
+	if has_focus() and Controls.steers():
+		var edge := FeltShape.new(size + Vector2.ONE * FRAME * 1.9, 38.0).outline(&"cut", 3)
+		edge.append(edge[0])
+		_frame.draw_set_transform(-Vector2.ONE * FRAME * 0.95)
+		_frame.draw_polyline(edge, ink, 4.0, true)
+		_frame.draw_set_transform(Vector2.ZERO)
+
+
+## The distance along one rounded rectangle that lines up with another's.
+func _matching(from: FeltShape, to: FeltShape, along: float) -> float:
+	var lengths: Array = []
+	for shape: FeltShape in [from, to]:
+		var across := shape.width - 2.0 * shape.radius
+		var down := shape.height - 2.0 * shape.radius
+		var bend := PI * shape.radius / 2.0
+		lengths.append([across, bend, down, bend, across, bend, down, bend])
+	var s := along
+	var done := 0.0
+	for i in 8:
+		if s <= lengths[0][i]:
+			return done + lengths[1][i] * s / lengths[0][i]
+		s -= lengths[0][i]
+		done += lengths[1][i]
+	return done
+
+
+func _build_light() -> void:
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, -38, 0)
+	sun.light_color = Color("fff0d8")
+	sun.light_energy = 1.0
+	sun.shadow_enabled = true
+	sun.shadow_blur = 2.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 40.0
+	world.add_child(sun)
+	var surroundings := Environment.new()
+	surroundings.background_mode = Environment.BG_COLOR
+	surroundings.background_color = Color("caa27c")
+	surroundings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	surroundings.ambient_light_color = Color("d9d3e6")
+	surroundings.ambient_light_energy = 0.30
+	surroundings.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var holder := WorldEnvironment.new()
+	holder.environment = surroundings
+	world.add_child(holder)
