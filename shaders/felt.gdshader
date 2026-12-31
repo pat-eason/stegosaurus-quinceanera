@@ -25,12 +25,17 @@ uniform vec3 accent_2 : source_color = vec3(1.0, 0.7, 0.2);
 uniform float pattern_scale = 8.0;
 uniform bool pattern_on_uv = false;
 
+// Joined parts carry their own colors, and skinned ones also carry where each
+// point sat before the bones moved it, so the felt never slides.
+uniform bool painted = false;
+uniform bool rest_in_custom = false;
+
 varying vec3 local_pos;
 varying vec3 local_normal;
 
 void vertex() {
-	local_pos = VERTEX;
-	local_normal = NORMAL;
+	local_pos = rest_in_custom ? CUSTOM0.xyz : VERTEX;
+	local_normal = rest_in_custom ? CUSTOM1.xyz : NORMAL;
 	VERTEX += NORMAL * layer * fuzz_length;
 }
 
@@ -114,7 +119,7 @@ vec4 sample_fibers(vec2 uv, float scale) {
 
 void fragment() {
 	vec4 coarse = sample_fibers(UV, fiber_scale);
-	vec3 base = color;
+	vec3 base = painted ? mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb)) : color;
 	if (body_pattern) {
 		float around = abs(UV.x - 0.5);
 		float wobble = (coarse.r - 0.5) * 0.02;
