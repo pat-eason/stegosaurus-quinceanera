@@ -131,6 +131,12 @@ vec4 sample_fibers(vec2 uv, float scale) {
 		+ texture(fibers, local_pos.xy * scale) * w.z;
 }
 
+// Wool never takes a dye as bright as paper does.
+vec3 dyed(vec3 c) {
+	float plain = dot(c, vec3(0.30, 0.57, 0.13));
+	return mix(vec3(plain), c, 0.86) * vec3(1.0, 0.985, 0.94);
+}
+
 void fragment() {
 	vec4 coarse = sample_fibers(UV, fiber_scale);
 	vec3 base = painted ? mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb)) : color;
@@ -161,12 +167,16 @@ void fragment() {
 			discard;
 		}
 	}
+	base = dyed(base);
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	if (soft_wool) {
 		float wool = 0.98 + (coarse.r - 0.5) * 0.70 + (coarse.g - 0.5) * 0.29;
 		ALBEDO = base * wool * (1.0 + rim * 0.20 + 0.2 * layer);
 	} else {
-		ALBEDO = base * (0.60 + 0.76 * coarse.r) * (1.0 + 0.2 * layer) + base * rim * 0.28;
+		// Curled fibers at two sizes, like the wool on the birthday girls.
+		float fine = sample_fibers(UV, fiber_scale * 2.3).r;
+		float hair = (coarse.r - 0.5) + (fine - 0.5) * 0.8;
+		ALBEDO = base * max(0.98 + 0.85 * hair, 0.0) * (1.0 + 0.2 * layer) + (base * 0.5 + 0.05) * rim * 0.5;
 	}
 	ROUGHNESS = 1.0;
 }

@@ -16,10 +16,19 @@ const PIECES := {
 	"paper_lanterns": {"name": "Paper lanterns", "where": "ceiling", "size": Vector3(1.5, .72, .4), "top": 0.0},
 }
 
+static var _bead := _round_bead()
+
 var _a: String
 var _b: String
 var _dark: String
 var _pale: String
+
+
+static func _round_bead() -> SphereMesh:
+	var ball := Felt.ball(1.0)
+	ball.radial_segments = 8
+	ball.rings = 4
+	return ball
 
 
 static func build(id: String, look: int) -> Node3D:
@@ -53,50 +62,92 @@ func _make_dance_floor() -> void:
 	_star(Vector3(0, .029, 0), .46, Vector3.ZERO)
 
 
-## Wavy cloth down to the floor, a runner in the second color and lace on top.
+## Dressed like the birthday girl: satin to the floor, a gold tier, net at the
+## hem, and a wool top whipped around the edge.
 func _make_guest_table() -> void:
-	_put(_a, Felt.lathe([Vector2(0, .485), Vector2(.40, .485), Vector2(.43, .46), Vector2(.455, .2), Vector2(.48, .01)], 11, .016, 44), Vector3.ZERO)
-	_put(MILK, Felt.lathe([Vector2(0, .5), Vector2(.36, .5), Vector2(.415, .47), Vector2(.425, .36)], 8, .02, 40), Vector3.ZERO)
-	for i in 16:
-		var a := TAU * i / 16
-		_oval(_b, Vector3(sin(a) * .432, .385, cos(a) * .432), Vector3(.05, .05, .05), 0, 6)
+	var round_edge := Finery.edge(Vector2(.40, .40), .40, 132)
+	Finery.skirt(part, "tulle", Color(_pale), round_edge, .30, .012, .105, 22, .016)
+	Finery.skirt(part, "satin", Color(_a), round_edge, .475, .055, .075, 11, .02)
+	Finery.skirt(part, "satin", Color(_b), round_edge, .48, .19, .07, 11, .016, 6, .07)
+	Finery.hem_sequins(part, round_edge, .48, .19, .07, 11, .016, 6, .07)
+	_put(MILK, Felt.lathe([Vector2(0, .507), Vector2(.36, .507), Vector2(.405, .497), Vector2(.425, .465), Vector2(.42, .44)], 0, 0, 40), Vector3.ZERO)
+	Felt.stitch_ring(part, Vector3(0, .482, 0), .421, 36, Vector3(.05, .012, .012), true, Color(_a))
+	for i in 6: # Blossoms where the swags are caught up.
+		var turn := Basis(Vector3.UP, TAU * i / 6.0 + PI / 2)
+		_blossom(turn * Vector3(0, .445, .445), .052, _pale if i % 2 else _a, turn)
 	for i in 4: # A place for everybody.
 		var a := PI / 2 * i
-		_tube(_pale, Vector3(sin(a) * .25, .503, cos(a) * .25), .085, .085, .01, Vector3.ZERO, 14)
-		_tube(MILK, Vector3(sin(a) * .25, .509, cos(a) * .25), .058, .058, .008, Vector3.ZERO, 14)
+		_tube(_pale, Vector3(sin(a) * .25, .511, cos(a) * .25), .085, .085, .01, Vector3.ZERO, 14)
+		_tube(MILK, Vector3(sin(a) * .25, .517, cos(a) * .25), .058, .058, .008, Vector3.ZERO, 14)
 
 
-## The woven chair in party clothes, with a bow behind it.
+## Five felt petals and a gold bead, facing whichever way it's turned.
+func _blossom(at: Vector3, r: float, c: String, turn := Basis.IDENTITY) -> void:
+	for i in 5:
+		var a := TAU * i / 5
+		var petal := _put(c, _bead, at + turn * Vector3(-sin(a), cos(a), 0) * r * .62)
+		petal.basis = turn * Basis(Vector3.BACK, a) * Basis.from_scale(Vector3(.82, 1.0, .42) * r)
+	Finery.sequins(part, [at + turn * Vector3(0, 0, .24 * r)], r * .34)
+
+
+## A plump cushion, whipped all around, and a satin bow behind it.
 func _make_party_chair() -> void:
 	for x in [-1, 1]:
 		for z in [-1, 1]:
-			_tube(MILK, Vector3(x * .17, .17, z * .17), .028, .034, .34, Vector3.ZERO, 8)
-	_box(MILK, Vector3(0, .345, 0), Vector3(.44, .05, .44))
-	_oval(_a, Vector3(0, .385, .01), Vector3(.43, .1, .42), 0, 14)
+			_tube(MILK, Vector3(x * .17, .16, z * .17), .034, .042, .32, Vector3.ZERO, 10)
+			_oval(MILK, Vector3(x * .17, .03, z * .17), Vector3(.095, .06, .095), 0, 10)
+	_oval(MILK, Vector3(0, .335, 0), Vector3(.49, .09, .49), 0, 18)
+	_oval(_a, Vector3(0, .385, .01), Vector3(.47, .15, .46), 0, 20)
+	Felt.stitch_ring(part, Vector3(0, .385, .01), .231, 24, Vector3(.045, .011, .011), true)
 	for x in [-1, 1]:
-		_tube(MILK, Vector3(x * .185, .58, -.195), .032, .028, .5, Vector3.ZERO, 8)
-		_oval(_b, Vector3(x * .185, .845, -.195), Vector3(.075, .07, .075))
-	_box(MILK, Vector3(0, .77, -.195), Vector3(.36, .07, .04))
-	_box(_a, Vector3(0, .6, -.195), Vector3(.40, .15, .07))
-	for x in [-1, 1]: # The bow faces whoever comes up behind.
-		_oval(_a, Vector3(x * .1, .61, -.255), Vector3(.2, .14, .07), x * 14, 10)
-		_box(_a, Vector3(x * .05, .47, -.245), Vector3(.06, .22, .02), x * 9)
-	_oval(_b, Vector3(0, .605, -.28), Vector3(.075, .075, .06))
+		_tube(MILK, Vector3(x * .185, .58, -.195), .038, .034, .5, Vector3.ZERO, 10)
+		Finery.sequins(part, [Vector3(x * .185, .85, -.195)], .042)
+	_oval(MILK, Vector3(0, .79, -.195), Vector3(.42, .11, .08), 0, 14)
+	_oval(_a, Vector3(0, .61, -.19), Vector3(.40, .27, .11), 0, 16)
+	Finery.bow(part, Vector3(0, .66, -.25), .25, Color(_b), Vector3(0, 180, 0))
 
 
-## A long cloth with swags along the front. The cake and the food go on top.
+## A long satin cloth with a gold tier caught up in swags. The cake and the food
+## go on top.
 func _make_feast_table() -> void:
-	_box(_a, Vector3(0, .26, 0), Vector3(1.9, .5, .76))
-	_box(MILK, Vector3(0, .52, 0), Vector3(1.96, .04, .84))
+	var long_edge := Finery.edge(Vector2(.915, .355), .07, 300)
+	Finery.skirt(part, "tulle", Color(_pale), long_edge, .30, .012, .10, 50, .015)
+	Finery.skirt(part, "satin", Color(_a), long_edge, .50, .05, .06, 26, .018)
+	Finery.skirt(part, "satin", Color(_b), long_edge, .51, .22, .066, 26, .014, 14, .09)
+	Finery.hem_sequins(part, long_edge, .51, .22, .066, 26, .014, 14, .09)
+	_put(MILK, _pad(Vector3(1.92, .055, .80)), Vector3(0, .513, 0))
+	var whip: Array[Transform3D] = []
 	for face in [-1, 1]:
-		for i in 6:
-			_oval(MILK, Vector3((i - 2.5) * .318, .47, face * .385), Vector3(.33, .2, .07), 0, 12)
-			_flower(Vector3((i - 2.5) * .318 + .159, .475, face * .42), .055, _b) if i < 5 else null
-		for i in 13:
-			_oval(_pale, Vector3((i - 6) * .155, .03, face * .385), Vector3(.17, .09, .06), 0, 8)
-	_box(_b, Vector3(0, .543, 0), Vector3(1.94, .006, .3))
-	_sew(Vector3(0, .546, .13), 1.9, 30)
-	_sew(Vector3(0, .546, -.13), 1.9, 30)
+		for i in 38:
+			whip.append(Transform3D(Basis(Vector3.BACK, PI / 2 + .3), Vector3((i - 18.5) * .049, .513, face * .402)))
+	Felt.stitches(part, whip, Vector3(.05, .012, .012), Color(_a))
+	for x in [-1, 1]:
+		Finery.bow(part, Vector3(x * .84, .44, .445), .17, Color(_pale))
+		_blossom(Vector3(x * .28, .45, .44), .06, _pale)
+	_blossom(Vector3(0, .45, .445), .075, _a)
+	_box(_b, Vector3(0, .543, 0), Vector3(1.86, .006, .3))
+	_sew(Vector3(0, .546, .13), 1.82, 30)
+	_sew(Vector3(0, .546, -.13), 1.82, 30)
+
+
+## A box with soft edges.
+static func _pad(size: Vector3) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim := Finery.edge(Vector2(size.x, size.z) / 2.0, .07, 60)
+	var rings := [[0.0, .5], [.94, .5], [.985, .38], [1.0, 0.0], [.985, -.38]]
+	for ring: Array in rings:
+		for i in 61:
+			var p := rim[i % 60]
+			var inset: Vector2 = p * (1.0 - ring[0])
+			tool.add_vertex(Vector3(p.x - inset.x, ring[1] * size.y, p.y - inset.y))
+	for row in range(1, rings.size()):
+		for i in range(1, 61):
+			var k := row * 61 + i
+			for index: int in [k - 62, k - 1, k - 61, k - 61, k - 1, k]:
+				tool.add_index(index)
+	tool.generate_normals()
+	return tool.commit()
 
 
 func _make_flower_column() -> void:
@@ -110,6 +161,7 @@ func _make_flower_column() -> void:
 		var wide := .25 * sqrt(1.0 - up * up * .85)
 		_oval([_a, _b, _pale][i % 3], Vector3(sin(a) * wide, .88 + up * .24, cos(a) * wide), Vector3(.2, .17, .2), 0, 9)
 		_oval(GOLD, Vector3(sin(a) * wide * 1.35, .9 + up * .27, cos(a) * wide * 1.35), Vector3(.055, .055, .055), 0, 6)
+	Finery.bow(part, Vector3(0, .66, .12), .2, Color(_b))
 
 
 func _thread(long: float, x := 0.0) -> void:
