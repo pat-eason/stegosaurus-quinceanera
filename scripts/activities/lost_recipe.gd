@@ -83,13 +83,16 @@ func _lay_table() -> void:
 		add_child(plate)
 		Felt.add(plate, Cutout.extrude(Cutout.circle(0.43, 44, 12, 0.02), 0.05), Felt.material([Color("e57b91"), Color("f3b63f"), Color("7cc7bd"), Color("a886cc")][i], false))
 		Felt.add(plate, Cutout.extrude(Cutout.circle(0.32), 0.065), Felt.material(Color("fff3dc"), false))
-		var number := TextMesh.new()
+		var number := Label3D.new()
 		number.text = str(i + 1)
 		number.font = Cloth.PUFF
-		number.font_size = 40
-		number.pixel_size = 0.008
-		number.depth = 0.02
-		Felt.add(plate, number, Felt.material(Color("e9cf9f"), false), Vector3(0, 0.07, 0), Vector3.ONE, Vector3(-90, 0, 0))
+		number.font_size = 96
+		number.pixel_size = 0.0034
+		number.outline_size = 0
+		number.modulate = Color("c98f3c")
+		number.position.y = 0.075
+		number.rotation_degrees.x = -90
+		plate.add_child(number)
 		Felt.contact_shadow(plate, 0.55)
 	for item: StringName in CraftRules.PANTRY[_dish()]:
 		var node := Node3D.new()
@@ -203,7 +206,7 @@ func _taste() -> void:
 		_abuela.sulking = false
 		_abuela.create_tween().tween_property(_abuela, "rotation:z", 0.0, 0.2)
 	_faces = faces
-	_tastings.append([_order.duplicate(), faces])
+	_tastings.append([_order.duplicate(), faces.duplicate()])
 	_busy = false
 	if faces.all(func(face: StringName) -> bool: return face == &"right"):
 		Party.grant(&"recipe")

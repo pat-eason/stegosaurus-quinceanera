@@ -343,6 +343,7 @@ func _layout_buttons() -> void:
 	_wishes.size = _wishes.get_combined_minimum_size()
 	_wishes.position = Vector2(edge.x + 4.0, bottom - _wishes.size.y - 12.0)
 	_speed.position = Vector2(size.x / 2.0, 2)
+	_place_floating()
 
 
 func _place_floating() -> void:
@@ -357,7 +358,10 @@ func _place_floating() -> void:
 	# Speech takes the wishes' place under the stage, so it never hides the work.
 	_wishes.visible = part != &"title" and not _note.visible
 	if _note.visible:
-		_note.size.x = stage.size.x + FRAME_ROOM
+		var room := stage.size.x + FRAME_ROOM
+		if _side.visible: # Two long buttons can reach past the tray.
+			room = minf(room, _side.position.x - 14.0 - stage.position.x + FRAME_ROOM / 2.0)
+		_note.size.x = room
 		_note.size.y = _note.get_combined_minimum_size().y
 		_note.position = Vector2(stage.position.x - FRAME_ROOM / 2.0, size.y - _margins().w - _note.size.y + 6.0)
 
@@ -409,7 +413,7 @@ func _acted(action: StringName) -> void:
 ## Everything the highlight can land on inside a part of the screen.
 func _reachable(under: Node) -> Array[Control]:
 	var found: Array[Control] = []
-	for child in under.get_children():
+	for child in under.get_children(true):
 		if child is Control and child.is_visible_in_tree():
 			if child.focus_mode == FOCUS_ALL:
 				found.append(child)
@@ -420,6 +424,10 @@ func _reachable(under: Node) -> Array[Control]:
 
 ## The closest control in a direction, or null.
 func _beside(from: Control, way: Vector2i) -> Control:
+	if from == stage and way.x > 0: # Into the tray, not onto whatever is widest.
+		var tray := _reachable(_choices)
+		if not tray.is_empty():
+			return tray[0]
 	var here := from.get_global_rect()
 	var best: Control
 	var least := INF
@@ -438,7 +446,7 @@ func _beside(from: Control, way: Vector2i) -> Control:
 		if ahead < -14.0:
 			continue
 		var drift := absf((there.get_center() - here.get_center()).dot(Vector2(way).orthogonal()))
-		var cost := maxf(ahead, 0.0) + aside * 4.0 + drift * 0.12
+		var cost := maxf(ahead, 0.0) + (aside * 4.0 + 300.0 if aside > 0.0 else 0.0) + drift * 0.12
 		if cost < least:
 			least = cost
 			best = other

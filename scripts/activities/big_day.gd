@@ -6,6 +6,8 @@ extends Activity
 enum State { PLANNING, PLAYING, TROUBLE, PARTY }
 
 const START := Vector3(-0.5, 0, 3.3)
+## Where she waits, facing the player, while everyone is seated.
+const HOME := Vector3(1.25, -0.29, 2.85)
 const NAMES := {&"cake": "Cake", &"cousins": "Cousins", &"abuela": "Abuela", &"tio": "Tío", &"tacos": "Tacos", &"banner": "Banner"}
 ## Who tells it, and what they say.
 const LINES := {
@@ -78,7 +80,8 @@ func _ready() -> void:
 	rules = BigDayRules.from(Party.made)
 	add_child(PartyRoom.create(Party.made))
 	_estela = dressed_estela()
-	_estela.position = START
+	_estela.position = HOME
+	_estela.rotation.y = PI * 0.86
 	for piece in rules.pieces():
 		var node: Node3D
 		if piece == &"banner":
@@ -240,14 +243,19 @@ func fill_tray(tray: VBoxContainer) -> void:
 		for disaster in _seen:
 			_add_disaster(tray, disaster)
 		return
+	var list: Container = Cloth.grid(2, 12) if Cloth.compact else Cloth.column(13)
+	tray.add_child(list)
 	for piece in rules.pieces():
 		var button := FeltButton.new(&"petal")
+		button.custom_minimum_size.y = 50
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.padding = Vector4(14, 5, 12, 7) if Cloth.compact else Vector4(16, 8, 14, 10)
 		button.set_lift(3.0)
 		button.accessibility_name = "%s. %s" % [NAMES[piece], WANTS[piece]]
 		var row := Cloth.row(10)
 		var words := Cloth.column(0)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		words.add_child(Cloth.label(NAMES[piece], &"label"))
 		if not Cloth.compact and rules.pieces().size() < 6:
 			words.add_child(Cloth.words(_wants(piece), &"small"))
@@ -256,7 +264,7 @@ func fill_tray(tray: VBoxContainer) -> void:
 			row.add_child(Cloth.icon("done", 24))
 		button.fill(row)
 		button.pressed.connect(_from_tray.bind(piece))
-		tray.add_child(button)
+		list.add_child(button)
 	if not Scrapbook.photos().is_empty() and not Cloth.compact:
 		_add_album(tray)
 
@@ -312,7 +320,7 @@ func main_button() -> Array:
 	match state:
 		State.PLAYING: return ["Stop here", "undo", true]
 		State.TROUBLE: return ["Fix it now", "undo", true]
-		State.PARTY: return ["Back to the table", "done", true]
+		State.PARTY: return ["Finish", "done", true]
 	return ["Start the party", "bigday", _full()]
 
 
@@ -537,7 +545,7 @@ func move(way: Vector2i) -> bool:
 	var next := _at + way
 	if _at.x < 0:
 		if way.x < 0 or next.y < 0 or next.y > last:
-			return false
+			return _held != &"" # Hold on to a guest instead of wandering off with them.
 		if way.x > 0:
 			next = Vector2i(0, clampi(roundi(_waiting(rules.pieces()[_at.y]).z + 1.5), 0, 3))
 	elif next.x < 0:
@@ -546,7 +554,7 @@ func move(way: Vector2i) -> bool:
 		else:
 			next = Vector2i(-1, roundi(float(_at.y) / 3.0 * last))
 	elif not RoomRules.in_room(next):
-		return _held != &"" # Hold on to a guest instead of wandering off with them.
+		return _held != &""
 	_at = next
 	Sounds.play(&"move")
 	_point()
@@ -661,6 +669,7 @@ func _perform() -> void:
 	state = State.PLAYING
 	_found = rules.mishaps(plan)
 	_seen.clear()
+	_now = &""
 	_point()
 	Party.made.tries += 1
 	Party.save()
@@ -670,7 +679,9 @@ func _perform() -> void:
 	for piece: StringName in _guests:
 		if _guests[piece] is Guest:
 			_face(_guests[piece], PlaySet.tile_center(RoomRules.TWIRL))
-	await wait(0.5)
+	_tween(_estela).tween_property(_estela, "position", START, 0.6).set_trans(Tween.TRANS_SINE)
+	_tween(_estela).tween_property(_estela, "rotation:y", 0.0, 0.6)
+	await wait(0.7)
 	for scene: Callable in [_before_she_enters, _entrance, _twirl, _after]:
 		if take != _take:
 			return
@@ -698,7 +709,7 @@ func _tell(disaster: StringName, take: int) -> void:
 	_now = disaster
 	_seen.append(disaster)
 	Controls.buzz(0.6, 0.2)
-	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	if take != _take:
 		return
 	var fresh := Scrapbook.paste(disaster, stage().photo())
@@ -742,9 +753,8 @@ func _back_to_planning() -> void:
 	Sounds.party(false)
 	_estela.cheering = false
 	_estela.tail_swing = 0.0
-	_estela.rotation = Vector3.ZERO
-	_estela.scale = Vector3.ONE
-	_estela.position = START
+	_estela.rotation = Vector3(0, PI * 0.86, 0)
+	_estela.position = HOME
 	for piece: StringName in _guests:
 		var node: Node3D = _guests[piece]
 		if node is Guest:

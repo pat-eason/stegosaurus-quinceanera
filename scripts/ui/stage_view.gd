@@ -71,6 +71,8 @@ func _fit() -> void:
 
 ## The picture as it is now, for the scrapbook.
 func photo() -> Image:
+	if DisplayServer.get_name() == "headless":
+		return null
 	return _port.get_texture().get_image()
 
 

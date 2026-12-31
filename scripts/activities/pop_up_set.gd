@@ -196,12 +196,13 @@ func fill_tray(tray: VBoxContainer) -> void:
 		var blocked := CraftRules.in_the_way(Party.made.flaps)
 		for item in CraftRules.ITEMS:
 			var row := Cloth.row(10)
-			row.add_child(Cloth.icon("mishap" if item in blocked else "done", 28))
-			row.add_child(Cloth.label(NAMES[item].capitalize(), &"label"))
+			row.add_child(Cloth.icon(item, 34 if Cloth.compact else 46))
+			row.add_child(Cloth.label(NAMES[item].left(1).to_upper() + NAMES[item].substr(1), &"label"))
 			var state := Cloth.label("in the way" if item in blocked else "clear", &"small")
 			state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			row.add_child(state)
+			row.add_child(Cloth.icon("mishap" if item in blocked else "done", 26))
 			tray.add_child(row)
 		return
 	tray.add_child(Kit.choice("salon", "Living room", "Four walls and everybody's shoes", Party.made.set == "room", _choose.bind("set", "room")))

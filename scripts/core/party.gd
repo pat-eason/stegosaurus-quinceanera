@@ -32,6 +32,7 @@ func _ready() -> void:
 			_copy(saved.get("made", {}), made)
 			_copy(saved.get("settings", {}), settings)
 	if "--ready" in args: # Skip to the big day with everything made.
+		made.snips = CraftRules.PATTERN.duplicate(true)
 		for part in PARTS:
 			finish(part)
 
