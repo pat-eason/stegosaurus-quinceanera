@@ -116,13 +116,13 @@ godot --path . --script res://tools/review_shots.gd -- /tmp
 
 Try it with `godot --path . res://scenes/crowd_test.tscn`: keys 1 to 5 change the size of the party, Space starts the twirl, S switches the crowd's shadows. Add `-- --measure` to time every size.
 
-Average frame on an M1 Pro at 2532×1170, over three runs while other apps were open (60 fps allows 16.7 ms):
+Average frame on an M1 Pro at 2532×1170, while other apps were open (60 fps allows 16.7 ms). The two crowd rows were timed after the crowd's redesign, the others before it:
 
 | Crowd | Main guests | Frame |
 | --- | --- | --- |
 | 0 | 7 | 3.7 to 4.0 ms |
 | 0 | 96 | 6.5 to 7.5 ms |
-| 300 | 7 | 3.8 to 4.3 ms |
-| 1,000, no crowd shadows | 7 | 5.3 to 5.7 ms |
+| 300 | 7 | 4.6 to 4.7 ms |
+| 1,000, no crowd shadows | 7 | 6.2 to 6.4 ms |
 
 No iPhone has been timed yet.

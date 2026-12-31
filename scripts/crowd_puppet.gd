@@ -115,7 +115,7 @@ func _build_head(look: Dictionary, at: Vector3) -> void:
 		var tip := at + Vector3(snout * 0.36 * side, snout * 0.29, -size * 0.75 - snout * 1.24)
 		_add("head", _ball(6), 0, tip, Vector3(0.012, 0.010, 0.012), Vector3.ZERO, Color("573341"))
 		# Never quite a matching pair.
-		var big := size * (0.60 if side > 0 else 0.53)
+		var big := (size * (0.60 if side > 0 else 0.53)) * 1.13
 		var spot := at + Vector3(size * 0.56 * side, size * 0.80, -size * 0.66)
 		_add("head", _ball(10), EYE, spot, Vector3(big, big, big * 0.75), Vector3.ZERO, Color("faf7f0"), 0, Vector4(spot.x, spot.y, spot.z, big))
 		_add("head", _ball(8), PUPIL, spot + Vector3(0, 0, -big * 0.70), Vector3(big * 0.54, big * 0.54, big * 0.2), Vector3.ZERO, Color("291b19"), 0, Vector4(spot.x, spot.y, spot.z, big))

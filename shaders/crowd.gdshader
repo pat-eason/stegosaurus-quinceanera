@@ -217,11 +217,11 @@ void fragment() {
 		vec2 fleck = UV - vec2(0.29, 0.32);
 		float glint = 1.0 - smoothstep(0.018, 0.085, dot(fleck, fleck));
 		ALBEDO = base;
-		EMISSION = part == EYE ? base * 0.16 : vec3(glint);
+		EMISSION = part == EYE ? base * 0.30 : vec3(glint);
 		ROUGHNESS = 1.0;
 	} else {
 		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-		ALBEDO = base * (0.98 + (wool.r - 0.5) * 0.70 + (wool.g - 0.5) * 0.29) * (1.0 + rim * 0.20);
+		ALBEDO = base * (1.08 + (wool.r - 0.5) * 0.70 + (wool.g - 0.5) * 0.29) * (1.0 + rim * 0.20);
 		ROUGHNESS = 1.0;
 	}
 }
