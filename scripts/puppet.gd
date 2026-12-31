@@ -79,11 +79,17 @@ func _holder(bone_name: String) -> BoneAttachment3D:
 	return holder(bone_name)
 
 
-## Call last. Joins the small parts on each bone, so a puppet draws quickly.
+## Call last. Joins the parts on every bone into a few skinned meshes, so a
+## puppet draws quickly. Body tubes, eyes and the crown stay separate.
 func merge_parts() -> void:
+	var parts := []
 	for child in skeleton.get_children():
 		if child is BoneAttachment3D:
-			Felt.merge(child)
+			var id := skeleton.find_bone(child.bone_name)
+			Felt.gather(child, Transform3D.IDENTITY, parts, id, _rest[child.bone_name], true)
+		elif child is MeshInstance3D and not child.material_override.get_shader_parameter(&"body_pattern"):
+			parts.append([child, Transform3D.IDENTITY, -1, Vector3.ZERO])
+	Felt.join(skeleton, parts, skeleton.create_skin_from_rest_transforms())
 
 
 ## Adds a holder whose children can be placed in puppet space.

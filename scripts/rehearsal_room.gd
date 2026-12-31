@@ -439,8 +439,8 @@ func frame_room() -> void:
 	camera.fov = 17.0 # A long lens from far away flattens the room like a photo of a toy.
 	var half := tan(deg_to_rad(camera.fov / 2.0))
 	var aspect := view.x / view.y
-	var distance := maxf(6.2 / (2.0 * half), 6.9 / (2.0 * half * aspect * free))
-	var turn := Basis.from_euler(Vector3(deg_to_rad(-46), deg_to_rad(-9), 0))
+	var distance := maxf(5.65 / (2.0 * half), 6.5 / (2.0 * half * aspect * free))
+	var turn := Basis.from_euler(Vector3(deg_to_rad(-43), deg_to_rad(-7), 0))
 	var middle := Vector3(-0.55, 0.15, 0.25)
 	var shift := (1.0 - free) * half * aspect * distance
 	camera.transform = Transform3D(turn, middle + turn.z * distance + turn.x * shift)

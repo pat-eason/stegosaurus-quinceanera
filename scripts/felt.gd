@@ -64,6 +64,7 @@ static func material(color: Color, fuzzy := true, body_pattern := false, fuzz_le
 	mat.shader = SHADER
 	if not body_pattern:
 		_plain[key] = mat
+		mat.set_meta(&"paint", [color, "felt %s %s" % [fuzzy, fuzz_length], fuzzy, fuzz_length])
 	mat.set_shader_parameter(&"color", color)
 	mat.set_shader_parameter(&"fibers", fibers())
 	mat.set_shader_parameter(&"body_pattern", body_pattern)
@@ -164,6 +165,7 @@ static func patterned(pattern: Pattern, color: Color, accent: Color, scale := 8.
 	var key := "%s %s %s %s %s %s" % [pattern, color.to_html(), accent.to_html(), scale, fuzzy, accent_2.to_html()]
 	if not _plain.has(key):
 		var mat: ShaderMaterial = material(color, false).duplicate()
+		mat.remove_meta(&"paint")
 		set_pattern(mat, pattern, accent, scale, accent_2)
 		if fuzzy:
 			_materials.append(mat)
@@ -324,71 +326,159 @@ static func shiny(color: Color, roughness := 0.4) -> StandardMaterial3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
 		mat.roughness = roughness
+		mat.set_meta(&"paint", [color, "shiny %s" % roughness, roughness])
 		_plain[key] = mat
 	return _plain[key]
 
 
-## Joins every still part under a node into one mesh per material. Eyes, and
-## named nodes such as the crown, are left alone so they can move or be swapped.
+## Joins every still part under a node into one mesh per kind of material. Eyes,
+## and named nodes such as the crown, are left alone so they can move or be swapped.
 static func merge(root: Node3D) -> void:
+	var parts := []
+	gather(root, Transform3D.IDENTITY, parts)
+	join(root, parts)
+
+
+## Collects the meshes under a node as [node, place, bone, bone's place]. A bone
+## of -1 means the part does not follow one.
+static func gather(node: Node3D, place: Transform3D, parts: Array, bone := -1, joint := Vector3.ZERO,
+		with_stitches := false) -> void:
+	for child in node.get_children():
+		if not child is Node3D or child is GooglyEye or child is BoneAttachment3D or not child.visible:
+			continue
+		if child.name == &"Crown":
+			merge(child)
+			continue
+		var here: Transform3D = place * child.transform
+		gather(child, here, parts, bone, joint, with_stitches)
+		if child is MeshInstance3D and child.mesh and not child.has_meta(&"loose"):
+			parts.append([child, here, bone, joint])
+		elif with_stitches and child is MultiMeshInstance3D:
+			parts.append([child, here, bone, joint])
+
+
+## Builds the joined meshes and removes the parts. Plain colors are painted onto
+## the mesh, so a whole puppet needs only a few materials.
+static func join(root: Node3D, parts: Array, skin: Skin = null) -> void:
 	var groups := {}
-	_gather(root, Transform3D.IDENTITY, groups)
-	for mat: Material in groups:
-		var parts: Array = groups[mat]
-		var vertices := PackedVector3Array()
-		var normals := PackedVector3Array()
-		var uvs := PackedVector2Array()
-		var indices := PackedInt32Array()
-		var shadows := false
-		for part: Array in parts:
-			var node: MeshInstance3D = part[0]
-			var place: Transform3D = part[1]
-			shadows = shadows or node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			var upright := Transform3D(place.basis.inverse().transposed(), Vector3.ZERO)
-			for surface in node.mesh.get_surface_count():
-				var arrays := node.mesh.surface_get_arrays(surface)
-				var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for part: Array in parts:
+		var mat: Material = part[0].material_override
+		var paint: Array = mat.get_meta(&"paint", []) if not _glows(mat) else []
+		# Stitches cast no shadow: joined with things that do, they'd shade themselves.
+		var casts: bool = part[0].cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var key := "%s %s" % [paint[1] if paint else str(mat.get_instance_id()), casts]
+		if not groups.has(key):
+			groups[key] = {"mat": _joined(mat, paint, skin != null), "parts": []}
+		groups[key].parts.append([part, paint[0] if paint else Color.WHITE])
+	for key: String in groups:
+		_join_group(root, groups[key].mat, groups[key].parts, skin)
+	for part: Array in parts:
+		var node: GeometryInstance3D = part[0]
+		if node.get_child_count() == 0:
+			node.free()
+		elif node is MeshInstance3D:
+			node.mesh = null
+
+
+static func _glows(mat: Material) -> bool:
+	return mat is StandardMaterial3D and mat.emission_enabled
+
+
+## The version of a material used on joined meshes.
+static func _joined(mat: Material, paint: Array, skinned: bool) -> Material:
+	var key := "joined %s %s" % [paint[1] if paint else str(mat.get_instance_id()), skinned]
+	if _plain.has(key):
+		return _plain[key]
+	var made := mat
+	if mat is StandardMaterial3D and paint:
+		made = mat.duplicate()
+		made.albedo_color = Color.WHITE
+		made.vertex_color_use_as_albedo = true
+		made.vertex_color_is_srgb = true
+	elif mat is ShaderMaterial and mat.shader == SHADER and (paint or skinned):
+		made = mat.duplicate()
+		made.set_shader_parameter(&"painted", not paint.is_empty())
+		made.set_shader_parameter(&"rest_in_custom", skinned)
+		if mat in _materials:
+			_materials.append(made)
+			_apply_fuzz(made)
+	_plain[key] = made
+	return made
+
+
+static func _join_group(root: Node3D, mat: Material, parts: Array, skin: Skin) -> void:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var rest_points := PackedVector3Array()
+	var rest_normals := PackedVector3Array()
+	var shadows := false
+	for entry: Array in parts:
+		var part: Array = entry[0]
+		var node: GeometryInstance3D = part[0]
+		shadows = shadows or node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mesh: Mesh = node.multimesh.mesh if node is MultiMeshInstance3D else node.mesh
+		var places: Array[Transform3D] = [part[1]]
+		if node is MultiMeshInstance3D:
+			places.clear()
+			for i in node.multimesh.instance_count:
+				places.append(part[1] * node.multimesh.get_instance_transform(i))
+		for surface in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(surface)
+			for place in places:
 				var start := vertices.size()
-				vertices.append_array(place * points)
-				normals.append_array(upright * (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+				var points: PackedVector3Array = place * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+				var upright := Transform3D(place.basis.inverse().transposed(), Vector3.ZERO)
+				var facing: PackedVector3Array = upright * (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+				for i in facing.size():
+					facing[i] = facing[i].normalized()
+				vertices.append_array(Transform3D(Basis.IDENTITY, part[3]) * points)
+				normals.append_array(facing)
 				if arrays[Mesh.ARRAY_TEX_UV] != null:
 					uvs.append_array(arrays[Mesh.ARRAY_TEX_UV])
 				uvs.resize(vertices.size())
+				colors.resize(vertices.size())
+				for i in range(start, vertices.size()):
+					colors[i] = entry[1]
 				if arrays[Mesh.ARRAY_INDEX] != null:
 					for index: int in arrays[Mesh.ARRAY_INDEX]:
 						indices.append(start + index)
 				else:
 					for index in points.size():
 						indices.append(start + index)
-			node.mesh = null
-			if node.get_child_count() == 0:
-				node.free()
-		for i in normals.size():
-			normals[i] = normals[i].normalized()
-		var joined := []
-		joined.resize(Mesh.ARRAY_MAX)
-		joined[Mesh.ARRAY_VERTEX] = vertices
-		joined[Mesh.ARRAY_NORMAL] = normals
-		joined[Mesh.ARRAY_TEX_UV] = uvs
-		joined[Mesh.ARRAY_INDEX] = indices
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined)
-		var whole := add(root, mesh, mat)
-		if not shadows:
-			whole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-static func _gather(node: Node3D, place: Transform3D, groups: Dictionary) -> void:
-	for child in node.get_children():
-		if not child is Node3D or child is GooglyEye or child is BoneAttachment3D:
-			continue
-		if child.name == &"Crown":
-			merge(child)
-			continue
-		var here: Transform3D = place * child.transform
-		# Children first: joining a part removes it.
-		_gather(child, here, groups)
-		if child is MeshInstance3D and child.mesh and not child.has_meta(&"loose"):
-			if not groups.has(child.material_override):
-				groups[child.material_override] = []
-			groups[child.material_override].append([child, here])
+				if skin:
+					rest_points.append_array(points)
+					rest_normals.append_array(facing)
+					if arrays[Mesh.ARRAY_BONES] != null:
+						bones.append_array(arrays[Mesh.ARRAY_BONES])
+						weights.append_array(arrays[Mesh.ARRAY_WEIGHTS])
+					else:
+						for i in points.size():
+							bones.append_array([part[2], 0, 0, 0])
+							weights.append_array([1.0, 0.0, 0.0, 0.0])
+	var joined := []
+	joined.resize(Mesh.ARRAY_MAX)
+	joined[Mesh.ARRAY_VERTEX] = vertices
+	joined[Mesh.ARRAY_NORMAL] = normals
+	joined[Mesh.ARRAY_COLOR] = colors
+	joined[Mesh.ARRAY_TEX_UV] = uvs
+	joined[Mesh.ARRAY_INDEX] = indices
+	var format := 0
+	if skin:
+		joined[Mesh.ARRAY_BONES] = bones
+		joined[Mesh.ARRAY_WEIGHTS] = weights
+		joined[Mesh.ARRAY_CUSTOM0] = rest_points.to_byte_array().to_float32_array()
+		joined[Mesh.ARRAY_CUSTOM1] = rest_normals.to_byte_array().to_float32_array()
+		format = (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined, [], {}, format)
+	var whole := add(root, mesh, mat)
+	if skin:
+		whole.skin = skin
+		whole.skeleton = NodePath("..")
+	if not shadows:
+		whole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

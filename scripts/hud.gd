@@ -157,8 +157,10 @@ func _build_corner() -> void:
 		fuzz.text = names[_fuzz_level]
 		fuzz_changed.emit(Felt.FUZZ_LEVELS[_fuzz_level]))
 	row.add_child(fuzz)
-	var pace := _button("Motion: smooth", PINK, 16)
+	var stepped := Pace.poses_per_second == Pace.ON_TWOS
+	var pace := _button("Motion: on twos" if stepped else "Motion: smooth", PINK, 16)
 	pace.toggle_mode = true
+	pace.set_pressed_no_signal(stepped)
 	pace.toggled.connect(func(on: bool) -> void:
 		pace.text = "Motion: on twos" if on else "Motion: smooth"
 		pace_changed.emit(Pace.ON_TWOS if on else Pace.SMOOTH))
