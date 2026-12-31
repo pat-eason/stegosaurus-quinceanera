@@ -130,6 +130,11 @@ func release(_at: Vector2) -> void:
 	pass
 
 
+## The mouse wheel or a trackpad. Down is positive.
+func wheel(_by: float) -> void:
+	pass
+
+
 # --- Shared helpers ---------------------------------------------------------
 
 ## Estela in whatever the player has sewn for her.

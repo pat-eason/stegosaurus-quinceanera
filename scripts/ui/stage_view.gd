@@ -195,6 +195,12 @@ func _gui_input(event: InputEvent) -> void:
 			activity.press(event.position)
 		else:
 			activity.release(event.position)
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		accept_event()
+		activity.wheel(1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0)
+	elif event is InputEventPanGesture:
+		accept_event()
+		activity.wheel(event.delta.y)
 	elif event is InputEventMouseMotion:
 		activity.drag(event.position)
 

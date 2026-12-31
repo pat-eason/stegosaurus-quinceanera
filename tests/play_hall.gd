@@ -13,6 +13,9 @@ func _whole_stage() -> void:
 	var hall := game.stage.activity as HallParty
 	await _pause(4.5 if film else 1.0)
 	await _sweep_all(hall)
+	if "--only=clean" in OS.get_cmdline_user_args():
+		await _pause(4.0)
+		return
 	_check(hall._box.size() == Decor.LIST.size(), "only %d of %d decorations turned up" % [hall._box.size(), Decor.LIST.size()])
 	await _pause(3.0 if film else 0.3)
 	await _press_side()
@@ -79,59 +82,77 @@ func _glide_to(hall: FixUp, to: Vector2) -> void:
 	_check(false, "couldn't glide to %s, stuck at %s" % [to, hall._cursor])
 
 
-## Always goes for the nearest dust left, the way a tidy player would.
+## Does the five jobs one after another, the way a tidy player would.
 func _sweep_all(hall: FixUp) -> void:
 	await _pause(1.5)
-	var hand := game.stage.size / 2.0
-	if _points():
-		if film:
-			await _glide(hand)
-		await _point_at(hand, true)
-	await _pause(1.0)
 	for point: Vector2 in [Vector2(100, 90), Vector2(1000, 500)]:
 		_check(game.stage.to_screen(game.stage.to_table(point)).distance_to(point) < 1.0, "the brush should land where it points")
-	var frames := 0
-	while hall.cleaned() < hall._jobs and frames < 14000:
-		if not _points():
-			hand = hall._cursor
-		var here := hall._seen(hand)
-		var target := Vector2.INF
-		for dust: Dust in hall._dusty.values():
-			if dust.done or (target != Vector2.INF and not dust.bounds.grow(here.distance_to(target)).has_point(here)):
-				continue
-			var near := dust.nearest(here)
-			if near != Vector2.INF and (target == Vector2.INF or here.distance_to(near) < here.distance_to(target)):
-				target = near
-		if target == Vector2.INF:
-			await get_tree().process_frame
-			frames += 1
-			continue
-		# A little past it, so every stroke also turns back.
-		var way := (target - here).normalized()
-		var to := target + way * 0.22
-		for i in 14:
-			frames += 1
-			var at := game.stage.to_screen(hall._eye * (Vector3(to.x, to.y, -FixUp.EYE)))
-			if at.distance_to(hand) < 14.0 or hall.cleaned() == hall._jobs:
-				break
+	for which in hall.chores.size():
+		if hall.using != which:
 			if _points():
-				hand = hand.move_toward(at, 34.0).clamp(Vector2(6, 6), game.stage.size - Vector2(6, 6))
-				if film:
-					_finger.position = hand
-				await _point_at(hand, true, true)
+				await _tap(hall._rack.button(which).get_global_rect().get_center())
 			else:
-				var gap := at - hall._cursor
-				var lean: StringName = (&"right" if gap.x > 0 else &"left") if absf(gap.x) > absf(gap.y) else (&"down" if gap.y > 0 else &"up")
-				await _lean(lean, true)
-				await get_tree().process_frame
-				await _lean(lean, false)
-				hand = hall._cursor
-	if _points():
-		await _point_at(hand, false)
-	if true:
-		print("cleaned in %d frames" % frames)
-	var left := hall._dusty.keys().filter(func(id: int) -> bool: return not hall._dusty[id].done)
-	_check(left.is_empty(), "still dusty: %s" % [left.map(func(id: int) -> String: return "%d %.2f" % [id, hall._dusty[id].share_left()])])
+				await _act(&"next")
+		await _pause(1.6 if film else 0.6)
+		_check(hall.using == which, "should be holding tool %d, not %d" % [which, hall.using])
+		await _do_chore(hall, hall.chores[which])
+
+
+func _do_chore(hall: FixUp, chore: Chore) -> void:
+	var hand := game.stage.size * Vector2(0.5, 0.45)
+	var began := Engine.get_process_frames()
+	var idle := 0
+	while not chore.done() and Engine.get_process_frames() - began < 16000:
+		var strokes := chore.next_stroke()
+		if strokes.is_empty():
+			await get_tree().process_frame
+			continue
+		if _points():
+			hand = await _slide(chore, hand, strokes[0], false)
+			await _point_at(hand, true)
+			hand = await _slide(chore, hand, strokes[1], true)
+			await _point_at(hand, false)
+		else:
+			await _act(&"confirm") # Carry the tool over, then set it down.
+			_check(hall._raised, "the tool should be up")
+			await _steer_to(hall, chore, strokes[0])
+			await _act(&"confirm")
+			await _steer_to(hall, chore, strokes[1])
+		idle += 1
+		if idle % 4 == 0: # Now and then a hand rests, and the dustpan comes over.
+			await _pause(0.35)
+	print("%s: %d strokes, %d frames" % [chore.title(), idle, Engine.get_process_frames() - began])
+	_check(chore.done(), "%s stopped at %d of %d" % [chore.title(), chore.finished, chore.jobs])
+
+
+## Holds the stick or the keys until the hand gets there, the way people do.
+func _steer_to(hall: FixUp, chore: Chore, to: Vector3) -> void:
+	var held := {}
+	for i in 90:
+		var gap := game.stage.to_screen(to) - hall._cursor
+		if gap.length() < 26.0 or chore.done():
+			break
+		for lean: Array in [[&"right", gap.x > 18.0], [&"left", gap.x < -18.0], [&"down", gap.y > 18.0], [&"up", gap.y < -18.0]]:
+			if held.get(lean[0], false) != lean[1]:
+				held[lean[0]] = lean[1]
+				await _lean(lean[0], lean[1])
+		await get_tree().process_frame
+	for way: StringName in held:
+		if held[way]:
+			await _lean(way, false)
+
+
+func _slide(chore: Chore, hand: Vector2, to: Vector3, down: bool) -> Vector2:
+	for i in 60:
+		var at := game.stage.to_screen(to).clamp(Vector2(6, 6), game.stage.size - Vector2(6, 6))
+		if at.distance_to(hand) < 3.0 or (down and chore.done()):
+			break
+		hand = hand.move_toward(at, 34.0 if down else 90.0)
+		if film:
+			_finger.position = hand
+		if down or device == "mouse":
+			await _point_at(hand, down, true)
+	return hand
 
 
 ## Takes a kind from the box and puts it at a point on the screen.

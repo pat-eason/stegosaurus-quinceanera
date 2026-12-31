@@ -68,8 +68,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	rules = PlacementRules.open(int(Party.made.puzzle))
-	room = FiestaRoom.create(rules)
+	rules = _open_rules()
+	room = _open_room()
 	add_child(room)
 	_frame_room(0.0)
 	_bowl = PunchBowl.new()
@@ -93,7 +93,7 @@ func _ready() -> void:
 	for i in rules.pieces.size():
 		_stops.append(_flat(room.waiting(i)))
 	_at = rules.spots.size()
-	var saved: Dictionary = Party.made.places.get(str(int(Party.made.puzzle)), {})
+	var saved := _saved_places()
 	for piece: String in saved:
 		var cell := Vector2i(int(saved[piece][0]), int(saved[piece][1]))
 		if StringName(piece) in rules.pieces and cell in rules.spots:
@@ -103,6 +103,27 @@ func _ready() -> void:
 	_estela_waits()
 	_arrange(false)
 	_introduce()
+
+
+func _open_rules() -> PlacementRules:
+	return PlacementRules.open(int(Party.made.puzzle))
+
+
+func _open_room() -> FiestaRoom:
+	return FiestaRoom.create(rules)
+
+
+func _saved_places() -> Dictionary:
+	return Party.made.places.get(str(int(Party.made.puzzle)), {})
+
+
+func _store_places(places: Dictionary) -> void:
+	Party.made.places[str(int(Party.made.puzzle))] = places
+
+
+## What somebody says when they are tapped.
+func _says(piece: StringName) -> String:
+	return SAYS.get(piece, "")
 
 
 static func _make(piece: StringName) -> Node3D:
@@ -188,7 +209,7 @@ func _save_places() -> void:
 	var places := {}
 	for piece: StringName in plan:
 		places[String(piece)] = [plan[piece].x, plan[piece].y]
-	Party.made.places[str(int(Party.made.puzzle))] = places
+	_store_places(places)
 	Party.save()
 
 
@@ -536,8 +557,8 @@ func release(at: Vector2) -> void:
 		_show_opinion(piece)
 	else: # A tap asks them what they want.
 		_think(piece)
-		if SAYS.has(piece):
-			say(NAMES[piece], SAYS[piece], &"plain", 4.0)
+		if _says(piece) != "":
+			say(NAMES[piece], _says(piece), &"plain", 4.0)
 
 
 ## Whoever just landed shows their wish if they aren't happy with the spot.

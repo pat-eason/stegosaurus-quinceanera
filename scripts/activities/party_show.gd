@@ -78,6 +78,11 @@ func _perform() -> void:
 		_: await _party(take)
 
 
+## Something worth a photo is happening right now.
+func _caught(_moment: StringName) -> void:
+	pass
+
+
 func _wrap() -> void:
 	_thought.visible = true
 	stage().film.finish()
@@ -448,6 +453,7 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	else: # Goes straight back to knitting, or polishing. In the punch.
 		guest.feel(Puppet.Mood.WAITING)
 	_bowl.splash(0.12)
+	_caught.call_deferred(&"punch")
 	Sounds.play(&"pop", 0.7)
 	_tween(guest).tween_property(guest, "position", seat, _secs(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if not await _beat(1.0 if filmed else 0.64, take):
@@ -501,6 +507,7 @@ func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) 
 		sniff.tween_property(primo, "sniff", 1.0, _secs(0.17)).set_delay(_secs(0.43)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		sniff.tween_property(primo, "sniff", 0.0, _secs(0.21)).set_delay(_secs(0.36)).set_trans(Tween.TRANS_SINE)
 	# At us. Down. At us again.
+	_caught(&"flight")
 	for look: Array in [[eye, 0.55], [top - Vector3(0, 2.0, 0) + (eye - top).normalized() * 0.6, 0.5], [eye, 0.6]]:
 		guest.look_at_point(look[0])
 		if not await _beat(look[1], take):

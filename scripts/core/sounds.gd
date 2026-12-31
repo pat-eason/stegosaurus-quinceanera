@@ -11,6 +11,7 @@ var _loaded := {}
 var _music := AudioStreamPlayer.new()
 var _fade: Tween
 var _bend := 1.0
+var _motor := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
@@ -24,6 +25,12 @@ func _ready() -> void:
 	waltz.loop_end = int(waltz.get_length() * waltz.mix_rate)
 	_music.stream = waltz
 	_music.volume_db = QUIET
+	add_child(_motor)
+	var running: AudioStreamWAV = load("res://assets/sounds/motor.wav")
+	running.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	running.loop_end = int(running.get_length() * running.mix_rate)
+	_motor.stream = running
+	_motor.volume_db = -17.0
 	refresh()
 
 
@@ -55,6 +62,15 @@ func hush() -> void:
 	_music.volume_db = -60.0
 
 
+## A vacuum cleaner, for as long as it runs. Harder work is a higher note.
+func motor(on: bool, pitch := 1.0) -> void:
+	on = on and Party.settings.sound
+	if on:
+		_motor.pitch_scale = pitch
+	if on != _motor.playing:
+		_motor.playing = on
+
+
 ## Slow motion drags the music down with it, like a finger on a record.
 func bend(pitch: float) -> void:
 	_bend = pitch
@@ -66,3 +82,4 @@ func refresh() -> void:
 		_music.play()
 	elif not Party.settings.sound:
 		_music.stop()
+		_motor.stop()

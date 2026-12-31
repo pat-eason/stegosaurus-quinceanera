@@ -14,7 +14,7 @@ var _hidden := 0
 
 ## macOS stops drawing a window that is covered up, which would freeze a film.
 func _process(_delta: float) -> void:
-	if OS.has_feature("movie") and not DisplayServer.window_can_draw():
+	if DisplayServer.get_name() != "headless" and not DisplayServer.window_can_draw():
 		_hidden += 1
 		RenderingServer.force_draw(false)
 
@@ -66,10 +66,15 @@ func _ready() -> void:
 			for i in 12:
 				_game.stage.activity.drag(Vector2(at[0], at[1]).lerp(Vector2(at[2], at[3]), (i + 1) / 12.0))
 				await get_tree().process_frame
+		elif step.begins_with("tool:"): # tool:3, the fourth on the rack
+			_game.stage.activity.use_tool(int(step.trim_prefix("tool:")))
+			await get_tree().create_timer(0.8).timeout
+		elif step.begins_with("work"): # work, or work:40 strokes
+			await _work(_game.stage.activity, int(step.trim_prefix("work:")) if ":" in step else 999)
 		elif step == "clean": # Every job in the hall, done.
-			for dust: Dust in _game.stage.activity._dusty.values():
-				if not dust.done:
-					dust.finish()
+			for chore: Chore in _game.stage.activity.chores:
+				chore.complete()
+			_game.stage.activity._show_rack()
 		elif step.begins_with("put:"): # put:vase=400,300 in pixels
 			var kind := step.trim_prefix("put:").get_slice("=", 0)
 			var to := step.get_slice("=", 1).split_floats(",")
@@ -79,3 +84,21 @@ func _ready() -> void:
 			Controls.acted.emit(StringName(step))
 			await get_tree().create_timer(0.12).timeout
 	get_tree().quit()
+
+
+## Carries on with the job in hand for this many strokes.
+func _work(hall: FixUp, strokes: int) -> void:
+	var chore := hall.chore()
+	while strokes > 0 and not chore.done():
+		var way := chore.next_stroke()
+		await get_tree().process_frame
+		if way.is_empty():
+			continue
+		strokes -= 1
+		for i in 9:
+			var at := hall.stage().to_screen((way[0] as Vector3).lerp(way[1], i / 8.0))
+			hall._stroke(at)
+			await get_tree().process_frame
+		if strokes % 3 == 0:
+			hall._last = Vector2.INF
+			chore.lift()

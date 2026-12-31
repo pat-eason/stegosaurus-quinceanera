@@ -28,6 +28,8 @@ const LIST := {
 		"tops": []},
 	"door": {"name": "Fiesta doors", "size": Vector3(1.5, 1.7, .15),
 		"tops": []},
+	"carpet": {"name": "The good rug", "size": Vector3(3.1, .045, 2.1),
+		"tops": []},
 	"broom": {"name": "Straw broom", "size": Vector3(.6, .9, .24),
 		"tops": []},
 	"duster": {"name": "Feather duster", "size": Vector3(.36, .9, .24),

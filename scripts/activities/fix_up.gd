@@ -14,8 +14,7 @@ const BURIED := ["cake_tower", "fairy_lights", "plush_dino", "candles", "xv_meda
 	"side_table", "wall_quilt", "music_box", "petal_path", "pan_dulce", "candle_stand", "photo_string", "heels_box", "stool",
 	"flower_hoop", "jar_lights", "gift_pile", "sun_mirror", "bouquet", "flower_arch", "candy_jar", "ribbon_swag", "punch_cups",
 	"dino_banner", "last_doll"]
-const BRUSH := 0.21
-const CLOSE := 2.1 # How far the camera leans in for cleaning.
+const CARPET := 90 # Its id, clear of the furniture and of anything new.
 const EDGE := 0.24 # Sweeping this near the edge of the screen looks further.
 const EYE := 24.0 # How far away the dust is seen from.
 const TUNE := [1.0, 1.125, 1.25, 1.5, 1.667]
@@ -27,31 +26,23 @@ var hall: Hall
 var things: Array[Dictionary] = []
 
 var _nodes := {}
-var _dusty := {} # Dust by id. Floor and walls have ids below zero.
+## Trash, sweeping, vacuuming, mopping and dusting, in the order of the rack.
+var chores: Array[Chore] = []
+var using := 0
 var _jobs := 0
 var _box: Array = [] # Kinds of decoration found so far.
 var _fresh := {}
-var _shelf := DecorBox.new()
+var _shelf: DecorBox = _new_shelf()
 var _eye: Transform3D
 var _history: Array = []
 var _snapping := true
 
-var _tools := {}
-var _tool: Node3D
+var _rack := ToolRack.new()
 var _sweeping := false
-var _last := Vector2.INF # On the screen, and as the dust sees it.
-var _from := Vector2.INF
-var _rub := 1
-var _rub_way := Vector2.ZERO
+var _raised := false # On sticks and keys, the tool is held off the floor.
+var _last := Vector2.INF # On the screen.
 var _zoom := 1.0
 var _lean_in := 1.0
-var _checked := 0.0
-var _swish := 0.0
-var _swing := 0.0
-var _puffs: CPUParticles3D
-var _scraps := MultiMesh.new()
-var _flying := {}
-var _resting: PackedVector3Array = []
 
 var _held := -1
 var _new := false
@@ -87,21 +78,17 @@ func _frame_hall() -> void:
 func _ready() -> void:
 	var turn := Basis.from_euler(Vector3(deg_to_rad(pitch), deg_to_rad(turned), 0))
 	_eye = Transform3D(turn, middle + turn.z * EYE)
-	var saved: Dictionary = Party.made.hall
-	hall = Hall.create(int(saved.get("number", 0)))
+	var saved := _slot()
+	hall = _new_hall(saved)
 	add_child(hall)
 	_box = saved.get("box", UNPACKED).filter(func(kind: String) -> bool: return Decor.LIST.has(kind))
 	_furnish(saved.get("things", []))
-	_lay_dust(saved.get("clean", []), saved.get("swept", {}))
+	_make_a_mess(saved)
 	_hoop = make_hoop(0.5)
-	for kind: String in ["broom", "duster", "cloth"]:
-		_tools[kind] = Node3D.new()
-		add_child(_tools[kind])
-		var tool := HallThings.make(StringName(kind))
-		tool.scale = Vector3.ONE * 0.62
-		_tools[kind].add_child(tool)
-		_tools[kind].visible = false
-	_build_puffs()
+	stage().add_child(_rack)
+	tree_exiting.connect(_rack.queue_free)
+	_rack.picked.connect(use_tool)
+	_rack.take_pictures()
 	stage().add_child(_shelf)
 	tree_exiting.connect(_shelf.queue_free)
 	_shelf.wanted.connect(_unpack)
@@ -116,13 +103,31 @@ func _ready() -> void:
 	_open.call_deferred()
 
 
+## Where this hall is kept, and which hall it is. The full party keeps its own.
+func _slot() -> Dictionary:
+	return Party.made.hall
+
+
+func _store(state: Dictionary) -> void:
+	Party.made.hall = state
+
+
+func _new_hall(saved: Dictionary) -> Hall:
+	return Hall.create(int(saved.get("number", 0)))
+
+
+func _new_shelf() -> DecorBox:
+	return DecorBox.new()
+
+
 func _open() -> void:
 	await wait(1.4)
-	if doing == Job.CLEAN:
-		_lean_in = CLOSE
-	if doing != Job.CLEAN or cleaned() > 0:
+	if doing != Job.CLEAN:
 		return
-	say("Abuela", "Nobody has danced here in fifteen years. Hold and sweep, corazón. Scrub the furniture twice.", &"plain", 9.0)
+	switch_to(Job.CLEAN)
+	if cleaned() > 0:
+		return
+	say("Abuela", "Nobody has danced here in fifteen years. Start with the trash, corazón. Everything it touches jumps in the bag.", &"plain", 9.0)
 
 
 func heading() -> String:
@@ -138,7 +143,10 @@ func job() -> String:
 
 
 func cleaned() -> int:
-	return _dusty.values().filter(func(dust: Dust) -> bool: return dust.done).size()
+	var many := 0
+	for chore in chores:
+		many += chore.finished
+	return many
 
 
 func decorations() -> Array:
@@ -151,8 +159,9 @@ func _furnish(saved: Array) -> void:
 	if saved.is_empty():
 		for piece: Array in hall.furniture():
 			things.append({"id": things.size(), "family": "hall", "kind": piece[0], "look": 0, "at": piece[1], "turn": piece[2], "on": -1})
+		things.append({"id": CARPET, "family": "hall", "kind": "carpet", "look": 0, "at": Vector3(0.05, 0.004, 0.75), "turn": 0, "on": -1})
 	for one: Array in saved:
-		if one.size() == 9 and (Decor.LIST if one[1] == "decor" else HallThings.LIST).has(one[2]):
+		if one.size() == 9 and Things.every(one[1]).has(one[2]):
 			things.append({"id": int(one[0]), "family": one[1], "kind": one[2], "look": int(one[3]),
 				"at": Vector3(one[4], one[5], one[6]), "turn": int(one[7]), "on": int(one[8])})
 			_next_id = maxi(_next_id, int(one[0]) + 1)
@@ -165,12 +174,10 @@ func _furnish(saved: Array) -> void:
 func _save() -> void:
 	var list := things.map(func(t: Dictionary) -> Array:
 		return [t.id, t.family, t.kind, t.look, snappedf(t.at.x, 0.001), snappedf(t.at.y, 0.001), snappedf(t.at.z, 0.001), t.turn, t.on])
-	var clean := _dusty.keys().filter(func(id: int) -> bool: return _dusty[id].done)
-	var swept := {}
-	for id: int in _dusty:
-		if not _dusty[id].done and _dusty[id].touched:
-			swept[str(id)] = _dusty[id].to_text()
-	Party.made.hall = {"number": hall.number, "box": _box, "things": list, "clean": clean, "swept": swept}
+	var state := {}
+	for i in chores.size():
+		state[ToolRack.TOOLS[i][0]] = chores[i].to_save()
+	_store({"number": hall.number, "box": _box, "things": list, "chores": state})
 	Party.save()
 
 
@@ -210,47 +217,72 @@ func _sync() -> void:
 		node.transform = Transform3D(Basis(Vector3.UP, turn * PI / 4), thing.at)
 
 
-# --- Dust -------------------------------------------------------------------
+# --- Cleaning ---------------------------------------------------------------
 
-func _lay_dust(clean: Array, swept: Dictionary) -> void:
-	var over := {}
-	for i in hall.surfaces.size():
-		over[-1 - i] = hall.surfaces[i]
-	for thing in things:
-		if thing.id < Hall.FURNITURE.size():
-			over[thing.id] = _nodes[thing.id]
-	var done := clean.map(func(id: Variant) -> int: return int(id))
-	for id: int in over:
-		var dust := Dust.new(over[id], _eye, EYE, Color("9a8c80") if id >= 0 else Color("5b5563") if id >= -6 else Color("7f7a78"), id >= 0 or id < -6)
-		_dusty[id] = dust
-		if id in done:
-			dust.clear()
-		else:
-			dust.finished.connect(_finish.bind(id))
-			if swept.has(str(id)):
-				dust.from_text(str(swept[str(id)]))
-				dust.touched = true
-	for id: int in done: # Furniture that has since been given away stays done.
-		if not _dusty.has(id):
-			_jobs += 1
-	_jobs += _dusty.size()
-	_scatter()
+const CHORES: Array[GDScript] = [preload("res://scripts/hall/chores/trash.gd"), preload("res://scripts/hall/chores/sweep.gd"),
+	preload("res://scripts/hall/chores/vacuum.gd"), preload("res://scripts/hall/chores/mop.gd"), preload("res://scripts/hall/chores/dusting.gd")]
+
+
+## Each kind of mess, with whatever was already done about it.
+func _make_a_mess(saved: Dictionary) -> void:
+	var done: Dictionary = saved.get("chores", {})
+	# Halls from before there were five kinds of cleaning.
+	var was_clean: bool = not saved.has("chores") and saved.get("clean", []).size() >= Hall.FURNITURE.size() + 8
+	for i in CHORES.size():
+		var chore: Chore = CHORES[i].new()
+		chore.hall = self
+		add_child(chore)
+		chores.append(chore)
+		if was_clean:
+			chore.complete()
+		elif done.has(ToolRack.TOOLS[i][0]):
+			chore.from_save(done[ToolRack.TOOLS[i][0]])
+		chore.finished_one.connect(_finish.bind(chore))
+	_jobs = 0
+	for chore in chores:
+		_jobs += chore.jobs
+
+
+func chore() -> Chore:
+	return chores[using]
+
+
+## Takes another tool off the rack.
+func use_tool(which: int) -> void:
+	_lift_brush()
+	chore().take(false)
+	using = posmod(which, chores.size())
+	_raised = false
+	chore().take(true)
+	chore().hover(_cursor if _steering else stage().get_local_mouse_position())
+	if doing == Job.CLEAN:
+		_lean_in = 1.0 if chore().done() else chore().lean
+	Sounds.play(&"pop", 0.9 + using * 0.06)
+	_show_rack()
+	game.retitle(chore().title())
+	changed.emit()
+
+
+func _show_rack() -> void:
+	_rack.show_state(using, chores.map(func(c: Chore) -> float: return c.finished / maxf(c.jobs, 1.0)))
 
 
 func _lift_brush() -> void:
 	if _sweeping:
-		for dust: Dust in _dusty.values():
-			dust.settle()
+		chore().lift()
 		_save()
 	_sweeping = false
 	_last = Vector2.INF
-	_from = Vector2.INF
-	_rub += 1
-	_rub_way = Vector2.ZERO
+
+
+func _stroke(at: Vector2) -> void:
+	game.hand_at(at)
+	chore().stroke(_last if _last != Vector2.INF else at, at)
+	_last = at
 
 
 ## A screen point as the dust sees it.
-func _seen(at: Vector2) -> Vector2:
+func seen(at: Vector2) -> Vector2:
 	var sight := stage().ray(at)
 	var ahead: Vector3 = sight[1]
 	var out := -_eye.basis.z
@@ -259,93 +291,63 @@ func _seen(at: Vector2) -> Vector2:
 	return Vector2(near.x, near.y) / -near.z * EYE
 
 
-func _stroke(at: Vector2) -> void:
-	var to := _seen(at)
-	var from := _from if _from != Vector2.INF else to
-	var way := at - _last if _last != Vector2.INF else Vector2.ZERO
-	_last = at
-	_from = to
-	# Turning back starts a new pass, so scrubbing polishes.
-	if way.length() > 1.5:
-		if way.normalized().dot(_rub_way) < 0.2:
-			_rub += 1
-			_rub_way = way.normalized()
-		else:
-			_rub_way = _rub_way.lerp(way.normalized(), 0.3).normalized()
-	var wide := BRUSH * (1.25 if Cloth.compact else 1.0)
-	var rubbed := 0
-	for dust: Dust in _dusty.values():
-		rubbed += dust.sweep(from, to, wide, _rub)
-	if _checked <= 0.0:
-		_checked = 0.06
-		for dust: Dust in _dusty.values():
-			dust.settle()
-	_hold_tool(at)
-	_swing = clampf(_swing + way.x * 0.004, -0.6, 0.6)
-	_kick(stage().to_table(at - way), stage().to_table(at), way)
-	if rubbed > 0:
-		_puffs.position = _tool.position
-		_puffs.emitting = true
-		if _swish <= 0.0:
-			_swish = 0.17
-			Sounds.play(&"polish" if _tool == _tools.cloth else &"sweep", 1.0 if way.x >= 0.0 else 0.86)
-			Controls.buzz(0.12, 0.05)
+## Where on the floor a point seen that way is.
+func floor_seen(at: Vector2) -> Vector3:
+	var ahead := (_eye.basis * Vector3(at.x, at.y, -EYE)).normalized()
+	return _eye.origin - ahead * (_eye.origin.y / ahead.y)
 
 
-## The nearest thing under a point that can be cleaned: its id, or null.
-func _dust_under(at: Vector2) -> Variant:
-	var spot := _seen(at)
-	var best: Variant = null
-	for id: int in _dusty:
-		var dust: Dust = _dusty[id]
-		if _nodes.has(id) or id < 0:
-			if dust.covers(spot) and (best == null or dust.depth < _dusty[best].depth):
-				best = id
-	return best
+func eye() -> Transform3D:
+	return _eye
 
 
-## The right tool finds its own way into the player's hand.
-func _hold_tool(at: Vector2) -> void:
-	var under: Variant = _dust_under(at)
-	var kind := "duster"
-	var sight := stage().ray(at)
-	var spot := stage().to_table(at)
-	if under == null or (under < 0 and under >= -6):
-		kind = "broom"
-		spot = spot.clamp(Vector3(-Hall.HALF.x, 0, -Hall.HALF.y), Vector3(Hall.HALF.x, 0, Hall.HALF.y + 0.6))
-	else:
-		if under >= 0 and _find(under).kind in ["window", "mirror", "jukebox"]:
-			kind = "cloth"
-		var out := -_eye.basis.z
-		var far: float = _dusty[under].depth - 0.55
-		spot = sight[0] + sight[1] * ((_eye.origin + out * far - sight[0]).dot(out) / sight[1].dot(out))
-	var tool: Node3D = _tools[kind]
-	if tool != _tool:
-		if _tool:
-			_tool.visible = false
-		_tool = tool
-		pop(tool, 0.15)
-	_tool.visible = true
-	_tool.position = spot + Vector3(0, 0.0 if _sweeping or _steering else 0.14, 0)
+func node_of(id: int) -> Node3D:
+	return _nodes[id]
 
 
-func _finish(id: int) -> void:
-	var dust: Dust = _dusty[id]
-	dust.shine(self)
+func find_thing(id: int) -> Dictionary:
+	return _find(id)
+
+
+## The rug in the middle, or null once it has been put away.
+func carpet() -> Node3D:
+	for thing in things:
+		if thing.kind == "carpet":
+			return _nodes[thing.id]
+	return null
+
+
+## How far a spot on the floor is from the nearest thing standing on it.
+func gap_at(spot: Vector3) -> float:
+	var gap := INF
+	for thing in things:
+		gap = minf(gap, _gap(thing, Vector3(spot.x, 0, spot.z)))
+	return gap
+
+
+func crumbs_left() -> int:
+	return SweepChore.SCRAPS - (chores[1] as SweepChore)._in if chores.size() > 1 else 0
+
+
+## Too dirty to move yet.
+func _still_dusty(id: int) -> bool:
+	if _find(id).kind == "carpet":
+		return not chores[2].done()
+	return (chores[4] as DustingChore).is_dusty(id)
+
+
+func open_doors(angle: float) -> void:
+	for thing in things:
+		if thing.kind == "door":
+			for side: Array in [["left", 1.0], ["right", -1.0]]:
+				var leaf := _nodes[thing.id].find_child(side[0], true, false) as Node3D
+				if leaf:
+					leaf.create_tween().tween_property(leaf, "rotation:y", -angle * side[1], 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+func _finish(middle: Vector3, by: Chore) -> void:
 	Sounds.play(&"chime", TUNE[cleaned() % TUNE.size()])
 	Controls.buzz(0.7, 0.18)
-	var middle := Vector3.ZERO
-	if id >= 0:
-		var node: Node3D = _nodes[id]
-		pop(node, 0.22)
-		middle = node.global_position + Vector3(0, 0.6, 0)
-		if _find(id).kind == "trunk":
-			_open_lid(node)
-	else:
-		var part := hall.surfaces[-1 - id]
-		middle = part.global_position + Vector3(0, 0.3 if id >= -6 else 1.3, 0.2)
-		if id >= -6:
-			_clear_scraps(part.position)
 	var found := 2 if _box.size() + 2 * (_jobs - cleaned()) < Decor.LIST.size() + _jobs else 1
 	if _jobs - cleaned() == 0:
 		found = BURIED.size()
@@ -358,14 +360,18 @@ func _finish(id: int) -> void:
 		_fresh[kind] = true
 	get_tree().create_timer(0.42).timeout.connect(_turn_up.bind(turned_up.slice(0, 2), middle))
 	_shelf.fill(_box, _fresh)
-	game.retitle("%s   %d of %d clean" % [heading(), cleaned(), _jobs])
+	_show_rack()
 	_save()
-	if cleaned() == 1:
-		say("Abuela", "Ay, look what was under there! Everything you find is yours to decorate with.", &"done", 7.0)
-	elif cleaned() == _jobs:
+	if cleaned() == _jobs:
 		_lean_in = 1.0
 		Sounds.play(&"fanfare")
 		say("Abuela", "You can see the floor! There IS a floor! Now make it look like a party.", &"done", 9.0)
+	elif by.done():
+		_lean_in = 1.0 # Step back and look at it.
+		Sounds.play(&"fanfare", 1.12)
+		game.retitle("%s: done!" % by.title())
+	elif cleaned() == 1:
+		say("Abuela", "Ay, look what was under there! Everything you find is yours to decorate with.", &"done", 7.0)
 
 
 ## What was under the dust hops out, shows itself off and goes in the box.
@@ -391,115 +397,40 @@ func _turn_up(kinds: Array, from: Vector3) -> void:
 			piece.queue_free())
 
 
-func _open_lid(trunk: Node3D) -> void:
-	var lid := trunk.find_child("lid", true, false) as Node3D
-	if lid:
-		lid.create_tween().tween_property(lid, "rotation:x", -1.3, 0.8).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-
-
-# --- Paper from the last party ----------------------------------------------
-
-func _scatter() -> void:
-	var random := RandomNumberGenerator.new()
-	random.seed = 15 + hall.number
-	var paper := BoxMesh.new()
-	paper.size = Vector3(0.12, 0.012, 0.075)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	paper.material = mat
-	_scraps.transform_format = MultiMesh.TRANSFORM_3D
-	_scraps.use_colors = true
-	_scraps.mesh = paper
-	for i in 130:
-		var at := Vector3(random.randf_range(-3.9, 3.9), 0.02, random.randf_range(-2.8, 2.9))
-		if not _dusty[_floor_of(at)].done:
-			_resting.append(at)
-	_scraps.instance_count = _resting.size()
-	var colors := [CORAL_PAPER, PlaySet.GOLD, PlaySet.TEAL, PlaySet.LILAC, PlaySet.CREAM]
-	for i in _resting.size():
-		_scraps.set_instance_transform(i, Transform3D(Basis(Vector3.UP, random.randf() * TAU), _resting[i]))
-		_scraps.set_instance_color(i, colors[i % colors.size()])
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = _scraps
-	add_child(node)
-
-
-const CORAL_PAPER := Color("e2557c")
-
-
-func _floor_of(at: Vector3) -> int:
-	var column := clampi(int((at.x + Hall.HALF.x) / (Hall.HALF.x * 2.0 / 3.0)), 0, 2)
-	return -1 - (column + (3 if at.z > 0.0 else 0))
-
-
-## Paper by the broom jumps out of the way and is gone.
-func _kick(from: Vector3, to: Vector3, way: Vector2) -> void:
-	for i in _resting.size():
-		if not _flying.has(i) and _resting[i].distance_to(Geometry3D.get_closest_point_to_segment(_resting[i], from, to)) < BRUSH * 1.25:
-			var out := Vector3(way.x, 0, way.y).limit_length(40.0) * 0.045
-			_flying[i] = [out + Vector3(randf_range(-0.6, 0.6), randf_range(1.6, 2.8), randf_range(-0.6, 0.6)), 0.6, _resting[i]]
-
-
-func _clear_scraps(around: Vector3) -> void:
-	for i in _resting.size():
-		if not _flying.has(i) and _floor_of(_resting[i]) == _floor_of(around):
-			_flying[i] = [Vector3(randf_range(-0.7, 0.7), randf_range(1.8, 3.2), randf_range(-0.7, 0.7)), 0.9, _resting[i]]
-
-
-func _fly(delta: float) -> void:
-	for i: int in _flying:
-		var one: Array = _flying[i]
-		if one[1] <= 0.0:
-			continue
-		one[1] -= delta
-		one[0].y -= 5.0 * delta
-		one[2] += one[0] * delta
-		var turn := Basis.from_euler(Vector3(one[1] * 9.0 + i, one[1] * 7.0, i))
-		_scraps.set_instance_transform(i, Transform3D(turn.scaled(Vector3.ONE * clampf(one[1] * 2.5, 0.0, 1.0)), one[2]))
-
-
-func _build_puffs() -> void:
-	_puffs = CPUParticles3D.new()
-	_puffs.emitting = false
-	_puffs.amount = 26
-	_puffs.lifetime = 0.7
-	_puffs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	_puffs.emission_sphere_radius = 0.26
-	_puffs.direction = Vector3.UP
-	_puffs.spread = 70.0
-	_puffs.initial_velocity_min = 0.4
-	_puffs.initial_velocity_max = 1.1
-	_puffs.gravity = Vector3(0, 0.4, 0)
-	_puffs.damping_min = 1.0
-	_puffs.damping_max = 2.0
-	_puffs.scale_amount_min = 0.5
-	_puffs.scale_amount_max = 1.2
+## A little cloud, for anything that comes off.
+func make_puffs(color: Color, size_of: float) -> CPUParticles3D:
+	var puffs := CPUParticles3D.new()
+	puffs.emitting = false
+	puffs.amount = 26
+	puffs.lifetime = 0.7
+	puffs.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	puffs.emission_sphere_radius = 0.26
+	puffs.direction = Vector3.UP
+	puffs.spread = 70.0
+	puffs.initial_velocity_min = 0.4
+	puffs.initial_velocity_max = 1.1
+	puffs.gravity = Vector3(0, 0.4, 0)
+	puffs.damping_min = 1.0
+	puffs.damping_max = 2.0
+	puffs.scale_amount_min = 0.5
+	puffs.scale_amount_max = 1.2
 	var shrink := Curve.new()
 	shrink.add_point(Vector2(0, 0.6))
 	shrink.add_point(Vector2(0.3, 1.0))
 	shrink.add_point(Vector2(1, 0.0))
-	_puffs.scale_amount_curve = shrink
-	_puffs.mesh = Felt.ball(0.07)
-	_puffs.material_override = Felt.material(Color("a59c93"), false)
-	_puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_puffs)
+	puffs.scale_amount_curve = shrink
+	puffs.mesh = Felt.ball(size_of)
+	puffs.material_override = Felt.material(color, false)
+	puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return puffs
 
 
 # --- Every frame ------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	_swish -= delta
-	_checked -= delta
 	_look_around(delta)
-	_fly(delta)
-	_swing = lerpf(_swing, 0.0, 1.0 - exp(-7.0 * delta))
-	if _tool:
-		_tool.rotation.z = -_swing
-		var head := _tool.find_child("head", true, false) as Node3D
-		if head:
-			head.rotation.z = _swing * 1.3
-	if not _sweeping or absf(_swing) < 0.02:
-		_puffs.emitting = false
+	if _rack.visible:
+		_rack.fit(game.floor_area())
 	if _shelf.visible:
 		_shelf.fit(game.floor_area())
 	if _steering and doing != Job.PARTY:
@@ -539,12 +470,12 @@ func _steer(delta: float) -> void:
 	_cursor = to.clamp(Vector2(20, 70), stage().size - Vector2(20, 30.0 + shelf))
 	_pushing = _pushing + delta if way.y > 0.5 and to.y > _cursor.y else 0.0
 	if doing == Job.CLEAN:
-		if _speed != Vector2.ZERO:
+		if _speed != Vector2.ZERO and not _raised:
 			_sweeping = true
 			_stroke(_cursor)
 		else:
 			_lift_brush()
-			_hold_tool(_cursor)
+			chore().hover(_cursor)
 	elif _held >= 0:
 		_carry(_cursor + _grab)
 	else:
@@ -584,12 +515,24 @@ func switch_to(job_now: Job) -> void:
 	_choose(-1)
 	doing = job_now
 	_lift_brush()
-	_lean_in = CLOSE if cleaned() < _jobs else 1.0
-	if _tool:
-		_tool.visible = false
+	for one in chores:
+		one.take(false)
+	_rack.visible = doing == Job.CLEAN
+	if doing == Job.CLEAN:
+		if chore().done() and cleaned() < _jobs: # On to the next kind of mess.
+			for i in chores.size():
+				if not chores[i].done():
+					using = i
+					break
+		chore().take(true)
+		_lean_in = 1.0 if chore().done() else chore().lean
+		_show_rack()
+		game.retitle(chore().title())
+	else:
+		game.retitle(heading())
 	_hoop.visible = false
 	_shelf.visible = doing == Job.DECORATE
-	shelf = DecorBox.tall() + 6.0 if doing == Job.DECORATE else 0.0
+	shelf = DecorBox.tall() + 6.0 if doing == Job.DECORATE else ToolRack.side() + 10.0 if doing == Job.CLEAN else 0.0
 	clutter = 62.0 if doing == Job.DECORATE else 0.0
 	game.make_room()
 	changed.emit()
@@ -608,7 +551,7 @@ func can_undo() -> bool:
 
 func undo() -> void:
 	_let_go()
-	things.assign(_history.pop_back())
+	_restore(_history.pop_back())
 	_choose(-1)
 	_sync()
 	_save()
@@ -616,8 +559,16 @@ func undo() -> void:
 	changed.emit()
 
 
+func _snapshot() -> Array:
+	return things.map(func(thing: Dictionary) -> Dictionary: return thing.duplicate())
+
+
+func _restore(before: Array) -> void:
+	things.assign(before)
+
+
 func _remember() -> void:
-	_history.append(things.map(func(thing: Dictionary) -> Dictionary: return thing.duplicate()))
+	_history.append(_snapshot())
 	things = things.duplicate()
 	if _history.size() > 80:
 		_history.pop_front()
@@ -625,18 +576,19 @@ func _remember() -> void:
 
 func hint() -> String:
 	if doing == Job.CLEAN:
-		var left := _dusty.values().filter(func(dust: Dust) -> bool: return not dust.done)
-		if left.is_empty():
+		if chore().done():
+			for one in chores:
+				if not one.done():
+					return "That part is done. Try the next tool. There's still something to %s." % ["bag", "sweep", "vacuum", "mop", "dust"][chores.find(one)]
 			return "Not one speck. I checked twice."
-		for dust: Dust in left:
-			var tween := create_tween()
-			tween.tween_method(dust.glow, 0.0, 1.0, 0.3)
-			tween.tween_method(dust.glow, 1.0, 0.0, 0.8).set_delay(3.0)
+		var tween := create_tween()
+		tween.tween_method(chore().glow, 0.0, 1.0, 0.3)
+		tween.tween_method(chore().glow, 1.0, 0.0, 0.8).set_delay(3.0)
 		_lean_in = 1.0 # Step back to see all of it.
 		get_tree().create_timer(3.2).timeout.connect(func() -> void:
-			if doing == Job.CLEAN and cleaned() < _jobs:
-				_lean_in = CLOSE)
-		return "Everything glowing still needs a sweep. My glasses miss nothing."
+			if doing == Job.CLEAN and not chore().done():
+				_lean_in = chore().lean)
+		return chore().advice()
 	return ["I like flowers. I'm not telling you what to do. I'm telling you I like flowers.",
 		"Put something on the stage. Something with drama. It is for Estela.",
 		"Things can stand on tables. And on the stage. And on other things, if you're brave.",
@@ -645,7 +597,7 @@ func hint() -> String:
 
 func prompts() -> Array:
 	if doing == Job.CLEAN:
-		return [[[&"left", &"right"], "Sweep"]]
+		return [[[&"left", &"right"], ToolRack.TOOLS[using][1]], [&"confirm", "Set down" if _raised else "Lift"], [[&"prev", &"next"], "Change tools"]]
 	if _held >= 0:
 		return [[&"confirm", "Put down"], [[&"prev", &"next"], "Turn"], [&"back", "Never mind"]]
 	return [[&"confirm", "Pick up"], [[&"prev", &"next"], "Turn"], [&"down", "Open the box"]]
@@ -671,7 +623,7 @@ func drag(at: Vector2) -> void:
 		if _sweeping:
 			_stroke(at)
 		elif Controls.family == Controls.Family.MOUSE:
-			_hold_tool(at)
+			chore().hover(at)
 	elif _held >= 0:
 		_moved = _moved or at.distance_to(_pressed) > 7.0
 		if _moved:
@@ -710,8 +662,11 @@ func _thing_under(at: Vector2) -> int:
 		var from: Vector3 = inside * sight[0]
 		var ahead: Vector3 = inside.basis * sight[1]
 		var hit: Variant = _bounds(thing).grow(0.03).intersects_ray(from, ahead)
-		if hit != null and from.distance_to(hit) < least:
-			least = from.distance_to(hit)
+		if hit == null:
+			continue
+		var far := from.distance_to(hit) + (50.0 if thing.kind == "carpet" else 0.0) # Under everything.
+		if far < least:
+			least = far
 			best = thing.id
 	return best
 
@@ -720,7 +675,7 @@ func _bounds(thing: Dictionary) -> AABB:
 	var room: Vector3 = Things.facts(thing.family, thing.kind).size
 	if Things.on_wall(thing.family, thing.kind):
 		return AABB(Vector3(-room.x / 2, -room.y / 2, 0), room)
-	if thing.kind == "pinata":
+	if Things.hangs(thing.family, thing.kind):
 		return AABB(Vector3(-room.x / 2, -room.y, -room.z / 2), room)
 	return AABB(Vector3(-room.x / 2, 0, -room.z / 2), room)
 
@@ -728,10 +683,10 @@ func _bounds(thing: Dictionary) -> AABB:
 func _pick_up(id: int, at: Vector2) -> void:
 	if id < 0:
 		return
-	if _dusty.has(id) and not _dusty[id].done:
+	if _still_dusty(id):
 		pop(_nodes[id], 0.08)
 		Sounds.play(&"no")
-		say("Abuela", "That one is still dusty. Give it a sweep first, then move it anywhere you like.", &"plain", 5.0)
+		say("Abuela", "That one is still dusty. Clean it first, then move it anywhere you like.", &"plain", 5.0)
 		return
 	_held = id
 	_new = false
@@ -761,7 +716,7 @@ func _carry(at: Vector2) -> void:
 		_landing = {"on": -1, "at": spot}
 		node.position = spot + Vector3(0, 0, 0.1)
 		return
-	if thing.kind == "pinata":
+	if Things.hangs(thing.family, thing.kind):
 		var hung := from + ahead * ((2.55 - from.y) / ahead.y)
 		hung = _snap(hung, 0.25).clamp(Vector3(-3.5, 2.55, -2.4), Vector3(3.5, 2.55, 2.4))
 		_landing = {"on": -1, "at": hung}
@@ -850,7 +805,7 @@ func _let_go() -> void:
 	_held = -1
 	if _new:
 		_new = false
-		things.assign(_history.pop_back())
+		_restore(_history.pop_back())
 	_sync()
 	_hoop.visible = false
 
@@ -890,19 +845,20 @@ func _bring(family: String, kind: String, look := 0) -> int:
 
 ## Tapped in the box: it lands in a free spot, ready to be dragged.
 func _unpack(kind: String) -> void:
-	var id := _bring("decor", kind)
+	var family := Things.family_of(kind)
+	var id := _bring(family, kind)
 	if Controls.steers():
 		stage().grab_focus()
 		_cursor = stage().size * Vector2(0.5, 0.55)
 		_carry(_cursor)
 		return
-	_carry(stage().to_screen(Vector3(0, 1.75, Hall.WALL) if Things.on_wall("decor", kind) else free_spot(Vector3(0, 0, 1.2), 0.45)))
+	_carry(stage().to_screen(Vector3(0, 1.75, Hall.WALL) if Things.on_wall(family, kind) else free_spot(Vector3(0, 0, 1.2), 0.45)))
 	_put_down()
 	_choose(id)
 
 
 func _pull(kind: String, at: Vector2) -> void:
-	_bring("decor", kind)
+	_bring(Things.family_of(kind), kind)
 	_carry(at)
 
 
@@ -925,7 +881,7 @@ func _use(tool: StringName) -> void:
 			if _chosen >= 0:
 				_put_away(_chosen)
 		&"color":
-			if _chosen >= 0 and _find(_chosen).family == "decor":
+			if _chosen >= 0 and _find(_chosen).family != "hall":
 				_remember()
 				var thing: Dictionary = _find(_chosen).duplicate()
 				thing.look = (thing.look + 1) % 4
@@ -953,12 +909,14 @@ func _use(tool: StringName) -> void:
 
 
 func turn(way: int) -> void:
+	if doing == Job.CLEAN:
+		use_tool(using + way)
 	if doing != Job.DECORATE:
 		return
 	var id := _held if _held >= 0 else _chosen
 	if id < 0 and _steering:
 		id = _thing_under(_cursor)
-	if id < 0 or Things.on_wall(_find(id).family, _find(id).kind) or (_dusty.has(id) and not _dusty[id].done):
+	if id < 0 or Things.on_wall(_find(id).family, _find(id).kind) or _still_dusty(id):
 		Sounds.play(&"no")
 		return
 	if _held < 0:
@@ -1022,6 +980,11 @@ func next_to(from: Control, way: Vector2i) -> Control:
 
 
 func confirm() -> void:
+	if doing == Job.CLEAN:
+		_raised = not _raised
+		_lift_brush()
+		Sounds.play(&"pop" if _raised else &"pat", 1.1)
+		return
 	if doing != Job.DECORATE:
 		return
 	if _held >= 0:
@@ -1071,7 +1034,7 @@ func free_spot(near: Vector3, room := 0.45, taken: Array = []) -> Vector3:
 ## How far a spot is from a thing standing on the floor.
 func _gap(thing: Dictionary, spot: Vector3) -> float:
 	var room: Vector3 = Things.facts(thing.family, thing.kind).size
-	if thing.on >= 0 or room.y < 0.1 or thing.kind in Hall.FIXED or thing.kind == "pinata" or thing.kind == "flower_arch" or Things.on_wall(thing.family, thing.kind):
+	if thing.on >= 0 or room.y < 0.1 or thing.kind in Hall.FIXED or Things.hangs(thing.family, thing.kind) or thing.kind == "flower_arch" or Things.on_wall(thing.family, thing.kind):
 		return INF
 	var inside: Vector3 = _nodes[thing.id].global_transform.affine_inverse() * spot
 	var out := Vector2(maxf(absf(inside.x) - room.x / 2, 0.0), maxf(absf(inside.z) - room.z / 2, 0.0))
