@@ -134,4 +134,4 @@ Brígida, Valentina and Renata are puppets on the same rig as the relatives (`sc
 - For a photo, set `posing = true` to stop the acting and add bone turns with `hold = {"head": Vector3(0.1, 0, 0)}`.
 - `mouth` opens the jaw from 0 to 1, `look_at_point()` aims the eyes, and `eyes[0].target` and `eyes[1].target` aim them apart.
 - Brígida: `lag`, `sleepy` (eyelids), `snack` (her sunflower). Valentina: `composed`, `coffee`, `Valentina.loose_feather()`. Renata: `crying`, `smile` from -1 to 1, `perch()` (where Pepita stands).
-- `godot --path . --script tools/girl_shots.gd` renders each one from every side.
+- `godot --path . --fixed-fps 12 --script res://tools/girl_shots.gd -- <folder> [names]` renders each one from every side.
