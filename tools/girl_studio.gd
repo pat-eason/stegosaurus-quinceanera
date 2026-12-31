@@ -1,6 +1,8 @@
 extends SceneTree
 ## Studio pictures of one birthday girl: all sides, face, profile and a turn.
 ## godot --path . --fixed-fps 12 --script res://tools/girl_studio.gd -- <name> <folder>
+## Add hero for square pictures of one girl, gown to dress her, and cutout to
+## leave the background and shadows out.
 
 
 func _initialize():
@@ -85,6 +87,9 @@ func _studio():
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_white = 1.32
 	root.add_child(world)
+	if OS.get_cmdline_user_args().has("cutout"):
+		root.transparent_bg = true
+		e.background_mode = Environment.BG_CLEAR_COLOR
 
 	var paper := CanvasLayer.new()
 	paper.layer = -1
@@ -92,6 +97,7 @@ func _studio():
 	var backdrop := TextureRect.new()
 	backdrop.texture = _wash(Color("fff5e6"), Color("f6e1ce"))
 	paper.add_child(backdrop)
+	paper.visible = not OS.get_cmdline_user_args().has("cutout")
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var key := _light(Vector3(-48, -38, 0), "fff0dc", 0.9)
@@ -131,6 +137,7 @@ func _wash(center: Color, edge: Color) -> GradientTexture2D:
 func _stage(girls: Array[BirthdayGirl]) -> float:
 	var girl := girls[0]
 	var height := 0.0
+	var plain := OS.get_cmdline_user_args().has("cutout")
 	var feet := {}
 	for body in girl.skeleton.get_children():
 		if not body is MeshInstance3D or not body.mesh or body.name.begins_with("dress"):
@@ -147,6 +154,8 @@ func _stage(girls: Array[BirthdayGirl]) -> float:
 	for i in girls.size():
 		girls[i].position.x = (i - 1.5) * height * 0.82
 		for sole: Rect2 in feet.values():
+			if plain:
+				continue
 			_shadow(girls[i], sole, 3.6, 0.21)
 			_shadow(girls[i], sole, 1.68, 0.77)
 	return height
