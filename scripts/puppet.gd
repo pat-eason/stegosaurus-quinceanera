@@ -15,8 +15,8 @@ func _init() -> void:
 	add_child(skeleton)
 
 
-func _process(_delta: float) -> void:
-	if not Pace.ticked or Pace.delta <= 0.0:
+func _process(delta: float) -> void:
+	if not Pace.ticks(delta):
 		return
 	pose(Pace.delta)
 	# Springs move in small steps so a held pose doesn't make them jumpy.
@@ -75,6 +75,17 @@ func holder(bone_name: String) -> BoneAttachment3D:
 	return node
 
 
+func _holder(bone_name: String) -> BoneAttachment3D:
+	return holder(bone_name)
+
+
+## Call last. Joins the small parts on each bone, so a puppet draws quickly.
+func merge_parts() -> void:
+	for child in skeleton.get_children():
+		if child is BoneAttachment3D:
+			Felt.merge(child)
+
+
 ## Adds a holder whose children can be placed in puppet space.
 func holder_at_origin(bone_name: String) -> Node3D:
 	var node := Node3D.new()
@@ -118,10 +129,12 @@ func tube(rings: Array, spine: Array[String], mat: Material, around := 20, steps
 		marks.append(lengths[best])
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var up := Vector3.ZERO
 	for r in count:
 		var at := float(r) / steps
 		var ahead := (_ring_center(rings, at + 0.1) - _ring_center(rings, at - 0.1)).normalized()
-		var up := ahead.cross(Vector3.RIGHT).normalized()
+		# Carry the frame along the curve, so a tube can bend any way.
+		up = ahead.cross(Vector3.RIGHT).normalized() if r == 0 else (up - ahead * up.dot(ahead)).normalized()
 		var side := up.cross(ahead)
 		var wide := _ring_size(rings, at, 1)
 		var tall := _ring_size(rings, at, 2)

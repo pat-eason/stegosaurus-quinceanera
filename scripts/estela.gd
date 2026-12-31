@@ -65,12 +65,13 @@ func _ready() -> void:
 	_build_plates()
 	_build_tail_spikes()
 	_build_springs()
+	merge_parts()
 
 
 ## Between poses, stay put even though the tween carries on underneath.
 func _process(delta: float) -> void:
 	super(delta)
-	if Pace.ticked:
+	if Pace.ticks(delta):
 		_held = global_transform
 	skeleton.top_level = Pace.poses_per_second != Pace.SMOOTH
 	if skeleton.top_level:
@@ -130,10 +131,13 @@ func _build_head() -> void:
 		eye.rotation = Vector3(0.15, -0.35 * side, 0)
 		head.add_child(eye)
 		eyes.append(eye)
-	Felt.add(head, Felt.tube(0.075, 0.095, 0.07), gold, Vector3(0, 0.24, 0.04))
+	var crown := Node3D.new() # Its own node, so dress-up can swap it.
+	crown.name = "Crown"
+	head.add_child(crown)
+	Felt.add(crown, Felt.tube(0.075, 0.095, 0.07), gold, Vector3(0, 0.24, 0.04))
 	for i in 5:
 		var angle := TAU * i / 5.0
-		Felt.add(head, Felt.tube(0.03, 0.0, 0.08), gold,
+		Felt.add(crown, Felt.tube(0.03, 0.0, 0.08), gold,
 			Vector3(sin(angle) * 0.08, 0.31, 0.04 + cos(angle) * 0.08))
 	var jaw := holder("jaw")
 	Felt.add(jaw, Felt.ball(0.14), cream, Vector3(0, -0.02, -0.13), Vector3(1.0, 0.42, 1.15))

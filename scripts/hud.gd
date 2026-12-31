@@ -28,7 +28,7 @@ var _reset: Button
 var _message: Label
 var _message_box: PanelContainer
 var _speed: Label
-var _fuzz_level := 1
+var _fuzz_level := 0
 
 
 func _ready() -> void:

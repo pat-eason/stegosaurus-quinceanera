@@ -83,11 +83,11 @@ func get_eaten() -> void:
 	boing()
 
 
-func _process(_delta: float) -> void:
-	if not Pace.ticked and not carried:
-		_body.global_transform = _held
-		return
-	if Pace.ticked:
+func _process(delta: float) -> void:
+	if not Pace.ticks(delta):
+		if not carried:
+			_body.global_transform = _held
+	else:
 		_move_body(Pace.delta)
 		_held = _body.global_transform
 

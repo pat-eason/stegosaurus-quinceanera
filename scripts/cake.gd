@@ -16,12 +16,14 @@ func _ready() -> void:
 	var cloth := Felt.patterned(Felt.Pattern.GINGHAM, Color("fff6e6"), Color("4fa7a3"), 9.0)
 	Felt.add(self, Felt.lathe([Vector2(0.0, 0.27), Vector2(0.30, 0.27), Vector2(0.345, 0.255), Vector2(0.36, 0.14), Vector2(0.385, 0.01)], 13, 0.03), cloth)
 	var lace := Felt.material(Color("f5e8d2"), false)
-	Felt.add(self, Felt.lathe([Vector2(0.0, 0.285), Vector2(0.33, 0.283), Vector2(0.375, 0.25), Vector2(0.39, 0.20)], 18, 0.014), lace)
+	Felt.add(self, Felt.lathe([Vector2(0.0, 0.284), Vector2(0.35, 0.281), Vector2(0.385, 0.25), Vector2(0.395, 0.20)], 18, 0.014), lace)
 	Felt.stitch_ring(self, Vector3(0, 0.215, 0), 0.392, 36, Vector3(0.03, 0.011, 0.011), false, Color("e0578a"))
-	var colors := [Color("ee7f9f"), Color("fbe3b0"), Color("7cc7bd")]
+	Felt.add(self, Felt.tube(0.335, 0.335, 0.03), Felt.material(Color("895337"), false), Vector3(0, 0.297, 0))
+	Felt.add(self, Felt.tube(0.305, 0.305, 0.03), Felt.shiny(Color("d9a441")), Vector3(0, 0.317, 0))
+	var colors := [Color("e57b91"), Color("f0d9a8"), Color("e992a8")]
 	var icing := Felt.material(Color("f7ead2"), false)
 	var parent: Node3D = self
-	var height := 0.285
+	var height := 0.33
 	for i in 3:
 		var tier := Node3D.new()
 		tier.position.y = height
@@ -31,6 +33,18 @@ func _ready() -> void:
 		_build_tier(tier, i, colors[i], icing)
 		height = TIERS[i][1]
 	_build_topper(tiers[2], TIERS[2][1])
+	for tier in tiers:
+		_join(tier)
+
+
+## Joins a tier's own parts, leaving the next tier free to sway.
+func _join(tier: Node3D) -> void:
+	var above: Array[Node] = tier.get_children().filter(func(child: Node) -> bool: return child in tiers)
+	for child in above:
+		tier.remove_child(child)
+	Felt.merge(tier)
+	for child in above:
+		tier.add_child(child)
 
 
 func _build_tier(tier: Node3D, i: int, color: Color, icing: Material) -> void:
@@ -41,6 +55,8 @@ func _build_tier(tier: Node3D, i: int, color: Color, icing: Material) -> void:
 	# Icing that has run down the side.
 	var drip: Array[Vector2] = [Vector2(0.0, tall + 0.012), Vector2(radius * 0.94, tall + 0.012), Vector2(radius * 1.05, tall * 0.86)]
 	Felt.add(tier, _drips(drip, 7 - i, tall * 0.42, radius * 1.075), icing)
+	# A jam stripe, sewn round the middle.
+	Felt.add(tier, Felt.hoop(radius * 0.99, radius * 1.045), Felt.material(Color("b93654"), false), Vector3(0, tall * 0.30, 0))
 	# Piped rosettes around the foot of the tier.
 	var swirl := Felt.lathe([Vector2(0.0, 0.05), Vector2(0.012, 0.04), Vector2(0.026, 0.02), Vector2(0.032, 0.0)], 5, 0.006, 15)
 	var count: int = [16, 12, 8][i]
@@ -95,8 +111,10 @@ func _build_topper(tier: Node3D, tall: float) -> void:
 	var gold := StandardMaterial3D.new()
 	gold.albedo_color = Color("f3b63f")
 	gold.roughness = 0.45
+	gold.emission_enabled = true
+	gold.emission = Color("5a3a08")
 	var number := TextMesh.new()
-	number.text = "15"
+	number.text = "XV"
 	number.font_size = 40
 	number.pixel_size = 0.0052
 	number.depth = 0.028
@@ -112,8 +130,8 @@ func _build_topper(tier: Node3D, tall: float) -> void:
 
 
 ## The tiers sway like a stack that was never quite straight.
-func _process(_delta: float) -> void:
-	if not Pace.ticked or Pace.delta <= 0.0:
+func _process(frame_delta: float) -> void:
+	if not Pace.ticks(frame_delta):
 		return
 	var delta := minf(Pace.delta, 0.034) # Stiff springs need small steps.
 	if _last == Vector3.INF:

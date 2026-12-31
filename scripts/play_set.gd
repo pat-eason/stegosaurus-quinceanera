@@ -4,10 +4,10 @@ extends Node3D
 ## The big props sell the scale, and the tilt-shift blurs them.
 
 const WALL_HEIGHT := 1.35
-const CREAM := Color("ecd9b4")
-const PINK := Color("dd7f95")
+const CREAM := Color("e8d3af")
+const PINK := Color("d98799")
 const CORAL := Color("dc5f45")
-const GOLD := Color("eda92b")
+const GOLD := Color("e2a236")
 const TEAL := Color("4fa7a3")
 const LILAC := Color("9272bd")
 
@@ -27,6 +27,7 @@ func _ready() -> void:
 	_build_window()
 	_build_party()
 	_build_props()
+	Felt.merge(self)
 
 
 func _build_table() -> void:
@@ -48,7 +49,7 @@ func _build_floor() -> void:
 	var squares := [
 		Felt.material(PINK, false),
 		Felt.patterned(Felt.Pattern.DOTS, CREAM, Color("ecc9a4"), 7.0),
-		Felt.patterned(Felt.Pattern.GINGHAM, Color("e795a6"), Color("cf6d86"), 6.0),
+		Felt.patterned(Felt.Pattern.GINGHAM, Color("e3a0ab"), Color("cf7a8d"), 6.0),
 		Felt.material(CREAM, false),
 	]
 	var gold := Felt.material(GOLD, false)
@@ -85,7 +86,7 @@ func _build_floor() -> void:
 		var along := -1.89 + i * 0.187
 		reach.append(Transform3D(Basis.IDENTITY, Vector3(along, 0.022, 1.0)))
 		reach.append(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(1.0, 0.022, along)))
-	Felt.stitches(self, reach, Vector3(0.135, 0.045, 0.045), CORAL)
+	Felt.stitches(self, reach, Vector3(0.125, 0.026, 0.042), Color("c24a33"))
 	var edge: Array[Transform3D] = []
 	for i in 34:
 		var along := -1.98 + i * 0.12
@@ -130,8 +131,8 @@ func _both_walls(build: Callable) -> void:
 
 
 func _build_walls() -> void:
-	var paper := Felt.patterned(Felt.Pattern.FLORAL, Color("8ccfc4"), Color("a9ded2"), 3.4, false, Color("bfe8dc"))
-	var panel := Felt.patterned(Felt.Pattern.STRIPES, Color("5fb0aa"), Color("6dbcb4"), 4.0)
+	var paper := Felt.patterned(Felt.Pattern.FLORAL, Color("7fb8b0"), Color("93c7bd"), 3.4, false, Color("a5d2c8"))
+	var panel := Felt.patterned(Felt.Pattern.STRIPES, Color("4f9691"), Color("5ca39c"), 4.0)
 	var trim := Felt.material(CREAM, false)
 	var card := Felt.material(Color("bd8d5c"), false)
 	_both_walls(func(wall: Node3D, _which: int) -> void:
@@ -175,20 +176,35 @@ func _build_window() -> void:
 	Felt.add(window, Felt.pill(0.018, 0.76), frame, Vector3(0, 0, 0.02), Vector3.ONE, Vector3(0, 0, 90))
 	Felt.add(window, Felt.pill(0.022, 1.12), Felt.material(Color("a86b3f"), false), Vector3(0, 0.38, 0.06), Vector3.ONE, Vector3(0, 0, 90))
 
-	# Embroidery hoops, one per wall.
-	for hoop: Array in [[Vector3(1.25, 0.74, -1.955), 0.0, CORAL], [Vector3(1.955, 0.74, 1.35), -PI / 2, LILAC]]:
+	_medallion()
+	# An embroidery hoop on the side wall.
+	for hoop: Array in [[Vector3(1.955, 0.74, 1.35), -PI / 2, LILAC]]:
 		var node := Node3D.new()
 		node.position = hoop[0]
 		node.rotation.y = hoop[1]
 		add_child(node)
 		Felt.add(node, Felt.tube(0.19, 0.19, 0.02), Felt.material(Color("fff3dc"), false), Vector3.ZERO, Vector3.ONE, Vector3(90, 0, 0))
-		var ring := TorusMesh.new()
-		ring.inner_radius = 0.185
-		ring.outer_radius = 0.22
+		var ring := Felt.hoop(0.185, 0.22)
 		Felt.add(node, ring, Felt.material(Color("b9783f"), false), Vector3(0, 0, 0.01), Vector3.ONE, Vector3(90, 0, 0))
 		_flower(node, Vector3(0, 0.02, 0.02), 0.075, hoop[2])
 		for side: int in [-1, 1]:
 			Felt.add(node, Felt.leaf(0.028, 0.10, 0.012), Felt.material(Color("6f9a55"), false), Vector3(0, -0.06, 0.02), Vector3.ONE, Vector3(0, 90, 180 + 55 * side))
+
+
+## An embroidered XV, for the fifteenth birthday.
+func _medallion() -> void:
+	var node := Node3D.new()
+	node.position = Vector3(1.05, 0.76, -1.95)
+	add_child(node)
+	Felt.add(node, Felt.lathe([Vector2(0.0, 0.02), Vector2(0.24, 0.02), Vector2(0.29, 0.0)], 14, 0.018), Felt.material(Color("c84462"), false), Vector3.ZERO, Vector3.ONE, Vector3(90, 0, 0))
+	Felt.add(node, Felt.tube(0.20, 0.20, 0.02), Felt.material(Color("f3e3c4"), false), Vector3(0, 0, 0.02), Vector3.ONE, Vector3(90, 0, 0))
+	Felt.add(node, Felt.hoop(0.19, 0.225), Felt.shiny(GOLD), Vector3(0, 0, 0.025), Vector3.ONE, Vector3(90, 0, 0))
+	var number := TextMesh.new()
+	number.text = "XV"
+	number.font_size = 40
+	number.pixel_size = 0.0052
+	number.depth = 0.03
+	Felt.add(node, number, Felt.material(Color("c84462"), false), Vector3(0, 0, 0.04))
 
 
 func _build_party() -> void:
@@ -297,12 +313,10 @@ func _spool(at: Vector3, color: Color, size: float) -> void:
 func _yarn(at: Vector3, size: float, color: Color, needles: bool) -> void:
 	Felt.contact_shadow(self, size * 1.1, Vector3(at.x, -0.3, at.z))
 	var yarn := Felt.patterned(Felt.Pattern.YARN, color, color, 34.0)
-	Felt.add(self, Felt.ball(size), yarn, at, Vector3.ONE, Vector3(20, 35, 10))
+	Felt.add(self, Felt.ball(size), yarn, at, Vector3(1, 0.93, 1), Vector3(20, 35, 10)).set_meta(&"loose", true)
 	# A few strands standing proud of the ball.
 	for i in 5:
-		var loop := TorusMesh.new()
-		loop.inner_radius = size * 0.965
-		loop.outer_radius = size * 1.035
+		var loop := Felt.hoop(size * 0.965, size * 1.035)
 		Felt.add(self, loop, Felt.material(color.lightened(0.08), false), at, Vector3.ONE, Vector3(i * 37, i * 61, i * 23))
 	if needles:
 		for side: int in [-1, 1]:

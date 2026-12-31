@@ -9,27 +9,27 @@ const CREAM := Color("f3e3c4")
 func _ready() -> void:
 	bone("hips", "", Vector3(0, 0.22, 0.02))
 	bone("chest", "hips", Vector3(0, 0.42, 0.03))
-	var neck := chain("neck", "chest", [Vector3(0, 0.58, 0.02), Vector3(0, 0.70, -0.03)])
-	bone("head", "neck2", Vector3(0, 0.79, -0.11))
+	var neck := chain("neck", "chest", [Vector3(0, 0.58, 0.05), Vector3(0, 0.71, 0.05)])
+	bone("head", "neck2", Vector3(0, 0.82, -0.11))
 	var tail := chain("tail", "hips", [Vector3(0, 0.16, 0.22), Vector3(0, 0.11, 0.34), Vector3(0, 0.08, 0.45)])
 	var arms := {}
 	for side: int in [-1, 1]:
 		arms[side] = chain("arm%d_" % side, "chest",
-			[Vector3(0.18 * side, 0.50, -0.03), Vector3(0.27 * side, 0.40, -0.07), Vector3(0.30 * side, 0.28, -0.11)])
+			[Vector3(0.21 * side, 0.47, -0.06), Vector3(0.30 * side, 0.38, -0.15), Vector3(0.27 * side, 0.29, -0.27)])
 	for i in 4:
 		bone("plate%d" % i, ["neck1", "chest", "chest", "hips"][i],
 			[Vector3(0, 0.66, 0.12), Vector3(0, 0.55, 0.19), Vector3(0, 0.42, 0.25), Vector3(0, 0.28, 0.27)][i])
-	bone("bun", "head", Vector3(0, 0.95, 0.0))
-	bone("bag", "arm1_3", Vector3(0.30, 0.25, -0.12))
+	bone("bun", "head", Vector3(0, 0.98, 0.0))
+	bone("bag", "arm1_2", Vector3(0.31, 0.35, -0.16))
 	finish_bones()
 
 	var felt := Felt.material(LILAC)
 	var smooth := Felt.material(LILAC, false)
 	var cream := Felt.material(CREAM, false)
-	var body := Felt.scrap_body(LILAC, CREAM, Vector2(0.05, 0.13), Felt.Pattern.GINGHAM, CREAM, Color("d9739a"))
+	var body := Felt.scrap_body(LILAC, CREAM, Vector2(0.16, 0.25), Felt.Pattern.GINGHAM, CREAM, Color("d9739a"))
 	tube([
-		[Vector3(0, 0.79, -0.10), 0.08, 0.08], [Vector3(0, 0.66, -0.01), 0.088, 0.088],
-		[Vector3(0, 0.54, 0.03), 0.13, 0.13], [Vector3(0, 0.40, 0.03), 0.20, 0.19],
+		[Vector3(0, 0.82, -0.10), 0.07, 0.07], [Vector3(0, 0.77, 0.03), 0.072, 0.075], [Vector3(0, 0.67, 0.06), 0.078, 0.08],
+		[Vector3(0, 0.55, 0.045), 0.115, 0.115], [Vector3(0, 0.40, 0.03), 0.20, 0.19],
 		[Vector3(0, 0.22, 0.02), 0.22, 0.22], [Vector3(0, 0.10, 0.02), 0.16, 0.16],
 	], ["head", neck[1], neck[0], "chest", "hips"], body, 24)
 	tube([[Vector3(0, 0.18, 0.12), 0.12, 0.12], [Vector3(0, 0.13, 0.28), 0.075, 0.075],
@@ -49,26 +49,26 @@ func _ready() -> void:
 	# Lace shawl, pinned with a button.
 	var shawl := holder_at_origin("chest")
 	var red := Felt.material(Color("c93c55"), false)
-	var wrap: Array[Vector2] = [Vector2(0.125, 0.585), Vector2(0.18, 0.52), Vector2(0.235, 0.44), Vector2(0.275, 0.36)]
+	var wrap: Array[Vector2] = [Vector2(0.115, 0.565), Vector2(0.17, 0.51), Vector2(0.225, 0.44), Vector2(0.262, 0.37)]
 	Felt.add(shawl, Felt.lathe(wrap, 11, 0.018), red, Vector3(0, 0, 0.02))
-	Felt.stitch_ring(shawl, Vector3(0, 0.455, 0.02), 0.236, 26, Vector3(0.035, 0.012, 0.012))
+	Felt.stitch_ring(shawl, Vector3(0, 0.455, 0.02), 0.226, 26, Vector3(0.035, 0.012, 0.012))
 	var fringe: Array[Transform3D] = []
 	for i in 34:
 		var angle := TAU * i / 34
 		fringe.append(Transform3D(Basis(Vector3.UP, angle) * Basis(Vector3.BACK, PI / 2 + 0.1 * sin(i * 2.7)),
-			Vector3(sin(angle) * 0.283, 0.325, 0.02 + cos(angle) * 0.283)))
+			Vector3(sin(angle) * 0.268, 0.335, 0.02 + cos(angle) * 0.268)))
 	Felt.stitches(shawl, fringe, Vector3(0.085, 0.014, 0.014), Color("ffd98a"))
 	Felt.button(shawl, Vector3(0, 0.50, -0.185), Vector3(-65, 0, 0), 0.042, Color("f3b63f"))
 
 	for side: int in [-1, 1]:
 		var arm: Array[String] = arms[side]
-		noodle(arm, Vector3(0.31 * side, 0.20, -0.15), 0.05, smooth)
+		noodle(arm, Vector3(0.21 * side, 0.25, -0.33), 0.052, smooth)
 		var hand := holder(arm[2])
-		Felt.add(hand, Felt.ball(0.058), smooth, Vector3(0.012 * side, -0.09, -0.04), Vector3(1, 0.8, 1.1))
+		Felt.add(hand, Felt.ball(0.058), smooth, Vector3(-0.055 * side, -0.045, -0.07), Vector3(1, 0.8, 1.1))
 		for finger in 3:
-			Felt.add(hand, Felt.ball(0.024), cream, Vector3(0.012 * side + (finger - 1) * 0.034, -0.105, -0.09))
-		Felt.button(shawl, Vector3(0.225 * side, 0.475, -0.05), Vector3(0, 0, -62 * side), 0.045, Color("c98a4b"))
-		flop(arm[0], arm[2], 0.1, 0.5, 0.25, 0.6)
+			Felt.add(hand, Felt.ball(0.024), cream, Vector3(-0.065 * side + (finger - 1) * 0.034, -0.055, -0.12))
+		Felt.button(shawl, Vector3(0.245 * side, 0.505, -0.085), Vector3(-30, 0, -40 * side), 0.05, Color("c98a4b"))
+		flop(arm[0], arm[2], 0.1, 1.3, 0.28, 0.3)
 
 	_build_head(felt, smooth, cream)
 
@@ -88,15 +88,14 @@ func _ready() -> void:
 	var leather := Felt.material(Color("4fa7a3"), false)
 	Felt.add(bag, Felt.lathe([Vector2(0, 0.0), Vector2(0.06, -0.005), Vector2(0.085, -0.07), Vector2(0.06, -0.12), Vector2(0, -0.125)]), leather,
 		Vector3(0.0, -0.10, 0), Vector3(1.0, 1, 0.55))
-	var strap := TorusMesh.new()
-	strap.inner_radius = 0.05
-	strap.outer_radius = 0.062
+	var strap := Felt.hoop(0.05, 0.062)
 	Felt.add(bag, strap, leather, Vector3(0, -0.09, 0), Vector3(1, 1, 1.4), Vector3(90, 0, 0))
 	Felt.button(bag, Vector3(0, -0.15, -0.05), Vector3(-90, 0, 0), 0.02, Color("f3b63f"))
 
 	flop("neck1", "head", 0.14, 2.0, 0.28, 0.3, SkeletonModifier3D.BONE_DIRECTION_MINUS_Z)
 	flop("tail1", "tail3", 0.1, 1.2, 0.25, 0.2)
 	flop("bun", "bun", 0.12, 1.6, 0.15, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
+	merge_parts()
 	flop("bag", "bag", 0.15, 0.2, 0.12, 1.0, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
 
 
@@ -110,9 +109,7 @@ func _build_head(felt: Material, smooth: Material, cream: Material) -> void:
 		Felt.add(head, Felt.ball(0.032), Felt.material(Color("f08aa0"), false), Vector3(0.1 * side, -0.015, -0.13), Vector3(0.5, 1, 1))
 		var eye := add_eye(head, Vector3(0.068 * side, 0.075, -0.11), 0.062, Vector3(0.1, -0.2 * side, 0))
 		eye.add_lid(smooth, 0.2, -0.3 * side)
-		var rim := TorusMesh.new()
-		rim.inner_radius = 0.066
-		rim.outer_radius = 0.081
+		var rim := Felt.hoop(0.066, 0.081)
 		var gold := StandardMaterial3D.new()
 		gold.albedo_color = Color("eda92b")
 		gold.roughness = 0.3
@@ -122,9 +119,9 @@ func _build_head(felt: Material, smooth: Material, cream: Material) -> void:
 	var silver := Felt.material(Color("e6e3ee"))
 	for i in 9:
 		var angle := PI * (i / 8.0) - PI / 2
-		Felt.add(head, Felt.ball(0.05), silver, Vector3(sin(angle) * 0.115, 0.125 - absf(sin(angle)) * 0.05, 0.015 - cos(angle) * 0.045))
-	Felt.add(head, Felt.ball(0.11), silver, Vector3(0, 0.08, 0.045))
+		Felt.add(head, Felt.ball(0.05), silver, Vector3(sin(angle) * 0.115, 0.125 - absf(sin(angle)) * 0.05, 0.045 - cos(angle) * 0.035))
+	Felt.add(head, Felt.ball(0.105), silver, Vector3(0, 0.075, 0.06))
 	var bun := holder("bun")
-	Felt.add(bun, Felt.ball(0.075), silver, Vector3(0, 0.03, 0.02))
+	Felt.add(bun, Felt.ball(0.075), silver, Vector3(0, 0.02, 0.05))
 	Felt.add(bun, Felt.ball(0.022), Felt.material(Color("c93c55"), false), Vector3(0.06, 0.07, -0.02))
 	Felt.add(bun, Felt.pill(0.009, 0.24), Felt.material(Color("c98a4b"), false), Vector3(0, 0.04, 0.02), Vector3.ONE, Vector3(0, 0, 62))

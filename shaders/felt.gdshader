@@ -34,6 +34,21 @@ void vertex() {
 	VERTEX += NORMAL * layer * fuzz_length;
 }
 
+// A soft-edged run of thread. It fades out before it can shimmer in the distance.
+float stitched_line(float across, float along, float half_width) {
+	float soft = max(fwidth(across), 0.0001);
+	float line = 1.0 - smoothstep(half_width - soft, half_width + soft, abs(across));
+	float blur = max(fwidth(along), 0.001);
+	float dash = 1.0 - smoothstep(0.29 - blur, 0.29 + blur, abs(fract(along) - 0.5));
+	return line * mix(dash, 0.55, smoothstep(0.35, 0.85, blur));
+}
+
+float woven_stripe(float u) {
+	float blur = max(fwidth(u), 0.001);
+	float stripe = 1.0 - smoothstep(0.25 - blur, 0.25 + blur, abs(fract(u) - 0.5));
+	return mix(stripe, 0.5, smoothstep(0.25, 0.75, blur));
+}
+
 vec3 flowers(vec2 p, vec3 ground) {
 	vec2 cell = floor(p);
 	vec2 q = fract(p) - 0.5;
@@ -42,18 +57,19 @@ vec3 flowers(vec2 p, vec3 ground) {
 	float r = length(q);
 	float petals = 0.26 + 0.09 * cos(atan(q.y, q.x) * 5.0 + turn * 6.28);
 	vec3 petal = mix(accent, accent_2, step(0.6, turn));
-	vec3 c = mix(ground, petal, smoothstep(petals + 0.03, petals - 0.03, r));
-	return mix(c, mix(accent_2, vec3(1.0), step(0.6, turn)), smoothstep(0.12, 0.08, r));
+	vec3 c = mix(ground, petal, 1.0 - smoothstep(petals - 0.03, petals + 0.03, r));
+	return mix(c, mix(accent_2, vec3(1.0), step(0.6, turn)), 1.0 - smoothstep(0.08, 0.12, r));
 }
 
 vec3 gingham(vec2 p, vec3 ground) {
-	vec2 g = step(0.5, fract(p));
-	return mix(ground, accent, (g.x + g.y) * 0.45);
+	return mix(mix(ground, accent, woven_stripe(p.x) * 0.5), accent, woven_stripe(p.y) * 0.5);
 }
 
 vec3 dots(vec2 p, vec3 ground) {
 	p.x += 0.5 * mod(floor(p.y), 2.0);
-	return mix(ground, accent, smoothstep(0.24, 0.19, length(fract(p) - 0.5)));
+	float away = length(fract(p) - 0.5);
+	float blur = max(fwidth(p.y), 0.02);
+	return mix(ground, accent, 1.0 - smoothstep(0.23 - blur, 0.23 + blur, away));
 }
 
 vec3 decorate(vec2 p, vec3 ground) {
@@ -68,9 +84,7 @@ vec3 decorate(vec2 p, vec3 ground) {
 		if (pick > 1.5) c = gingham(p * 4.0, mix(ground, vec3(1.0), 0.55));
 		else if (pick > 0.5) c = dots(p * 3.0, accent_2);
 		vec2 edge = min(q, 1.0 - q);
-		float seam = step(min(edge.x, edge.y), 0.07);
-		float along = edge.x < edge.y ? p.y : p.x;
-		return mix(c, thread_color, seam * step(0.45, fract(along * 5.0)));
+		return mix(c, thread_color, stitched_line(min(edge.x, edge.y), (edge.x < edge.y ? p.y : p.x) * 5.0, 0.05));
 	}
 	if (pattern == 5) { // Thread wound around a spool.
 		float wind = fract(p.y + p.x * 0.04);
@@ -90,8 +104,9 @@ vec4 sample_fibers(vec2 uv, float scale) {
 	if (body_pattern) {
 		return texture(fibers, uv * vec2(2.2, 1.6) * scale);
 	}
-	vec3 w = pow(abs(local_normal), vec3(4.0));
-	w /= w.x + w.y + w.z;
+	vec3 w = local_normal * local_normal;
+	w *= w;
+	w /= max(w.x + w.y + w.z, 0.0001);
 	return texture(fibers, local_pos.zy * scale) * w.x
 		+ texture(fibers, local_pos.xz * scale) * w.y
 		+ texture(fibers, local_pos.xy * scale) * w.z;
@@ -106,16 +121,14 @@ void fragment() {
 		base = mix(belly_color, base, smoothstep(0.17, 0.18, around + wobble));
 		float blobs = spots ? texture(fibers, UV * vec2(0.55, 0.33) + 0.37).b : 0.0;
 		base = mix(base, spot_color, smoothstep(0.60, 0.62, blobs) * step(0.24, around));
-		float seam = smoothstep(0.022, 0.014, abs(around - 0.185));
-		float stitch = step(0.5, fract(UV.y * stitch_rate));
+		float seam = stitched_line(around - 0.185, UV.y * stitch_rate, 0.018);
 		if (band.y > band.x) {
 			float inside = min(UV.y - band.x, band.y - UV.y);
 			vec2 cloth = vec2(UV.x * floor(pattern_scale), UV.y * pattern_scale);
 			base = mix(base, decorate(cloth, band_color), step(0.0, inside));
-			float edge = smoothstep(0.014, 0.008, abs(inside));
-			base = mix(base, thread_color, edge * step(0.45, fract(UV.x * 24.0)));
+			base = mix(base, thread_color, stitched_line(inside, UV.x * 24.0, 0.007));
 		}
-		base = mix(base, thread_color, seam * stitch);
+		base = mix(base, thread_color, seam);
 	} else if (pattern > 0) {
 		vec3 n = abs(local_normal);
 		vec2 flat_pos = n.y > max(n.x, n.z) ? local_pos.xz : (n.x > n.z ? local_pos.zy : local_pos.xy);
@@ -130,6 +143,6 @@ void fragment() {
 		}
 	}
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = base * (0.42 + 1.1 * coarse.r) * (1.0 + 0.25 * layer) + base * rim * 0.35;
+	ALBEDO = base * (0.60 + 0.76 * coarse.r) * (1.0 + 0.2 * layer) + base * rim * 0.28;
 	ROUGHNESS = 1.0;
 }
