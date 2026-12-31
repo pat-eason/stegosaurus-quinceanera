@@ -58,6 +58,7 @@ func show_wish(wish: String, met: bool) -> void:
 		_art.add_child(cake)
 		cake.position = Vector3(.078,-.154,.081)
 		cake.scale = Vector3.ONE*.34
+		cake.rotation.y = PI # The front of the cake is -Z.
 		cake.set_process(false)
 
 
