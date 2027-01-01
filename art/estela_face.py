@@ -40,13 +40,13 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         [487, 563, 509,  41,  67,  93, 77],
         [477, 564, 507,  57,  81, 104, 79],
         [468, 565, 505,  76,  95, 116, 79],
-        [456, 566, 503,  93, 108, 126, 77],
-        [442, 567, 501, 104, 120, 135, 74],
-        [434, 566, 500, 115, 132, 144, 70],
-        [436, 563, 500, 127, 143, 151, 64],
-        [446, 558, 501, 139, 152, 158, 55],
-        [462, 552, 504, 150, 160, 164, 45],
-        [482, 542, 509, 161, 167, 169, 30],
+        [440, 566, 503,  83, 108, 126, 77],
+        [418, 567, 501,  95, 120, 135, 78],
+        [403, 566, 500, 109, 132, 144, 78],
+        [409, 563, 500, 126, 143, 151, 71],
+        [428, 558, 501, 140, 152, 158, 55],
+        [452, 552, 504, 152, 160, 164, 45],
+        [480, 542, 509, 163, 167, 169, 30],
         [514, 516, 515, 172, 172, 172,  1],
     ], float)
     count = 112
@@ -112,14 +112,14 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     x += 15*wrap
     y += 4*wrap
     # The bridge rises between the globes. The dome behind them stays broad.
-    shelf = np.exp(-((r-12.7)/2.1)**2)*top
+    shelf = np.exp(-((r-12.7)/2.1)**2)*top*smooth(r,16,13)
     x += 26*shelf*np.sin(np.pi*t)**2
     y += 15*shelf*np.sin(np.pi*t)**2
-    y -= 21*smooth(r,12,15)*smooth(r,20,17)*h*t**2*top
-    # Seat the arches in the forehead over the lids.
-    arch = np.exp(-((r-15.8)/1.45)**2)*top*h
-    y -= 3*arch
-    x -= 9*arch*t
+    # The skull rises between the eyes and rounds over the sockets.
+    # Keep the cross section domed as it slopes back to meet the neck.
+    arch = smooth(r,13,15.8)*smooth(r,20,17)*top*h
+    y -= 32*arch*t**2
+    x -= 24*arch*t**2
     # A raised rim fading into the same green around each nostril.
     pit = np.hypot((np.abs(side)-22)/9.5, (y-491)/9)
     mask = smooth(x,72,49)*top
@@ -329,7 +329,7 @@ def eyelids(w, center, forward, radius, name, felt, dark):
     """
     up = np.array([0.,1.,0.])
     right = np.cross(forward, up)
-    for sign, bone, depth, start in [(1,"lid_",1.12,.11),(-1,"under_",1.075,.35)]:
+    for sign, bone, depth, start in [(1,"lid_",1.095,.095),(-1,"under_",1.075,.35)]:
         hinge = w.id(bone+name)
         def shell(profile, cloth):
             latitude = np.linspace(-1.56,1.56,33)
