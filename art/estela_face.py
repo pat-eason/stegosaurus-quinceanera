@@ -144,6 +144,11 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     temple = smooth(r,10,14)*smooth(r,20,17)*top
     side *= 1 - .32*temple*smooth(y,431,453)*np.exp(-((y-452)/24)**2)
     y += 6*temple*np.exp(-((x-139)/22)**2)*h
+    # Tuck the felt under the outer edge of each globe.
+    orbit = smooth(y,434,447)*smooth(y,494,472)*smooth(np.abs(side),12,42)
+    orbit *= np.exp(-((x-119)/29)**2)
+    side -= 11*orbit*np.sign(side)
+    y += 3*orbit*smooth(y,452,474)
     # Take the cheek back towards the hinge. The jaw turns up inside
     # the pad, leaving the dark lining visible in profile.
     x += 23*np.exp(-((r-9.5)/3.25)**2)*t**4
@@ -266,8 +271,9 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                   -4*influence*u - 6*gather*u*h**2 + 5*chin_pad*u)
     # Let the lining climb the sides behind the tongue.
     lining = smooth(r,0,2)*smooth(r,5.5,2.2)
-    wall = smooth(r,0,1.2)*smooth(r,3.6,1.7)*t**3
-    opened += move(-10*lining*h - 14*wall, -7*lining*c + 5*wall, 8*lining*u)
+    wall = smooth(r,0,1)*smooth(r,3.4,1.4)*t**3
+    opened += move(-10*lining*h - (27+19*c)*wall, -7*lining*c + 10*wall,
+                   8*lining*u - 19*wall*u)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -5*upper), "lip_down":move(0, 5*lower),
                     "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
