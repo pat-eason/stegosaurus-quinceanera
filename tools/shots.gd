@@ -25,6 +25,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
 	var out := "."
 	var steps: Array[String] = []
 	for argument in OS.get_cmdline_user_args():
@@ -45,12 +46,19 @@ func _ready() -> void:
 			steps.append(argument)
 	DirAccess.make_dir_recursive_absolute(out)
 	_game = load("res://scenes/game.tscn").instantiate()
+	_game.process_mode = PROCESS_MODE_PAUSABLE
 	add_child(_game)
 	await get_tree().create_timer(1.6).timeout
 	for step in steps:
 		if step.begins_with("shot:"):
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, step.trim_prefix("shot:")])
+		elif step.begins_with("pair:"): # pair:name, the same moment with all its UI and with none
+			await _pair("%s/%s" % [out, step.trim_prefix("pair:")])
+		elif step.begins_with("drawer:"): # drawer:1, the second drawer while decorating
+			_game.stage.activity._box_of().open_tab(int(step.trim_prefix("drawer:")))
+		elif step.begins_with("go:"): # go:run_plan, with everything made so far
+			_game.go(StringName(step.trim_prefix("go:")))
 		elif step.begins_with("wait:"):
 			await get_tree().create_timer(float(step.trim_prefix("wait:"))).timeout
 		elif step.begins_with("plan:"): # plan:primo=2,3;flowers=3,3 as column,row
@@ -89,6 +97,31 @@ func _ready() -> void:
 			Controls.acted.emit(StringName(step))
 			await get_tree().create_timer(0.12).timeout
 	get_tree().quit()
+
+
+## Everything stands still and nothing is laid out again, so the two line up.
+func _pair(path: String) -> void:
+	get_tree().paused = true
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path + "-ui.png")
+	var faded := {}
+	for holder: Node in [_game, _game.stage]:
+		for child in holder.get_children():
+			if child is CanvasItem and child != _game.stage and child != _game._quilt:
+				faded[child] = child.modulate
+				child.modulate = Color.TRANSPARENT
+	var bubbles := _game.stage.world.find_children("*", "Thought", true, false).filter(func(bubble: Node3D) -> bool: return bubble.visible)
+	for bubble: Node3D in bubbles:
+		bubble.visible = false
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path + "-bare.png")
+	for child: CanvasItem in faded:
+		child.modulate = faded[child]
+	for bubble: Node3D in bubbles:
+		bubble.visible = true
+	get_tree().paused = false
 
 
 ## Carries on with the job in hand for this many strokes.
