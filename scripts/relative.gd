@@ -303,13 +303,13 @@ func _dance() -> void:
 	var beat := groove * 5.6
 	var side := sin(beat)
 	var give := 0.5 + 0.5 * cos(beat * 2.0) # Lowest in the middle, between feet.
-	_groove = {"hips_at": Vector3(0.055 * side, -0.050 * give, 0) * Gait.BIG}
+	_groove = {"hips_at": Vector3(0.080 * side, -0.075 * give, 0) * Gait.BIG}
 	for foot: int in [-1, 1]:
 		var up := maxf(-side * foot, 0.0)
-		_groove["foot%d" % foot] = Vector3(0, 0.060 * up * up, -0.02 * up) * Gait.BIG
-	var add := {"hips": Vector3(0, 0.16 * side, -0.10 * side), "chest": Vector3(0.05 - 0.10 * give, -0.20 * side, 0.17 * side),
-		"neck": Vector3(0.10 * cos(beat * 2.0 - 0.7), 0, 0.12 * sin(beat - 0.8)), "head": Vector3(0, 0, 0.10 * sin(beat - 1.2)), "tail1": Vector3(0, 0.45 * sin(beat - 0.9), 0),
-		"arm1_1": Vector3(0.35 * sin(beat * 2.0), 0, 0.28 * sin(beat - 0.5)), "arm-1_1": Vector3(-0.35 * sin(beat * 2.0), 0, 0.28 * sin(beat - 0.5))}
+		_groove["foot%d" % foot] = Vector3(0, 0.095 * up * up, -0.03 * up) * Gait.BIG
+	var add := {"hips": Vector3(0, 0.24 * side, -0.15 * side), "chest": Vector3(0.05 - 0.14 * give, -0.30 * side, 0.26 * side),
+		"neck": Vector3(0.14 * cos(beat * 2.0 - 0.7), 0, 0.17 * sin(beat - 0.8)), "head": Vector3(0, 0, 0.10 * sin(beat - 1.2)), "tail1": Vector3(0, 0.45 * sin(beat - 0.9), 0),
+		"arm1_1": Vector3(0.45 * sin(beat * 2.0), 0, 0.40 * sin(beat - 0.5)), "arm-1_1": Vector3(-0.45 * sin(beat * 2.0), 0, 0.40 * sin(beat - 0.5))}
 	for key: String in add:
 		aim(key, _aims.get(key, Vector3.ZERO) + add[key] * Gait.BIG)
 

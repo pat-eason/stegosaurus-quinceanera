@@ -447,7 +447,7 @@ func _play(act: int, i: int) -> void:
 			for side: int in [-1, 1]:
 				feet[side] = Vector3(0.02 * side, [0.0, 0.035, 0.120, 0.150, 0.095, 0.0][at] + (0.02 if side == way and at in [2, 3] else 0.0), 0)
 			_bend_neck(Vector3([-0.10, -0.12, 0.10, 0.22, 0.26, 0.02][at], 0, 0.2 * way * [0.2, 0.5, 0.9, 1.0, 0.8, 0.4][at]))
-			_arms([1.5, 1.7, 2.3, 2.7, 2.9, 2.5][at], 0.0, 0.0)
+			_arms([1.3, 1.5, 2.0, 2.35, 2.45, 2.1][at], 0.0, 0.0)
 			turn("jaw", Vector3(-0.65, 0, 0))
 		Act.DOZE:
 			var nod := i / 17.0 if i < 18 else 0.0 # Sinks, sinks, wakes up.
