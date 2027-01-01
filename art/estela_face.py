@@ -349,14 +349,37 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     wall = smooth(r,0,1)*smooth(r,3.4,1.4)*t**3
     opened += move(-10*lining*h - (27+19*c)*wall, -7*lining*c + 10*wall,
                    8*lining*u - 19*wall*u)
-    # Gather the seam into a short pout. The centre rolls out and the
-    # sides retreat into the cheek. Compress two folds under the lower lip.
-    purse = smooth(r, 1, 5)*smooth(r, 11.6, 7.4)
-    chin_fold = np.exp(-((r-8.5)/1.68)**2)*h**3*~top
-    wrinkle = np.cos(3.95*(r-8.1)+1.7*t**2)*chin_fold
-    pout = move(purse*(23*t**2 - 2*h**5) + 2.1*wrinkle + 4*chin_fold*np.cos(side*.43),
-                -6*lip + 5*lower*h**6 + 2*chin_fold - 2*wrinkle,
-                -24*u*h*purse)
+    # A separate closed seam for the sad chin. The same arc runs through
+    # both lips. Curve its ends down, then turn them back into the cheeks.
+    def pout_curve(values):
+        return CubicSpline(np.arange(3, 12), values)(np.clip(r,3,11))
+    span = pout_curve([36,37,39,41,45,53,62,71,78])
+    nose = pout_curve([49,32,23,17,14,12,11,18,34])
+    chin = pout_curve([49,32,22,14,12,19,32,45,60])
+    depth = np.where(top,nose,chin)
+    depth += (pout_curve([84,78,75,73,69,68,73,82,92])-depth)*t**2.4
+    level = 515 + (22-29*smooth(r,7.1,11.1))*t**2.35 + h*np.where(top,
+        pout_curve([-5,0,1,0,-3,-8,-16,-30,-43]),
+        pout_curve([6,0,-1,2,8,18,29,38,44]))
+    # A few shallow compression folds in the pad directly under the roll.
+    fold_chin = np.exp(-((r-8.15)/1.23)**2)*h**4*~top
+    depth += fold_chin*(1.6*np.cos(4*(r-8.4)+t*t)+1.3*np.cos(.38*span*u))
+    # The cream tucks into the dimple. Gather the chin vertically
+    # below the lip, easing out under the round cheek.
+    depth += 3.5*fold_chin*np.cos(span*u*.30)
+    depth -= 10*t**5*np.exp(-((r-8.3)/1.62)**2)
+    level += 4*t**3*~top*np.exp(-((r-8.4)/1.34)**2)
+    blend = smooth(r,1.5,3.8)*smooth(r,11.9-2.8*h*top,7.3)
+    # Relax the two ends into the pads. Leave the centre of the roll
+    # and the nostrils alone so the seam stays closed and crisp.
+    sad = move(depth-x,level-y,span*u-side)*blend[:,None]
+    rounded = gaussian_filter((v+sad).reshape(-1,count,3), (3.8,3.0,0),
+                              mode=("nearest","wrap","nearest")).reshape(-1,3)
+    sad += (rounded-v-sad)*(smooth(t,.48,.95)*smooth(r,4,6)*smooth(r,13,10))[:,None]
+    # The mood also drives the shared frown and lower lip. Absorb their
+    # motion here so neither that frown nor any sound needs to change.
+    frown = move(-4*fold, 48*droop-19*lip, -26*u*droop)
+    pout = (sad-.92*frown-.10*move(0,5*lower))/.90
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -5*upper), "lip_down":move(0, 5*lower),
                     "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
@@ -367,14 +390,13 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                     # A nervous wobble. Both lips ride the same wave, so they stay shut.
                     "wave":move(0, 5.5*smooth(r,2,5)*smooth(r,12,8)*np.sin(side*(1.6*np.pi/58))*smooth(np.abs(side),60,40))}
     for name, push in [("smile", move(1*fold, -3.5*fold, 1*u*fold)),
-                       ("frown", move(-4*fold, 48*droop-19*lip, -26*u*droop)),
+                       ("frown", frown),
                        ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
-    # Fill both pads on the embarrassed half-smile. Project the outer
-    # halves past the muzzle so the far blush survives foreshortening.
+    # Lift the blush with the cheek without projecting the silhouette.
     pad = np.exp(-((x-100)/41)**2-((y-502)/29)**2-((np.abs(side)-78)/29)**2)
-    face.targets["wave"] += move(-11*pad, 0, 11*u*pad)
+    face.targets["wave"] += move(-4*pad, -2*pad, 3*u*pad)
     dome = np.exp(-((y-449)/17)**2 - (side/30)**2)*smooth(x,125,90)
     face.targets["furrow"] = move(dome*(11*np.exp(-((np.abs(side)-8)/4.8)**2)-6), 4*dome)
     face.targets["raise"] = move(1.6*dome*np.cos(y*.36), -4*dome)
@@ -392,12 +414,14 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         # Fade from the second wool layout back to the resting one
         # where the cheeks stop gathering. Both use the same dye border.
         crease = smooth(along,156,112)*smooth(down,454,486)
-        # The inside of the turned-out lower lip is rose, fading to moss
-        # on the outer roll. Store its distance from the seam at rest.
-        level = down + .0049*across**2
-        pout = smooth(along, 81, 48)*smooth(level, 521, 529)*smooth(level, 562, 532)
-        pout *= .70 + .30*smooth(np.abs(across), 29, 13)
-        return np.column_stack([rose, folds, crease, 1-pout])
+        # A narrow strip on the exposed lower roll, measured at rest.
+        level = down + .0058*across**2
+        pout = smooth(along, 25+.010*across**2, 19+.010*across**2)
+        pout *= smooth(level,529,532)*smooth(level,537,534)*smooth(abs(across),29,20)
+        # The former dimples roll into the light as the lip turns down.
+        # Reserve the bottom quarter of this mask for releasing their AO.
+        pad = smooth(along,116,82)*smooth(level,504,527)*smooth(level,566,544)
+        return np.column_stack([rose, folds, crease, 1-.25*pad-.75*pout])
 
     # The tongue rides up the floor of the mouth. Keep it behind the lip
     # when closed. A central valley divides the two padded halves.
@@ -546,8 +570,10 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             open_lid = (along[...,None]*right + (sign*np.cos(a)*np.cos(eased))[...,None]*up
                         + (np.cos(a)*np.sin(eased)-back)[...,None]*forward)
             open_lid /= np.linalg.norm(open_lid,axis=2,keepdims=True)
-            offset = radius*((shut-open_lid)*size[:,None,None]).reshape(-1,3)
-            p.v = center+radius*(open_lid*size[:,None,None]).reshape(-1,3)
+            # Feather the thick welt back into the socket at each end.
+            open_size = size[:,None,None] - smooth(abs(a),.42,1.15)[...,None] * np.maximum(size[:,None,None]-.99,0)
+            offset = radius*(shut*size[:,None,None]-open_lid*open_size).reshape(-1,3)
+            p.v = center+radius*(open_lid*open_size).reshape(-1,3)
             p.targets = {"blink_"+name: offset}
             p.n = mesh_normals(p.v,p.t)
             p.face = lambda P: np.ones(len(P),bool)
