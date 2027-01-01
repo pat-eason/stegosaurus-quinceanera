@@ -57,9 +57,10 @@ def muzzle(height, back, tip):
             np.concatenate([np.tile([[-1.0, 0, 0]], (40, 1)), np.stack([-np.cos(fan), fan * 0, -np.sin(fan)], 1), np.tile([[1.0, 0, 0]], (40, 1))]))
 
 
-def slab(at, up, face, outline, rim, thick):
+def slab(at, up, face, outline, rim, thick, cup=0.0):
     """A stuffed plate with a rolled edge. outline: (across, up) corners. Returns
-    the shape, its distance from the edge, and the crease inside the roll."""
+    the shape, its distance from the edge, and the crease inside the roll. cup bends its sides
+    back from its face like a petal, in meters per square meter."""
     c, up = A(*at), unit(A(*up)); n = unit(A(*face) - up * (A(*face) @ up)); B = np.stack([np.cross(up, n), up, n], 1)
     o = np.asarray(outline, F); nxt = np.roll(o, -1, 0); e = nxt - o; round_ = rim * 1.6
     def flat(q):
@@ -71,14 +72,14 @@ def slab(at, up, face, outline, rim, thick):
         return np.where(inside, -d, d) - round_
     def edge_(P): return flat(((P - c) @ B)[:, :2])
     def f(P):
-        q = (P - c) @ B; d = flat(q[:, :2]); h = np.abs(q[:, 2])
+        q = (P - c) @ B; d = flat(q[:, :2]); q[:, 2] += cup * q[:, 0] ** 2; q[:, 2] /= np.sqrt(1 + (2 * cup * q[:, 0]) ** 2); h = np.abs(q[:, 2])
         fill = thick * (0.42 + 0.58 * (1 - np.exp(np.minimum(d + rim, 0) / 0.030)))
         return smin(np.maximum(h - fill, d + rim) * 0.9, np.hypot(d + rim, q[:, 2]) - rim, 0.0015)
     mid = A(0, o[:, 1].mean()); creases = []; a = np.linspace(0, 2 * np.pi, 140, endpoint=False); way = np.stack([np.cos(a), np.sin(a)], 1)
     lo, hi = np.zeros(140), np.full(140, 1.0)
     for _ in range(24):
         m = (lo + hi) / 2; k = flat(mid + way * m[:, None]) < -2.0 * rim; lo, hi = np.where(k, m, lo), np.where(k, hi, m)
-    for side in (-1, 1): creases.append(np.concatenate([mid + way * lo[:, None], np.full((140, 1), side * thick * 0.5)], 1) @ B.T + c)
+    for side in (-1, 1): line = mid + way * lo[:, None]; creases.append(np.concatenate([line, side * thick * 0.5 - cup * line[:, :1] ** 2], 1) @ B.T + c)
     return f, edge_, creases
 
 
@@ -87,6 +88,8 @@ class Part:
         self.shape, self.box, self.tris, self.skin, self.fabric = shape, box, tris, skin, fabric
         self.voxel, self.soft, self.folds, self.lumps = voxel, soft, folds, lumps
         self.seams, self.patches, self.tree, self.local = [], [], None, None
+        self.focus, self.face, self.jaw = None, None, None  # A finely meshed place, what belongs to the face, and how much each place follows the jaw.
+        self.lit = 0.0  # The least light a part gets, for lids that are tucked away.
         self.wrap = None  # Lays printed cloth flat: places to meters across and down.
 
     def ready(self):
@@ -121,7 +124,7 @@ class Part:
 
 
 class Solid:
-    seams, tree, patches = (), None, ()
+    seams, tree, patches, face, jaw, lit = (), None, (), None, None, 0.0
     def __init__(self, v, t, bone, fabric, local=None):
         self.v, self.t, self.n = v, t, mesh_normals(v, t)
         self.j, self.w = pack_weights(np.ones((len(v), 1)), np.array([bone])); self.fabric, self.local = fabric, local
@@ -268,23 +271,52 @@ class Workshop:
             q["c"].append(np.concatenate([c, np.ones((len(v), 1))], 1)); q["j"].append(np.full(len(v), self.id(bone))); self.plume_count += len(v)
 
     # ------------------------------------------------ finishing
-    def finish(self):
+    def weigh(self, p, P):
+        j, w = skin_weights(P, p.skin, p.soft)
+        if p.jaw is None: return j, w
+        k = p.jaw(P); w[:, 3] = 0; w *= ((1 - k) / np.maximum(w.sum(1), 1e-9))[:, None]; j[:, 3], w[:, 3] = self.id("jaw"), k; return j, w
+
+    def finish(self, shut=None, morphs=None, blush=None):
+        """shut: a jaw bone and the turn that closes it, when she is sculpted with her mouth open."""
         say, parts, thread, SIZE = self.say, self.parts, self.thread, self.size
         for p in parts:
             if isinstance(p, Solid): continue
-            p.ready(); p.v, p.n, p.t = sculpt(p, *p.box, p.voxel, p.tris)
-            p.j, p.w = skin_weights(p.v, p.skin, p.soft)
+            p.ready(); p.v, p.n, p.t = sculpt(p, *p.box, p.voxel * (1.4 if os.environ.get("SKETCH") else 1), p.tris, p.focus)
+            p.j, p.w = self.weigh(p, p.v)
             for sm in p.seams:
                 if sm["sewing"]: thread.sew(p, sm["raw"], p, closed=sm["closed"], **sm["sewing"])
         say("sculpted")
+        if os.environ.get("SKETCH"):  # Stop at the shapes, for a quick look.
+            tint = lambda p: np.array([np.asarray(c.get("base", c.get("ground"))) for c in self.cloths])[p.fabrics(p.v, p.n)]
+            at = np.cumsum([0] + [len(p.v) for p in parts]); TV, TN, TT, TC, TK = thread.mesh(); v = np.concatenate([p.v for p in parts] + [TV])
+            np.savez(os.environ["SKETCH"], v=v, n=np.concatenate([p.n for p in parts] + [TN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1]]), c=np.concatenate([tint(p) for p in parts] + [TC]),
+                     k=np.concatenate([p.jaw(p.v) if p.jaw else np.where(p.j == self.id("jaw"), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV))]), n0=len(parts[0].v))
+            say({i: len(p.t) for i, p in enumerate(parts)}); return
+        # Bake an optional second pose into the same atlas. Its triangles
+        # correspond one for one to the original part and are never exported.
+        posed = [i for i,p in enumerate(parts) if hasattr(p, "second_pose")]
+        if posed:
+            real = len(parts)
+            parts = parts + [parts[i].second_pose for i in posed]
         count = 0; V, N, T, J, W, ID = [], [], [], [], [], []
         for i, p in enumerate(parts):
             V.append(p.v); N.append(p.n); T.append(p.t + count); J.append(p.j); W.append(p.w); ID.append(np.full(len(p.v), i)); count += len(p.v)
         V, N, T, J, W, ID = (np.concatenate(k) for k in (V, N, T, J, W, ID))
+        offsets = np.cumsum([0] + [len(p.v) for p in parts])
         keep, T, UV = unwrap(V, N, T, SIZE)
         V, N, J, W, ID = V[keep], N[keep], J[keep], W[keep], ID[keep]
         TAN, HAND = tangents(V, N, UV, T)
-        tri, bary = rasterize(UV, T, SIZE); mask = tri >= 0
+        tri, bary = rasterize(UV, T, SIZE)
+        if posed:
+            # A sliver of lip can be thinner than a texel. Give uncovered
+            # corners their own dye before padding from neighbouring charts.
+            for corner in range(3):
+                vertices = T[:,corner]
+                x, y = np.clip((UV[vertices]*SIZE).astype(int), 0, SIZE-1).T
+                missing = (tri[y,x] < 0) & np.isin(ID[vertices], posed + list(range(real,len(parts))))
+                tri[y[missing],x[missing]] = np.flatnonzero(missing)
+                bary[y[missing],x[missing],corner] = 1
+        mask = tri >= 0
         f = T[tri[mask]]; b = bary[mask][:, :, None]
         P, Nm, Tm = (b * V[f]).sum(1), unit((b * N[f]).sum(1)), (b * TAN[f]).sum(1)
         hand, who = HAND[f[:, 0]], ID[f[:, 0]]
@@ -299,9 +331,15 @@ class Workshop:
                 if p.wrap: flat[w] = p.wrap(P[w])
                 for q in p.patches:
                     d, u, v, _ = q["inside"](P[w]); k = d < 0.004; flat[w[k]] = np.stack([u[k], v[k]], 1)
-            kind[w] = p.fabrics(P[w], Nm[w])
+            if hasattr(p, "pattern"):
+                # Interpolate pattern coordinates on a hand-modelled surface, even
+                # where two layers of cloth touch (e.g. a closed mouth).
+                corners = keep[f[w]] - offsets[i]
+                kind[w] = p.paint((p.pattern[corners] * b[w]).sum(1))
+            else:
+                kind[w] = p.fabrics(P[w], Nm[w])
         say("texels", len(P))
-        color, rough, fuzz, lift = np.zeros((len(P), 3)), np.full(len(P), 0.95), np.ones(len(P)), np.zeros(len(P))
+        color, rough, fuzz, lift = np.zeros((len(P), 3)), np.full(len(P), 0.95), np.ones(len(P)), np.zeros(len(P)); stand = np.zeros(len(P))
         tx, ty, _ = frame(Ns); e = 0.0004
         ends = cKDTree(np.concatenate(thread.ends)) if thread.ends else None
         slope = np.zeros((len(P), 2))
@@ -311,7 +349,7 @@ class Workshop:
             print_ = Print(cloth, P[w], Nm[w], 5 + k)
             for part in np.array_split(np.arange(len(w)), len(w) // 300000 + 1):
                 i = w[part]
-                color[i], h0 = print_(P[i], Nm[i], flat[i])
+                color[i], h0 = print_(P[i], Nm[i], flat[i]); stand[i] = getattr(print_, "curl", 0)
                 pinch = lambda Q: 0 if ends is None or cloth["kind"] == "wood" else -0.0011 * np.exp(-(np.minimum(ends.query(Q, workers=-1, distance_upper_bound=0.012)[0], 0.012) / 0.0032) ** 2)
                 h0 = h0 + pinch(P[i])
                 for a, way in ((0, tx), (1, ty)):
@@ -319,6 +357,10 @@ class Workshop:
                     slope[i, a] = (print_(Q, Nm[i], flat[i], True) + pinch(Q) - h0) / e
             rough[w] = {"wood": 0.36, "floral": 0.88, "gingham": 0.88, "spotted": 0.88, "stripes": 0.88}.get(cloth["kind"], 0.96)
             fuzz[w] = {"wood": 0.0, "floral": 0.3, "gingham": 0.3, "spotted": 0.3, "stripes": 0.3, "wool": 0.45}.get(cloth["kind"], 1.0)
+            if any("loops" in c for c in self.cloths): fuzz[w] = np.minimum(fuzz[w], 0.75) + 0.25 * stand[w]  # Above 0.75 a loop stands up. See fuzz.gdshader.
+        for i, p in enumerate(parts):
+            if hasattr(p, "tint"):
+                color[who == i] *= p.tint
         for i, p in enumerate(parts):  # Buttons: a pressed rim, grain and four holes.
             if p.local is None: continue
             w = np.flatnonzero(who == i); m, c, r = p.local; q = (P[w] - c) @ m / r; R = np.hypot(q[:, 0], q[:, 1])
@@ -333,7 +375,8 @@ class Workshop:
         allv, allt = np.concatenate([V, TV]), np.concatenate([T, TT + len(V)])
         some = np.random.default_rng(5).choice(len(P), max(len(P) // 4, 1), replace=False)  # Shade changes slowly, so measure a quarter and blend.
         d_, i_ = cKDTree(P[some]).query(P, k=4, workers=-1); d_ = 1 / (d_ + 1e-4); open_ = (shade(P[some], unit(Nm * 0.5 + Ns)[some], allv, allt, rays=56)[i_] * d_).sum(1) / d_.sum(1)
-        felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "plain", "floral", "gingham", "spotted", "stripes")])
+        open_ = np.maximum(open_, np.array([p.lit for p in parts])[who])
+        felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "scan", "plain", "floral", "gingham", "spotted", "stripes")])
         wear = np.exp(-((near - 0.0062) / 0.0028) ** 2) * np.clip(0.35 + 0.8 * noise(P, 120, 80), 0, 1) * felted
         color = mix(color, color * 1.25 + 0.02, wear * 0.35) * (1 - 0.40 * felted * np.exp(-(near / 0.0021) ** 2))[:, None]
         bt = np.cross(Nm, Tm) * hand[:, None]
@@ -347,10 +390,67 @@ class Workshop:
         for i, k in enumerate(TK): owners.setdefault(k, []).append(i)
         for k, i in owners.items():
             if isinstance(k, str): TJ[i, 0], TW[i, 0] = self.id(k), 1
-            else: TJ[i], TW[i] = skin_weights(TV[i], k.skin, k.soft)
+            else: TJ[i], TW[i] = self.weigh(k, TV[i])
         dim = shade(TV + TN * 0.001, TN, allv, allt, rays=24, far=0.05)
-        surfaces = [dict(name="cloth", v=V, n=N, t=T, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1)),
-                    dict(name="thread", v=TV, n=TN, t=TT, j=TJ, w=TW, c=np.concatenate([TC * (0.45 + 0.55 * dim)[:, None], np.ones((len(TV), 1))], 1))]
+        TCOL = np.concatenate([TC * (0.45 + 0.55 * dim)[:, None], np.ones((len(TV), 1))], 1)
+        part_of = {id(p): i for i, p in enumerate(parts)}; TID = np.array([-1 if isinstance(k, str) else part_of[id(k)] for k in TK])
+        flagged = lambda P, own: np.array(sum((np.where(own == i, p.face(P), False).astype(int) for i, p in enumerate(parts) if p.face), np.zeros(len(P), int)), bool)
+        extra = {}
+        if posed:
+            # A chart boundary in either pose needs a split in the game
+            # mesh. Pair indices by triangle corner, retaining bind weights.
+            starts = np.cumsum([0] + [len(p.t) for p in parts])
+            T, alt = T[:starts[real]], T[starts[real]:]
+            second = T.copy()
+            for j,i in enumerate(posed):
+                pick = slice(starts[i], starts[i+1])
+                size = len(parts[i].t)
+                assert np.array_equal(keep[T[pick]]-offsets[i], parts[i].t)
+                assert np.array_equal(keep[alt[:size]]-offsets[real+j], parts[i].t)
+                second[pick] = alt[:size]
+                alt = alt[size:]
+            pairs, remap = np.unique(np.stack([T.ravel(), second.ravel()],1), axis=0, return_inverse=True)
+            T = remap.reshape(T.shape)
+            extra["uv2"] = UV[pairs[:,1]]
+            V, N, J, W, ID, TAN, HAND, UV, keep = (a[pairs[:,0]] for a in (V,N,J,W,ID,TAN,HAND,UV,keep))
+            parts = parts[:real]
+        VF, TF = flagged(V, ID), flagged(TV, TID); face_color = blush(V) if blush else None
+        if blush and face_color.ndim == 1:
+            red = face_color
+            face_color = np.stack([red, red * 0, red * 0, red * 0 + 1], 1)
+        if shut:
+            jaw, a = self.id(shut[0]), shut[1]; c, s_ = np.cos(a), np.sin(a); R = np.array([[1, 0, 0], [0, c, -s_], [0, s_, c]]); h = self.at(shut[0])
+            for P_, dirs, j_, w_ in ((V, (N, TAN), J, W), (TV, (TN,), TJ, TW)):
+                k = np.where(j_ == jaw, w_, 0).sum(1)[:, None]; P_ += k * ((P_ - h) @ R.T + h - P_)
+                for D in dirs: D[:] = unit(D + k * (D @ R.T - D))
+        def shapes(P_, N_, j_, w_, own, tris, source):
+            """Pushes and turned normals for each face shape, on whatever follows the jaw."""
+            jaw = self.id(shut[0] if shut else "jaw"); live = np.isin(own, [i for i, p in enumerate(parts) if p.jaw]); k = np.where(j_ == jaw, w_, 0).sum(1)
+            _, weld = np.unique(np.round(P_ * 1e5).astype(np.int64), axis=0, return_inverse=True); weld = weld.ravel(); first = np.zeros(weld.max() + 1, int); first[weld] = np.arange(len(weld)); base = mesh_normals(P_[first], weld[tris])[weld]
+            out = {}
+            for name, d in morphs(P_, N_, k).items():
+                d = d * live[:, None]
+                if source is not None:
+                    for i, p in enumerate(parts):
+                        if hasattr(p, "targets") and name in p.targets:
+                            selected = own == i
+                            d[selected] = p.targets[name][source[selected] - offsets[i]]
+                m = mesh_normals((P_ + d)[first], weld[tris])[weld]; m = unit(N_ + m - base) - N_; out[name] = (d, m)
+            return out
+        def pieces(name, tris, face, source=None, **arrays):
+            """Splits a surface into the face, which has shapes, and the rest."""
+            on = face[tris].any(1); own = arrays.pop("own"); done = []
+            for mesh, pick in (("Body", tris[~on]), ("Face", tris[on])):
+                if not len(pick): continue
+                keep = np.unique(pick); back = np.zeros(len(face), int); back[keep] = np.arange(len(keep)); part = {k: v[keep] for k, v in arrays.items()}
+                if mesh == "Body":
+                    part.pop("uv2", None)
+                if mesh == "Face" and morphs: part["morphs"] = shapes(part["v"], part["n"], part["j"], part["w"], own[keep], back[pick], source[keep] if source is not None else None)
+                done.append(dict(name=name, mesh=mesh, t=back[pick], **part))
+            return done
+        surfaces = pieces("cloth", T, VF, source=keep, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **extra, **({"c": face_color} if blush else {}))
+        surfaces += pieces("thread", TT, TF, own=TID, v=TV, n=TN, j=TJ, w=TW, c=TCOL)
+        surfaces.sort(key=lambda s: s["mesh"])
         if self.plume_count:
             q = {k: np.concatenate(v) for k, v in self.plumes.items()}
             j, w = np.zeros((len(q["v"]), 4), np.uint16), np.zeros((len(q["v"]), 4), np.float32); j[:, 0], w[:, 0] = q["j"], 1
@@ -369,6 +469,8 @@ class Print:
         self.c, self.seed, k = cloth, seed, cloth["kind"]
         self.spots = None
         self.curls = None
+        self.laid = None if k != "scan" else cloth["swatch"].lay(P, N, cloth["gap"], seed)
+        self.loops = [self.lay_loops(P, N, *layer, seed + 60 + i) for i, layer in enumerate(cloth.get("loops", ()))]
         if k in ("felt", "plain", "wool"): self.lay_curls(P, N, {"felt": 260, "plain": 60, "wool": 90}[k])
         if k == "floral": self.scatter(P, N, 0.0185)
         elif k == "felt" and cloth["dot"] is not None: self.scatter(P, N, 0.040)
@@ -385,6 +487,32 @@ class Print:
             way = unit(way + np.cross(n, way) * turn[:, None]); way = unit(way - n * (way * n).sum(1, keepdims=True)); p = p + way * step
             if k % 4 == 3: q = P[pool[tree.query(p, workers=-1)[1]]]; p = p - n * ((p - q) * n).sum(1, keepdims=True)
         self.curls, self.tones = cKDTree(np.concatenate(pts)), np.concatenate(tones)
+
+    def lay_loops(self, P, N, dense, tight, thick, seed, long=0.042, step=0.0007):
+        """Springy hairs lying on top in loops and swirls. dense is meters of hair per square meter, tight the usual loop's radius."""
+        luck = np.random.default_rng(seed); pool = luck.choice(len(P), min(len(P), 250000), replace=False); tree = cKDTree(P[pool])
+        even = np.unique(np.floor(P[pool] / 0.005).astype(np.int64), axis=0, return_index=True)[1]; area = len(even) * 0.005 ** 2 * 0.67  # One point per small cube, so dense charts get no extra hair.
+        many, steps = max(int(area * dense / long), 8), int(long / step); i = pool[luck.choice(even, many)]; p, n = P[i], N[i]; x, y, _ = frame(n)
+        a = luck.uniform(0, 2 * np.pi, many); way = x * np.cos(a)[:, None] + y * np.sin(a)[:, None]
+        bend, sway, beat, start = luck.normal(0, 0.38, many) / tight, luck.uniform(0.6, 1.5, many) / tight, luck.uniform(0.8, 2.6, many), luck.uniform(0, 6.283, many)
+        tone = luck.beta(4.0, 2.0, many); end = luck.uniform(0.35, 1.0, many); pts, ways, tones = [], [], []
+        for k in range(steps):
+            t = k / (steps - 1); on = t < end; pts.append(p[on]); ways.append(way[on]); tones.append((tone * np.clip(8 * np.minimum(t, end - t) + 0.15, 0, 1))[on])
+            turn = (bend + sway * np.sin(t * 6.283 * beat + start)) * step; at = pool[tree.query(p, workers=-1)[1]]; n = N[at]
+            way = unit(way + np.cross(n, way) * turn[:, None]); way = unit(way - n * (way * n).sum(1, keepdims=True)); p = p + way * step
+            if k % 4 == 3: p = p - n * ((p - P[at]) * n).sum(1, keepdims=True)
+        return cKDTree(np.concatenate(pts)), np.concatenate(ways), np.concatenate(tones), thick
+
+    def looped(self, P):
+        """How much of a loop lies here, and how deep the shade beside it is, for each layer."""
+        out = []
+        for tree, ways, tones, thick in self.loops:
+            best, shade = np.zeros(len(P)), np.zeros(len(P)); ds, js = tree.query(P, k=3, workers=-1, distance_upper_bound=thick * 4)
+            for d, j in zip(ds.T, js.T):
+                ok = j < len(tones); v = P[ok] - tree.data[j[ok]]; w = ways[j[ok]]; off = np.sqrt(np.maximum((v * v).sum(1) - (v * w).sum(1) ** 2, 0)) / thick
+                best[ok] = np.maximum(best[ok], np.exp(-(off / 0.62) ** 2) * tones[j[ok]]); shade[ok] = np.maximum(shade[ok], np.exp(-((off - 1.5) / 0.9) ** 2) * tones[j[ok]])
+            out.append((best, shade * (1 - best)))
+        return out
 
     def scatter(self, P, N, gap):
         luck = np.random.default_rng(self.seed)
@@ -422,6 +550,17 @@ class Print:
         c, k = self.c, self.c["kind"]; soft = 0.0011
         if k == "wood":
             return np.zeros(len(P)) if only_height else (np.tile(c["base"], (len(P), 1)), np.zeros(len(P)))
+        if k == "scan":
+            w = c["swatch"]
+            h = 0.0011 * w(P, N, self.laid, True)
+            loops = self.looped(P)
+            for (curl, dip), high in zip(loops, (0.00025, 0.00060)): h = h + high * curl - 0.25 * high * dip
+            if only_height: return h
+            C = 1 + (w(P, N, self.laid) - 1) * c["mottle"]; C = c["base"] * np.clip(C, 0.05, 3) * (1 + 0.10 * fbm(P, 7, 40, 3))[:, None]
+            if "warm" in c: C = C * mix(np.ones((len(P), 1)) * c["cool"], c["warm"], np.clip(0.5 + 1.1 * fbm(P, 24, 44, 3), 0, 1))
+            self.curl = np.zeros(len(P))
+            for (curl, dip), much in zip(loops, (0.60, 0.88)): C = mix(C * (1 - 0.34 * dip)[:, None], c["strand"] * (0.90 + 0.25 * noise(P, 22, 45))[:, None], curl * much); self.curl = np.maximum(self.curl, curl * (much > 0.5))
+            return C, h
         cotton_ = k in ("floral", "gingham", "spotted", "stripes")
         h = (0.00020 * noise(P, 700, 70) + 0.00026 * noise(P, 330, 71) + 0.00032 * noise(P, 150, 72)) * (0.4 if cotton_ else 1.0)
         s = None

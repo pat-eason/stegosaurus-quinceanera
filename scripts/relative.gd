@@ -8,6 +8,8 @@ const CREAM := Color("f3e3c4")
 const EAGERNESS := 13.0
 const FUZZ_SHELLS := 5
 
+## Her wool is painted in loops, so they stand up instead of short hairs.
+var looped := false
 var clock := 0.0
 
 var _aims := {}
@@ -98,8 +100,7 @@ func wear(who: String, piece := "") -> MeshInstance3D:
 			binds.add_named_bind(bone_name, Transform3D(Basis.IDENTITY, -_rest[String(bone_name)]))
 		for i in body.mesh.get_surface_count():
 			body.set_surface_override_material(i, _material(source.mesh.surface_get_material(i).resource_name, folder))
-		if piece:
-			body.name = piece
+		body.name = piece if piece else String(source.name)
 		skeleton.add_child(body)
 		body.skin = binds
 		body.skeleton = NodePath("..")
@@ -116,6 +117,10 @@ func _material(kind: String, folder: String) -> Material:
 			mat.shader = load("res://shaders/%s.gdshader" % kind)
 			if kind == "satin":
 				mat.set_shader_parameter(&"fibers", Felt.fibers())
+		"net", "gauze", "sheer", "ribbon", "fleece", "sequin":
+			mat.shader = load("res://shaders/%s.gdshader" % kind)
+			mat.set_shader_parameter(&"fibers", Felt.fibers())
+			mat.set_shader_parameter(&"loops", load(folder + "_loops.png"))
 		"feathers":
 			mat.shader = preload("res://shaders/feather.gdshader")
 			mat.set_shader_parameter(&"fibers", Felt.fibers())
@@ -139,16 +144,20 @@ func _grow_fuzz(mat: ShaderMaterial, folder: String) -> void:
 		shell.shader = preload("res://shaders/fuzz.gdshader")
 		shell.set_shader_parameter(&"color_map", load(folder + "_color.png"))
 		shell.set_shader_parameter(&"orm_map", load(folder + "_orm.png"))
+		shell.set_shader_parameter(&"loops", 1.0 if looped else 0.0)
+		if looped:
+			shell.set_shader_parameter(&"long", 0.0078)
 		shell.set_shader_parameter(&"layer", (i + 1.0) / FUZZ_SHELLS)
 		under.next_pass = shell
 		under = shell
 
 
 ## A smooth, glossy eye with a smaller pupil than the guests have.
-func add_eye(parent: Node3D, at: Vector3, radius: float, turned := Vector3.ZERO) -> GooglyEye:
+func add_eye(parent: Node3D, at: Vector3, radius: float, turned := Vector3.ZERO, roundness := 0.75, pupil := 0.45) -> GooglyEye:
 	var eye := GooglyEye.create(radius)
-	eye.pupil = 0.41
+	eye.pupil = pupil
 	eye.glow = 0.18
+	eye.deep = roundness
 	eye.position = at
 	eye.rotation = turned
 	parent.add_child(eye)
