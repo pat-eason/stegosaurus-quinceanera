@@ -84,6 +84,7 @@ for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
     way_ = np.array([(22, 426), (29, 423), (36, 422), (43, 425), (49, 429), (54, 433)], F)
     girth = np.array([4.1, 6.2, 6.6, 5.8, 4.6, 2.9]) * K
     at = forehead(way_[:, 0] * s, way_[:, 1])
+    at[:, 1] += K
     brow = np.concatenate([at - A(0, 0, 0.38) * girth[:, None], girth[:, None]], 1)
     rib = Chain(brow, many=50, belly=A(0, 0, -1))
     w.part(rib, brow[:, :3].min(0) - 0.02, brow[:, :3].max(0) + 0.02, 1500, [(w.id("brow_in_" + n), brow[0, :3], brow[1, :3]), (w.id("brow_" + n), brow[2, :3], brow[3, :3]), (w.id("brow_out_" + n), brow[4, :3], brow[5, :3])], BROW, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 9

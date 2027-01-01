@@ -115,11 +115,6 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     wrap = np.exp(-((r-8.7)/3.1)**2)*t**5
     x += 15*wrap
     y += 4*wrap
-    # Carry one shallow bow through both lips. Let the last third
-    # climb into the cheek instead of levelling off at the dimple.
-    span = np.minimum(np.abs(side)/64, 1.15)
-    turn = smooth(r,2,5)*smooth(r,12.5,9.6)
-    y += (1.8*np.sin(np.pi*span**1.5)**2 - 5*span**5)*turn
     # Round the rim on the cheek side of the crease.
     x -= 5*np.exp(-((r-9.1)/1.55)**2)*t**8
     # Pull the lining inside the dimple as the cheeks rise.
@@ -158,6 +153,39 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     cushion = np.exp(-((r-9.8)/1.9)**2)*h*top
     y -= 4*cushion
     x -= 1.5*cushion*smooth(r,8,10)
+    # Carry one even arc across the closed seam. Apply the same bend
+    # to both lips through the contact patch, then turn the corners up
+    # beneath the cheek pads.
+    span = np.abs(side)
+    turn = smooth(r,2,5)*smooth(r,12,9)
+    smile_arc = -4 + 8*smooth(span,22,48) - 14*smooth(span,47,72)
+    y += turn*smile_arc
+    # Bring the lower roll out to meet the nose. Sweep the chin back
+    # underneath it, tapering the cream towards either end.
+    lower_roll = h*~top*np.exp(-((r-7.1)/1.12)**2)
+    contact = np.exp(-((r-5.7)/.93)**2)*h**2
+    gather = smooth(r,2,5)*smooth(r,11,8)
+    bow = np.exp(-((r-8.4)/1.6)**2)*h*~top
+    rim = 3*lower_roll + 5*contact + 19*gather*t**2
+    x -= rim
+    y -= 2*lower_roll
+    x += 2*bow
+    y += 1.5*bow
+    side += 6*gather*u*h**2
+    dimple = np.exp(-((r-10.1)/1.65)**2)*t**8
+    x -= 13*dimple
+    y += 5*dimple
+    x += 4*np.exp(-((r-9.1)/1.6)**2)*top*np.sin(np.pi*t)**2
+    # Carry the pad round the tucked corner instead of letting the
+    # cream run out across the full width of the jaw.
+    cap = np.exp(-((r-9.5)/1.95)**2)*t**6
+    x -= 8*cap
+    y += 4*cap
+    corner_lift = 5*smooth(x,53,101)*smooth(r,2,5)*smooth(r,10.5,8)
+    y -= 3*bow*t**2 + corner_lift
+    chin_pad = np.exp(-((r-10.8)/2.25)**2)*h*~top
+    y -= 5*chin_pad
+    side -= 5*chin_pad*u
     # Measure the dimple on the sloping bulb before pushing it in.
     # The tint follows the floor of the hollow even when it foreshortens.
     pit = np.sqrt(((np.abs(side)-22)/10.5)**2 + ((x-33)/12)**2 + ((y-496)/11)**2)
@@ -186,8 +214,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         ring, height, hollow = pattern.T
         # Follow the roll down and back under each cheek. The last part
         # of the turn mixes the two dyes rather than cutting across the pad.
-        rim = .15 + .49*smooth(ring, 7.2, 12.0)
-        border = smooth(-height-rim, -.21, .19) * smooth(ring, 15.5, 14)
+        rim = .13 + .52*smooth(ring, 7.7, 11.4)
+        border = smooth(-height-rim, -.31, .27) * smooth(ring, 15.5, 14)
         if pose is not face:
             # Let the cream lip climb at the corners of a pucker. Feather
             # it up into the green pad on the way back to the cheek.
@@ -216,8 +244,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
             vertical[missed] += 2
         raise ValueError("No forehead there")
 
-    # Use the same edge loops for every sound. The corner of the mouth is
-    # stationary when opening, but gathers towards the centre for vowels.
+    # Use the same edge loops for every sound.
     def move(dx=0, dy=0, ds=0):
         return K*np.column_stack(np.broadcast_arrays(ds,-dy,dx,r)[:3])
 
@@ -230,14 +257,17 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # Roll the chin back under the muzzle. The floor turns up gradually
     # into the throat, with the most movement just behind the lip.
     drop = smooth(r, 0, 4)*smooth(r, 15.7, 9.3)*h*~top
-    # The centre of the upper lip stays low in profile. As the chin
-    # turns back, the lining rolls up along either side of the tongue.
-    opened = move(13*jaw*h*~top + 10*wrap - 7*drop*smooth(r,6,9),
-                  -upper*h**2 - 4*wrap + (38-10*smooth(r,6,10))*drop*(1-.32*t**2),
-                  -4*influence*u)
+    # Unfold the cheek around the open jaw so the mouth is visible
+    # from the side as well as from the front.
+    unfold = 14*dimple + 13*cap
+    opened = move(rim - 2*bow + unfold + 13*jaw*h*~top + 10*wrap - 7*drop*smooth(r,6,9),
+                  -turn*smile_arc + 2*lower_roll - 1.5*bow + corner_lift - upper*h**2
+                  + 5*chin_pad - 4*wrap + (37-6*smooth(r,6,10))*drop*(1-.65*t**2),
+                  -4*influence*u - 6*gather*u*h**2 + 5*chin_pad*u)
     # Let the lining climb the sides behind the tongue.
     lining = smooth(r,0,2)*smooth(r,5.5,2.2)
-    opened += move(-10*lining*h, -7*lining*c, 8*lining*u)
+    wall = smooth(r,0,1.2)*smooth(r,3.6,1.7)*t**3
+    opened += move(-10*lining*h - 14*wall, -7*lining*c + 5*wall, 8*lining*u)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -5*upper), "lip_down":move(0, 5*lower),
                     "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
@@ -272,7 +302,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     def tongue(opening):
         sx = 27*tx
         along = 72+(20+opening*7)*tz + opening*2 + 3*np.exp(-(sx/3.3)**2)
-        level = 536 + opening*(19-12*tz) - (4+opening*12)*ty
+        level = 536 + opening*(18-15*tz) - (4+opening*14)*ty
+        level -= opening*6*np.maximum(-ty,0)**2
         level += 4*np.exp(-(sx/3.6)**2)*(1-tx**2)
         return xyz(along,level,sx)
     tip = Solid(tongue(0),rings(24,48),w.id("head"),pink)
