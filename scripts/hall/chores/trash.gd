@@ -45,6 +45,7 @@ func _ready() -> void:
 		var piece := CleaningThings.build(KINDS[i % KINDS.size()], i)
 		piece.rotation.y = random.randf() * TAU
 		piece.scale = Vector3.ONE * 1.25
+		at.y = _rise(at)
 		piece.position = at
 		add_child(piece)
 		_pieces.append(piece)
@@ -56,6 +57,15 @@ func _ready() -> void:
 	_bag.add_child(_tied)
 	_tied.visible = false
 	_bag.visible = false
+
+
+## The old rug is thick, and what lies on it lies on top.
+func _rise(at: Vector3) -> float:
+	var rug := hall.carpet()
+	if rug == null:
+		return 0.0
+	var on := rug.to_local(hall.to_global(at)).abs()
+	return 0.06 if on.x < 1.6 and on.z < 1.15 else 0.0
 
 
 func take(up: bool) -> void:
@@ -167,6 +177,7 @@ func _split() -> void:
 		var i: int = _in_bag.pop_back()
 		_gone.erase(i)
 		var to := _inside(_bag.position + Vector3((n - 1) * 0.75, 0, 0.75 + 0.2 * (n % 2)), 0.4)
+		to.y = _rise(to)
 		_home[i] = to
 		_pieces[i].visible = true
 		_pieces[i].scale = Vector3.ONE * 1.25
