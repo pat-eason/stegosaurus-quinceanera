@@ -1,6 +1,6 @@
 # Estela · Expressions and gown · 1 January 2027
 
-[Gown beside the drawing](outfit-art-vs-model.jpg) · [Back and far side](outfit-back.jpg) · [Twirl, full and slim skirt](outfit-motion.jpg) · [Eight expressions beside the sheet](expressions-art-vs-model.jpg)
+[Gown beside the drawing](outfit-art-vs-model.jpg) · [Back and far side](outfit-back.jpg) · [Walk and twirl, full skirt](outfit-motion.jpg) · [Eight expressions beside the sheet](expressions-art-vs-model.jpg)
 
 Her head, body, stitching and toenails are approved and unchanged. PROPORTIONS.md still measures an older head and gown.
 
@@ -20,4 +20,4 @@ Her head, body, stitching and toenails are approved and unchanged. PROPORTIONS.m
 
 ## Checks
 
-Four game tests pass. Lips are sealed at rest, happy, MM and bind. No leg crosses the cloth in 239 walk and twirl poses, with either skirt. Triangles: gown 287,246 (slim 243,606), bow 24,082, crown 28,308.
+Four game tests pass. Lips are sealed at rest, happy, MM and bind. Since the knees and real steps were merged, her legs cut through the full skirt in some walk and twirl poses; before that, neither skirt was touched in 239 poses. The next round fixes this. Triangles: gown 287,246 (slim 243,606), bow 24,082, crown 28,308.
