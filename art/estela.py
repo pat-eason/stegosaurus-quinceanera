@@ -91,20 +91,14 @@ for s in (-1, 1):  # Dark spots over her hips and one shoulder.
     w.patch(body, q(548, 575, 20 * s), (0.97 * s, 0.10, 0.22), lambda a: oval(0.052, 0.108)(a) * (1 + 0.10 * np.sin(2 * a)), SPOT, turn=0.30 * s, sew=False, depth=0.10)
     w.patch(body, q(556, 520, 20 * s), (0.86 * s, 0.46, 0.18), oval(0.018, 0.036), SPOT, sew=False, depth=0.08)
     w.patch(body, q(300, 560, 30 * s), (0.95 * s, 0.25, -0.12), lambda a: oval(0.062, 0.070)(a) * (1 + 0.12 * np.sin(3 * a + 2)), SPOT, turn=0.4 * s, sew=False, depth=0.10)
-from estela_face import make_face
+from estela_face import make_face, eyelids
 
 morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE)
 
 # ---------------------------------------------------------------- lids and brows
+LASH = w.cloth(plain("291e19"))
 for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
-    c, z = EYE[i], EYE_WAY[i]; x = unit(np.cross(A(0, 1, 0), z)); y = np.cross(z, x); B = np.stack([x, y, z], 1)
-    for bone, r0, r1, lean in (("lid_", 1.035, 1.13, np.radians(162)), ("under_", 1.02, 1.10, np.radians(-160))):
-        n_ = y * np.sin(lean) + z * np.cos(lean)  # The way each shell bulges. Open, it sits behind the ball. Turning the bone draws it over.
-        def lid(P, c=c, n_=n_, r0=r0, r1=r1):
-            v = P - c; r = np.linalg.norm(v, axis=1); h = v @ n_; t = (r1 - r0) * EYE_R / 2; m = (r1 + r0) * EYE_R / 2
-            shell = np.maximum(np.abs(r - m) - t, -h); rim = np.hypot(np.linalg.norm(v - h[:, None] * n_, axis=1) - m, h) - t * 1.3
-            return np.minimum(shell, rim)
-        p = w.part(lid, c - EYE_R * 1.35, c + EYE_R * 1.35, 1400, [(w.id(bone + n), A(0, 0, 0), A(0, 0, 1))], GREEN, voxel=0.0028, lumps=0.0005); p.face = lambda P: P[:, 0] < 9; p.lit = 0.88
+    eyelids(w, EYE[i], EYE_WAY[i], EYE_R, n, GREEN, LASH)
     way_ = np.array([(21, 414), (28, 411), (34, 413), (42, 417), (49, 422), (53, 429)], F)
     girth = np.array([4.5, 7.3, 7.6, 6.6, 5.0, 3.1]) * K
     at = forehead(way_[:, 0] * s, way_[:, 1])
