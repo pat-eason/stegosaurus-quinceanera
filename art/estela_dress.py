@@ -333,37 +333,48 @@ def small_bows(g):
     for base, up, face, tall, plate, i in girl.PLATES:
         if i not in (2,3,4,5,6):
             continue
-        size = interp(tall, (.15,.215), (.050,.060))
+        size = interp(tall, (.15,.215), (.048,.059))
         normal = unit(face-up*(face@up))
-        center = base + up*tall*.66
+        center = base + up*tall*.64
         # Only the outward face of each paired plate carries a bow.
         # The single centre plate is trimmed on both sides.
         for sign in ((-1,1) if i==4 else (np.sign(up[0]),)):
             n = sign*normal
             seat = lay(plate, center[None], n[None], far=.06, many=12)[0]
-            couture.bow(g, seat+n*.001, n, up, size, hexa("ffacb9"),
-                  **on("plate%d" % i), tails=1.10, rows=7)
+            def clear(points):
+                # The cupped plate rises near the coral rim. Fit the
+                # back of the ribbon over the wool and its stitching.
+                for _ in range(3):
+                    points = points + np.maximum(.0064-plate(points),0)[:,None]*n
+                return points
+            # Tuck a short tab under the centre, down through the nap.
+            axes = np.stack(frame(n[None]),axis=2)[0]
+            g.puff("ribbon",seat+n*.004,(.006,.007,.011),SATIN,
+                   axes,**on("plate%d" % i),seg=8)
+            couture.bow(g,seat+n*.009,n,A(0,1,0),size,hexa("ffb9bc"),
+                        **on("plate%d" % i),tails=1.08,rows=11,seat=clear)
 
 
 def bow(piece, kind):
     g = start()
     t, v = np.array([-.205]), np.array([.185])
-    at = g.D(t,v,.061)[0]+A(-.032,.026,.011)
-    n = unit(A(-.92,.26,.35))
+    at = g.D(t,v,.061)[0]+A(-.084,.017,.037)
+    n = unit(A(-.98,.135,.16))
     j,w = g.weigh(at[None], t, v)
     if kind < 2:
-        size = .146 if kind==0 else .096
+        size = .150 if kind==0 else .105
         def drape(line,v,side):
             # Ease the two ends out over the hoop before they fall.
             if kind:
                 return line + np.outer(v**.82, A(-.15,.012,.055+.025*side))
             guides = ([
-                (-.427,.419,.482), (-.493,.363,.465), (-.524,.319,.47),
-                (-.591,.238,.481), (-.672,.19,.502)] if side<0 else [
-                (-.354,.417,.534), (-.399,.371,.584), (-.416,.325,.626),
-                (-.420,.264,.686), (-.465,.219,.729)])
+                (-.425,.412,.483), (-.486,.363,.476), (-.518,.317,.476),
+                (-.578,.242,.481), (-.613,.185,.500)] if side<0 else [
+                (-.395,.410,.545), (-.416,.365,.580), (-.406,.316,.624),
+                (-.428,.260,.680), (-.442,.217,.712)])
             return CubicSpline([0,.17,.37,.56,.81,1], [line[0],*guides])(v)
-        couture.bow(g, at,n,A(0,1,0),size,hexa("f58f94"),j[0],w[0],tails=2.05,drape=drape,rows=13)
+        couture.bow(g, at,n,A(0,1,0),size,hexa("f58f94"),j[0],w[0],tails=2.05,
+                    drape=drape,rows=15,loft=1.19,tilt=.050,rise=.226,flare=.197)
         # The tails follow the lower spring columns while the knot stays
         # at the sash. The two ribbons splay onto neighbouring columns.
         for ribbon, spread in zip(g.out["ribbon"][1:4:2], (-.095, .055)):
@@ -385,7 +396,7 @@ def bow(piece, kind):
 
 def crown(piece, kind):
     """Gold felt points round a stone, edged with beads."""
-    g = start(); c = A(*q(160, 404)); r = 0.076; tip = 0.033; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
+    g = start(); c = A(*q(172, 403)); r = 0.076; tip = 0.033; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
     points = (((0, 0.081, 0.028), (0.66, 0.061, 0.021), (-0.66, 0.061, 0.021), (1.22, 0.049, 0.017), (-1.22, 0.049, 0.017), (1.66, 0.042, 0.013), (-1.66, 0.042, 0.013)), ((0, 0.058, 0.040), (0.95, 0.050, 0.030), (-0.95, 0.050, 0.030)), tuple((a, 0.052, 0.016) for a in np.linspace(-1.5, 1.5, 7)))[kind]
     def flat(s, y):  # Her crown, unrolled.
         d = np.maximum(np.abs(y - 0.010) - 0.010, np.abs(s) - 1.75 * r)

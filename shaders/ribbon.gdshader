@@ -15,11 +15,14 @@ void fragment() {
 	dye = mix(dye, COLOR.rgb, gold);
 	run = along_cloth(VERTEX, NORMAL, UV);
 	float wide = UV2.x;
+	// Narrow tape needs a finer stitched edge and a lighter shadow.
+	float tape = step(0.001, wide) * (1.0 - smoothstep(0.04, 0.065, wide));
+	open = mix(open, 1.0, tape * 0.38);
 	float warp = texture(fibers, vec2(UV.x * 1.5, UV.y * max(wide, 0.05) * 30.0)).r - 0.5;
 	warp *= wide > 0.0 ? smoothstep(0.02, 0.07, wide) : 1.0;
 	vec3 cloth = dye * (1.0 + 0.12 * warp);
 	if (wide > 0.0) {
-		float border = (0.5 - abs(UV.y - 0.5)) * wide;
+		float border = (0.5 - abs(UV.y - 0.5)) * wide * (1.0 + 1.45 * tape);
 		float blur = fwidth(border);
 		float line = 1.0 - smoothstep(0.0010, 0.0018 + blur, abs(border - 0.0055));
 		float dash = smoothstep(0.24, 0.32, abs(fract(UV.x * 130.0) - 0.5));

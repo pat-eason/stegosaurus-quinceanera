@@ -330,7 +330,8 @@ def hem(gown, P, N, j, w, felt, gold, small=False):
 
 # ------------------------------------------------ ribbon
 
-def bow(gown, at, n, up, size, color, j, w, tails=1., rows=9, drape=None):
+def bow(gown, at, n, up, size, color, j, w, tails=1., rows=9, drape=None,
+        seat=None, loft=1., tilt=0., rise=0., flare=.139):
     """Turn a satin strip through an open loop at each end. The cross
     section flattens only where it is tucked into the gathered knot."""
     n = unit(n)
@@ -340,6 +341,10 @@ def bow(gown, at, n, up, size, color, j, w, tails=1., rows=9, drape=None):
     def ribbon(grid, run, width):
         r, m = grid.shape[:2]
         uv = np.stack(np.meshgrid(run,np.linspace(0,1,r)),-1).reshape(-1,2)
+        if seat is not None:
+            # Use the same clearance for the backs of the loops, the
+            # underside of the knot and the turned-down tail corners.
+            grid = seat(grid.reshape(-1,3)).reshape(r,m,3)
         gown.sheet("ribbon", grid, color, at-n, uv, size*width,
                    np.tile(j,(r*m,1)), np.tile(w,(r*m,1)))
 
@@ -349,27 +354,32 @@ def bow(gown, at, n, up, size, color, j, w, tails=1., rows=9, drape=None):
     for side in (-1,1):
         # Pleats fan out from the knot. A rounded turn with a dark
         # underside catches a longer highlight along the grain.
-        reach = .045 + .94*bulge + .035*q*bulge**2
-        width = .13 + .265*bulge
-        lift = .20*bulge + q*width + .04*side*bulge
-        curl = (.21 + .27*np.cos(np.pi*u)*(.43+bulge)
-                + .09*(1-q*q)*bulge + .045*np.cos(q*6.5)*(1-bulge))
+        reach = .04 + .95*bulge - .095*q*q*bulge**4 + .04*q*bulge
+        width = .132 + .291*bulge
+        lift = (.19 + side*tilt)*bulge + q*width
+        # A satin loop has an open mouth. Lift its crown towards the
+        # viewer and tuck both selvedges in as it turns under the knot.
+        turn = np.cos(np.pi*u)*(.36+.77*bulge)
+        if rise and side < 0:
+            # Compress the underside over the raised seam.
+            turn = np.maximum(turn, turn*.45)
+        curl = (.25 + .43*loft*turn + .09*(1-q*q)*bulge
+                + .072*np.cos(q*6.5)*(1-bulge) - .055*q*q*bulge)
         G = at + size*(x*(side*reach)[...,None] + up*lift[...,None] + n*curl[...,None])
-        if rows > 9 and side < 0:
-            # Lift the forward loop over the higher flounce.
-            G += size*bulge[None,:,None]*(.16*up+.10*n)
+        if rise and side < 0:
+            G += size*bulge[None,:,None]*rise*(up+1.63*n)
         ribbon(G, u*size*2.2, .66)
         v = np.linspace(0,1,26)
         fall = tails*size*(1-.06*side)
         run = v*fall
         line = (at + x*(size*side*(.08+.54*v**.84))[:,None] - up*run[:,None]
-                + n*(size*(.095+.07*np.sin(v*4+side)))[:,None])
+                + n*(size*(.118+.06*np.sin(v*4+side)))[:,None])
         if drape is not None:
             line = drape(line,v,side)
         tangent = unit(np.gradient(line,axis=0))
         across = unit(np.cross(tangent,n))
         out = np.cross(across,tangent)
-        width = size*(.119+(.197 if rows>9 else .139)*smooth(v,0,.36))
+        width = size*(.119+flare*smooth(v,0,.36))
         R = np.stack([line + across*(h*width)[:,None] +
                       out*(size*.050*np.cos(h*2.3+v*5+side))[:,None]
                       for h in np.linspace(-1,1,7)])
@@ -378,7 +388,7 @@ def bow(gown, at, n, up, size, color, j, w, tails=1., rows=9, drape=None):
 
     # All the way around the knot, including the underside.
     a = np.linspace(-np.pi,np.pi,21)
-    G = np.stack([at + size*(x*(h*.15) + up*(np.sin(a)*(.19+.025*h*h))[:,None]
-                   + n*(.17+.235*np.cos(a)+.016*np.sin(6*h+a))[:,None])
+    G = np.stack([at + size*(x*(h*.15) + up*(np.sin(a)*(.20+.031*h*h))[:,None]
+                   + n*(.235+.305*np.cos(a)+.016*np.sin(6*h+a))[:,None])
                   for h in np.linspace(-1,1,9)])
     ribbon(G, a*size*.2, .30)
