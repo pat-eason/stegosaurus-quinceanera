@@ -145,6 +145,8 @@ func _grow_fuzz(mat: ShaderMaterial, folder: String) -> void:
 		shell.set_shader_parameter(&"color_map", load(folder + "_color.png"))
 		shell.set_shader_parameter(&"orm_map", load(folder + "_orm.png"))
 		shell.set_shader_parameter(&"loops", 1.0 if looped else 0.0)
+		if looped:
+			shell.set_shader_parameter(&"long", 0.0078)
 		shell.set_shader_parameter(&"layer", (i + 1.0) / FUZZ_SHELLS)
 		under.next_pass = shell
 		under = shell

@@ -141,10 +141,14 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # the whole round eye shows from both. Felt comes up to its edge.
     off = np.abs(side)
     rim_ = smooth(r,10,12)*smooth(r,18.5,17)*top
-    beside = np.maximum(off-(35+55*smooth(np.hypot(x-117,(y-459)*.96),21,42)),0)
+    beside = np.maximum(off-(35+60*smooth(np.hypot(x-117,(y-459)*.96),20,48)),0)
     side -= .92*rim_*beside*np.sign(side)
     ahead = np.maximum(125-99*smooth(np.hypot((off-46)*.9,y-459),19,58)-x,0)
     x += .92*rim_*ahead*smooth(off,20,34)
+    # Ease the edge of the notch into a soft fold around the eye.
+    near = np.sqrt((x-117)**2+(y-459)**2+(np.abs(side)-38.5)**2)
+    fold_ = rim_*np.exp(-((near-36)/17)**2)
+    x, y, side = (v+fold_*(gaussian_filter(v.reshape(-1,count),(2.2,2.2),mode=("nearest","wrap")).ravel()-v) for v in (x,y,side))
     # Take the cheek back towards the hinge. The jaw turns up inside
     # the pad, leaving the dark lining visible in profile.
     x += 23*np.exp(-((r-9.5)/3.25)**2)*t**4
@@ -188,7 +192,9 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     y -= 5*chin_pad
     side -= 5*chin_pad*u
     # Round the chin from side to side, so it is a bowl and not a slab.
-    x += 11*np.exp(-((r-9.6)/2.6)**2)*~top*np.sqrt(h)*t**2
+    bowl = np.exp(-((r-10)/2.3)**2)*~top*np.sqrt(h)*t**2
+    x += 19*bowl
+    y -= 6*bowl
     # Measure the dimple on the sloping bulb before pushing it in.
     # The tint follows the floor of the hollow even when it foreshortens.
     pit = np.sqrt(((np.abs(side)-24)/8.5)**2 + ((x-21)/12)**2 + ((y-494)/9)**2)
@@ -282,7 +288,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                     "bite":move(14*lower, 2*lower-5*fold),
                     "wide":move(2*fold, -3*fold, 7*influence*u),
                     "puff":move(-6*cheek, 0, 8*u*cheek),
-                    "chin":move(-4*lower, -4*lower)}
+                    "chin":move(-10*lower, -6*lower)}
     for name, push in [("smile", move(1*fold, -5*fold, 1*u*fold)),
                        ("frown", move(-4*fold, 33*fold-9*lip, -5*u*fold)),
                        ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
@@ -362,15 +368,15 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         return CubicSpline(stations, values)(np.clip(r, 2, 14))
     for key, radius, opening in (("round_o", 18, .50), ("pucker", 11, .24)):
         gather = (18-radius)*smooth(r,11,6)
-        span = profile([29,23,19,18,22,30,40,47,51,55,67,77,82])-gather
-        bridge = profile([489,494,498,499,496,491,488,484,480,477,472,464,445])+gather
+        span = profile([29,23,19,18,22,31,42,50,56,61,69,77,82])-gather
+        bridge = profile([489,494,498,499,496,490,482,473,464,457,453,449,443])+gather
         chin = profile([545,540,536,535,538,544,550,556,562,567,570,570,568])-gather
         corner = profile([517,517,517,517,517,517,516,515,514,513,511,509,507])
         level = corner + h*(np.where(top,bridge,chin)-corner)
         level += (8 - 1.1*(radius/18)**2*c)*smooth(r,11,6)
-        front = profile([55,31,18,11,8,13,20,25,30,41,57,76,93])-gather*.76
+        front = profile([55,31,18,11,8,9,11,16,25,37,53,72,91])-gather*.76
         underneath = profile([55,32,18,10,6,10,22,33,42,54,68,88,105])-gather*.76
-        flank = profile([59,34,20,12,9,16,22,33,57,81,87,98,118])-gather*.76
+        flank = profile([59,34,20,12,9,15,24,36,51,67,84,101,118])-gather*.76
         depth = np.where(top,front,underneath) + .5*reach
         depth += (flank+.5*reach-depth)*t**2
         # Ease the join between the two halves into one curved section.

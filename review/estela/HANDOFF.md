@@ -1,5 +1,19 @@
 # Estela is yours, Astra
 
+## Head: the expressions sheet decides (Pat, 2027-01-01)
+
+`art/estela-expressions.png` decides head, face and eye shape, over every other drawing. The turnaround only guides her body.
+Current state beside the sheet: `now/expressions-sheet-vs-model.jpg` (model turned 24 degrees, bottom row front and 50 degrees).
+Keep: the dome height, the notches that show the whole round eye, lids that tuck away when open (`FaceRig.TUCK`), pupil 0.40, paired plates, the U-shaped grin.
+Work on, in this order:
+1. Snout and chin corners at three-quarter: puffier, no boxy edges, and no sharp tip where the far smile corner meets the outline.
+2. Sad: deep corners and a pushed-out lower lip. Embarrassed: wavy lip and raised round cheeks, with round blushes.
+3. Cheeks that lift into the eyes when she is delighted or laughing, and higher arcs for the closed lids.
+4. A soft felt fold above each eye, and a softer gray reflection in the pupil.
+5. Steeper brows when sad or apologetic.
+Blender is installed on the Mac and may be used to inspect or sculpt, as long as the result comes back as shapes these scripts can build.
+Try shapes at `python art/estela.py 1024` first, then the full build, then `art/estela_dress.py bow0 bow1 bow2 crown0 crown1 crown2`.
+
 You are the lead artist on Estela, hands on, not a critic. Make the in-game model look like her concept art. Change the sculpt, face, gown, materials and colors yourself, or start any part over if you have a better way. Pat, whose game it is, has rejected two versions. Pat's words:
 
 - "the in-game models still aren't there… they clearly do not look like the concept art. Estela still looks slackjawed."

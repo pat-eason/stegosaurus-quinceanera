@@ -37,7 +37,7 @@ void fragment() {
 	float veil = 0.31 * edge * edge * (1.0 - layer * 0.85);
 	float short_hair = smoothstep(0.55, 0.95, orm.b) * (veil + fade * strand * (0.18 + 0.53 * edge));
 	// A loop is widest at its root, so higher shells keep only its middle.
-	float curl = smoothstep(0.80 + 0.06 * layer, 0.90 + 0.06 * layer, orm.b) * (0.42 + 0.45 * edge) + step(0.5, orm.b) * veil * 0.6;
+	float curl = smoothstep(0.76 + 0.08 * layer, 0.88 + 0.07 * layer, orm.b) * (0.55 + 0.45 * edge) + step(0.5, orm.b) * veil * 0.6;
 	ALPHA = mix(short_hair, curl, loops);
 	ALBEDO = dye * (1.12 + 0.3 * layer) + 0.035;
 	ROUGHNESS = 1.0;
