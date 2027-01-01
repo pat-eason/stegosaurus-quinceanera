@@ -355,9 +355,11 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                     "bite":move(14*lower, 2*lower-5*fold),
                     "wide":move(2*fold, -3*fold, 7*influence*u),
                     "puff":move(-6*cheek, 0, 8*u*cheek),
-                    "chin":move(-10*lower, -6*lower)}
+                    "chin":move(-5*lower, -4*lower),
+                    # A nervous wobble. Both lips ride the same wave, so they stay shut.
+                    "wave":move(0, 5.5*smooth(r,2,5)*smooth(r,12,8)*np.sin(side*(1.6*np.pi/58))*smooth(np.abs(side),60,40))}
     for name, push in [("smile", move(1*fold, -3.5*fold, 1*u*fold)),
-                       ("frown", move(-4*fold, 48*droop-19*lip, -15*u*droop)),
+                       ("frown", move(-4*fold, 48*droop-19*lip, -26*u*droop)),
                        ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
@@ -435,7 +437,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         return CubicSpline(stations, values)(np.clip(r, 2, 14))
     for key, radius, opening in (("round_o", 18, .50), ("pucker", 11, .24)):
         gather = (18-radius)*smooth(r,11,6)
-        span = profile([29,23,19,18,22,31,42,50,56,61,69,77,82])-gather
+        span = profile([29,23,19,18,22,30,38,44,50,56,64,73,80])-gather
         bridge = profile([489,494,498,499,496,490,482,473,464,457,453,449,443])+gather
         chin = profile([545,540,536,535,538,544,550,556,562,567,570,570,568])-gather
         corner = profile([517,517,517,517,517,517,516,515,514,513,511,509,507])
@@ -522,15 +524,15 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             w.parts.append(p)
             return p
 
-        profile = [(angle,depth) for angle in np.linspace(-2.15,start-.14,16)]
-        profile += [(start-.08,depth+.016),(start-.03,depth+.012),
+        profile = [(angle,depth) for angle in np.linspace(-2.15,start-.34,14)]
+        profile += [(start-.24,depth+.02),(start-.16,depth+.055),(start-.08,depth+.065),(start-.03,depth+.04),
                     (start,depth-.014),(start+.015,depth-.05),(start-.01,.97)]
         shell(profile,felt)
         if sign>0:
             # A line of dark yarn follows the arc of the upper lid. Tuck it
             # beneath the rim while the eyes are open.
             arc = np.linspace(0,2*np.pi,8)
-            cord = shell([(start-.015+.061*np.sin(a),depth+.017+.060*np.cos(a)) for a in arc], dark)
+            cord = shell([(start-.015+.061*np.sin(a),depth+.046+.060*np.cos(a)) for a in arc], dark)
             offset = cord.v+cord.targets["blink_"+name]-center
             cord.targets["blink_"+name] += offset*.12
             cord.v -= offset*.12
