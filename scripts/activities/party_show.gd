@@ -902,6 +902,7 @@ func _shoes(take: int) -> bool:
 	_frame_on(points, 1.0, 1.6)
 	_estela.cheering = false
 	_estela.feel(&"hopeful")
+	papa.feel(Puppet.Mood.WAITING) # The slipper on its cushion, not the handkerchief.
 	papa.look(&"moved", true)
 	for cell in rules.way_to_her(plan, plan[&"papa"]).slice(1):
 		var to := room.center(cell)
@@ -931,7 +932,11 @@ func _shoes(take: int) -> bool:
 			return false
 		Sounds.play(&"chime", 0.8 + i * 0.12)
 	_tween(papa).tween_property(papa, "rotation:x", 0.0, _secs(0.3))
-	return await _beat(0.5, take)
+	if not await _beat(0.5, take):
+		return false
+	papa.feel(Puppet.Mood.MET)
+	papa.look(&"moved", true)
+	return true
 
 
 ## Everybody holds still, for once.
