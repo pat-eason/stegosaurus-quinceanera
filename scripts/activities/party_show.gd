@@ -686,6 +686,8 @@ func _climb(take: int) -> void:
 	abuela.boing(-3.0)
 	if not await _beat(0.5, take):
 		return
+	abuela.feel(Puppet.Mood.MET)
+	abuela.look(&"proud") # Finally. A good seat.
 	abuela.dancing = true
 	_leave_mark(room.center(plan[&"abuela"]))
 	_loose_thread(room.center(plan[&"abuela"]), blocker.position)
@@ -900,6 +902,7 @@ func _shoes(take: int) -> bool:
 	_frame_on(points, 1.0, 1.6)
 	_estela.cheering = false
 	_estela.feel(&"hopeful")
+	papa.look(&"moved", true)
 	for cell in rules.way_to_her(plan, plan[&"papa"]).slice(1):
 		var to := room.center(cell)
 		var way := to - papa.position

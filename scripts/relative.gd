@@ -7,11 +7,14 @@ const CREAM := Color("f3e3c4")
 ## How fast a pose changes. A new mood reads within a third of a second.
 const EAGERNESS := 13.0
 const FUZZ_SHELLS := 5
+const FAR_SHELLS := 2
 
 ## Her wool is painted in loops, so they stand up instead of short hairs.
 var looped := false
 var clock := 0.0
 
+var _wool: Array[Array] = []
+var _woolly := true
 var _aims := {}
 var _poses := {}
 var _last_position := Vector3.INF
@@ -149,7 +152,25 @@ func _grow_fuzz(mat: ShaderMaterial, folder: String) -> void:
 			shell.set_shader_parameter(&"long", 0.0078)
 		shell.set_shader_parameter(&"layer", (i + 1.0) / FUZZ_SHELLS)
 		under.next_pass = shell
+		if i == FAR_SHELLS:
+			_wool.append([under, shell])
 		under = shell
+
+
+## From across the room nobody sees the last layers of wool, so they aren't drawn.
+func _process(delta: float) -> void:
+	super(delta)
+	var camera := get_viewport().get_camera_3d()
+	if _wool.is_empty() or not camera or camera.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return
+	# How much of the picture's height one meter takes up here.
+	var big := 0.5 / (maxf(camera.global_position.distance_to(global_position), 0.1) * tan(deg_to_rad(camera.fov) / 2.0))
+	var near := big > (0.26 if _woolly else 0.30)
+	if near == _woolly:
+		return
+	_woolly = near
+	for pair: Array in _wool:
+		pair[0].next_pass = pair[1] if near else null
 
 
 ## A smooth, glossy eye with a smaller pupil than the guests have.

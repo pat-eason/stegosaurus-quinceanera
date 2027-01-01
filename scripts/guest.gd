@@ -70,6 +70,27 @@ func puppet() -> Puppet:
 	return _puppets[0] if not _puppets.is_empty() else null
 
 
+## Says a line with lips and brows. False for those who can't yet.
+func speak(words: String, with := &"") -> bool:
+	var who := puppet() as Kin
+	if who:
+		who.speak(words, with)
+	return who != null
+
+
+## Only the face: the body goes on with what it was doing.
+func look(with: StringName, tears := false) -> void:
+	var who := puppet() as Kin
+	if who:
+		who.feel(with)
+		who.weeping = tears
+
+
+## How high the face is, for cameras.
+func face_height() -> float:
+	return {&"cousins": 0.45, &"abuela": 0.74}.get(kind, 0.86)
+
+
 func look_at_point(point: Vector3) -> void:
 	for puppet in _puppets:
 		puppet.look_at_point(point)

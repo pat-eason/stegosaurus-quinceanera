@@ -291,6 +291,11 @@ func say(who: String, words: String, mood := &"plain", seconds := 6.0) -> void:
 	game.say(who, words, mood, seconds)
 	if who == "Estela":
 		she_says(words)
+	elif who == "Abuela":
+		var around: Variant = get(&"_nodes")
+		var her: Variant = around.get(&"abuela") if around is Dictionary else get(&"_abuela")
+		if is_instance_valid(her) and her is Guest:
+			(her as Guest).speak(words)
 
 
 ## Moves her mouth when a line is hers and she is on the set.

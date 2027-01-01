@@ -482,7 +482,9 @@ func _watching(piece: StringName, seconds: float, take: int) -> bool:
 	if _nodes.has(piece):
 		var who: Node3D = _nodes[piece]
 		who.boing(1.5)
-		_close_up(who, Vector3(0.4, 0, 1), Vector2(2.3, 1.95), Vector2(26, 25), seconds + 0.2, 0.45 if piece == &"cousins" else 0.86)
+		if who is Guest: # It's the twirl. Nobody's allergies are ready.
+			who.look(&"moved", piece == &"papa")
+		_close_up(who, Vector3(0.4, 0, 1), Vector2(2.3, 1.95), Vector2(26, 25), seconds + 0.2, who.face_height() if who is Guest else 0.86)
 	return await _beat(seconds, take)
 
 
@@ -795,6 +797,7 @@ func _finish_up(down: Dictionary) -> void:
 	Controls.buzz(0.8, 0.4)
 	if down.is_empty():
 		say("Abuela", "I saw everything. I saw every bit of it. Give me that handkerchief, your father’s is full.", &"done", 14.0)
+		(_nodes[&"abuela"] as Guest).look(&"moved", true)
 	else:
 		say("Abuela", "Well. Nobody will forget it. Come, let’s see what they’re saying about us.", &"fix", 14.0)
 	rebuild.emit()

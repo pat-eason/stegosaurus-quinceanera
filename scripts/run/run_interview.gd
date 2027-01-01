@@ -16,6 +16,11 @@ const ASKED := [
 ]
 ## Her face for each question: brave, too bright, letting it go, ashamed.
 const FACES: Array[StringName] = [&"apologetic", &"happy", &"sad", &"embarrassed"]
+## And the family's, for those with a face that can show it.
+const FEELINGS := {
+	&"abuela": {"opener": &"sly", "seat": &"unimpressed", "see": &"sad", "ask": &"embarrassed", "right": &"proud"},
+	&"papa": {"opener": &"startled", "walk": &"teary", "near:food": &"embarrassed"},
+}
 const CARD := 4 # Abuela's question, off a card she put her coffee on.
 const CARD_SAYS := "Beside the cake:\n\n1. It’s sweet, but\n    it’s bread\n2. A shell on top\n3. "
 const CARD_ASKS := "I wrote down what goes beside the cake. Then I put my coffee on it. You have young eyes. What does it say?"
@@ -68,12 +73,12 @@ func _ready() -> void:
 		_steps.append({"who": &"estela", "ask": i, "words": cast.estela.wants[i][1]})
 	for guest in FAMILY:
 		var facts := _facts(guest)
-		_steps.append({"who": guest, "words": facts.opener})
+		_steps.append({"who": guest, "words": facts.opener, "wish": "opener"})
 		for wish: String in HallRules.WISHES[String(guest)]:
 			_steps.append({"who": guest, "words": clue(guest, wish), "wish": wish})
 		if guest == &"abuela":
-			_steps.append({"who": guest, "ask": CARD, "words": CARD_ASKS})
-			_steps.append({"who": guest, "words": CARD_RIGHT})
+			_steps.append({"who": guest, "ask": CARD, "words": CARD_ASKS, "wish": "ask"})
+			_steps.append({"who": guest, "words": CARD_RIGHT, "wish": "right"})
 	_steps.append({"who": &"estela", "words": cast.estela.lines[2]})
 	_at = clampi(int(Run.made().get("asked", 0)), 0, _steps.size() - 1)
 	_show.call_deferred()
@@ -135,6 +140,8 @@ func _show() -> void:
 		_look_closer(step.who)
 	_was_reading = reading
 	_talking = float(String(step.words).length()) / 30.0
+	if _who is Guest and _who.speak(step.words, FEELINGS.get(step.who, {}).get(step.get("wish", ""), &"")):
+		_talking = 0.0
 	for old in _props.get_children():
 		old.queue_free()
 	_choices.clear()
@@ -177,7 +184,7 @@ func _look_closer(who: StringName) -> void:
 			return
 	else:
 		_wide_in = 0.0
-		middle = Vector3(0, 0.5 if small else 0.88, 0)
+		middle = Vector3(0, 0.5 if small else 0.74 if who == &"abuela" else 0.88, 0)
 		reach = Vector2(1.5, 0.78) if small else Vector2(1.25, 0.78)
 		pitch = -5.0
 		turned = -8.0 if hash(who) % 2 else 8.0 # Nobody is filmed square on.
@@ -287,7 +294,7 @@ func _choose(what: String, value: String, right: bool) -> void:
 	if what == "food" and not right: # She doesn't mind. She helps.
 		Sounds.play(&"pat")
 		_line.tell(_facts(&"abuela").name, CARD_WRONG, false)
-		_talking = CARD_WRONG.length() / 30.0
+		_talking = 0.0 if _who is Guest and _who.speak(CARD_WRONG, &"unimpressed") else CARD_WRONG.length() / 30.0
 		_wipe_card()
 		_lay_out()
 		return
