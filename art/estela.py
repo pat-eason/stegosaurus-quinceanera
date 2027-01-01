@@ -1,6 +1,7 @@
 """Estela the stegosaurus, traced off her round 1 turnaround and face sheets.
 Run: python art/estela.py [atlas size]"""
 from workshop import *
+from scipy.interpolate import PchipInterpolator
 from estela_face import make_face, eyelids
 
 K = 0.00155  # Her side view is measured in pixels, 866 at the floor, 392 between her legs.
@@ -13,78 +14,47 @@ def felted(tone, mottle=1.0): return w.cloth(dict(kind="scan", base=hexa(tone), 
 def looped(tone, strand, mottle=0.65, warm=(1.06, 1.02, 0.90), cool=(0.93, 0.97, 1.02), fine=520, bold=360):
     """Felt with springy hairs in loops on top. fine and bold are meters of hair per square meter."""
     return w.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105, strand=hexa(strand), warm=A(*warm), cool=A(*cool), loops=((fine, 0.0052, 0.00055), (bold, 0.0060, 0.00072))))
-GREEN = looped("6c7559", "bdb987", 0.70, (1.17, 1.05, 0.78), (0.85, 0.94, 1.04)); CREAM = looped("c0b083", "e6d8b0", 0.50); JAW = looped("bbad80", "e4d6ae", 0.50)
+GREEN = looped("778062", "cbc797", 0.70, (1.17, 1.05, 0.78), (0.85, 0.94, 1.04)); CREAM = looped("d6c594", "f2e6c2", 0.50); JAW = looped("d2c292", "f0e3be", 0.50)
 SPOT = felted("4c644b", 0.8); BROW = felted("5f6d53", 0.6); NAIL = felted("f1e2c3", 0.30); HORN = felted("dcc9ad", 0.35)
-MANGO = looped("dd6a14", "f4b55f", 0.60); CORAL = felted("dd6549", 0.55); MOUTH = felted("531216", 0.45); TONGUE = felted("df767f", 0.30)
-STITCH = dict(gap=0.0285, length=0.0235, thick=0.0031, color=tuple(hexa("e6d3a6")), slant=0.10)
+MANGO = looped("e8862c", "fbcb7c", 0.60); CORAL = felted("dd6549", 0.55); MOUTH = felted("531216", 0.45); TONGUE = felted("df767f", 0.30)
+STITCH = dict(gap=0.0245, length=0.0175, thick=0.0027, color=tuple(hexa("e6d3a6")), slant=0.10)
 
 # ---------------------------------------------------------------- bones
-HINGE = A(*q(139, 513))
+HINGE = A(*q(134, 513))
 w.bone("hips", "", q(500, 600)); w.bone("chest", "hips", q(330, 600)); w.bone("neck1", "chest", q(238, 606)); w.bone("neck2", "neck1", q(188, 570)); w.bone("head", "neck2", q(152, 528)); w.bone("jaw", "head", HINGE)
 w.bone("tail1", "hips", q(575, 590)); w.bone("tail2", "tail1", q(632, 590)); w.bone("tail3", "tail2", q(688, 588)); w.bone("tail4", "tail3", q(732, 580))
 for n, parent, x, y, side in (("leg_fl", "chest", 272, 672, -72), ("leg_fr", "chest", 272, 672, 72), ("leg_bl", "hips", 512, 620, -80), ("leg_br", "hips", 512, 620, 80)): w.bone(n, parent, q(x, y, side))
-EYE = [A(*q(94, 460, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
+EYE = [A(*q(112, 459, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
-    w.bone("brow_" + n, "head", q(98, 414, 36 * s)); w.bone("brow_in_" + n, "brow_" + n, q(95, 412, 24 * s)); w.bone("brow_out_" + n, "brow_" + n, q(104, 422, 51 * s))
+    w.bone("brow_" + n, "head", q(112, 427, 34 * s)); w.bone("brow_in_" + n, "brow_" + n, q(109, 426, 23 * s)); w.bone("brow_out_" + n, "brow_" + n, q(118, 434, 48 * s))
 
 
 # ---------------------------------------------------------------- body
 class Loaf:
-    """A stuffed body: x, y, half height and half width along a curve, narrower on top."""
-    def __init__(self, table, keel=0.20, many=300):
-        t = spline(table, many) * K; self.c = np.stack([t[:, 0] * 0, 866 * K - t[:, 1], t[:, 0] - 392 * K], 1); self.h, self.w, self.keel = t[:, 2], t[:, 3], keel
-        step = np.linalg.norm(np.diff(self.c, axis=0), axis=1); self.length = np.concatenate([[0], np.cumsum(step)]); self.t = unit(np.gradient(self.c, axis=0)); self.up = np.stack([self.t[:, 0], self.t[:, 2], -self.t[:, 1]], 1)
-    def find(self, P):
-        flat = np.stack([P[:, 0] * 0, P[:, 1], P[:, 2]], 1); s = Chain_near(flat, self.c); i = np.clip(s.astype(int), 0, len(self.c) - 2); f = s - i; g = lambda a: a[i] + (a[i + 1] - a[i]) * (f[:, None] if a.ndim > 1 else f)
-        return s, g(self.h), g(self.w), ((P - g(self.c)) * unit(g(self.up))).sum(1), np.linalg.norm(flat - g(self.c), axis=1), g(self.length)
-    def __call__(self, P): return slices(np.ascontiguousarray(P), self.c, self.h, self.w, unit(self.up), self.keel)
+    """A stuffed body: along, top, bottom and half width, as the side and front drawings show them. Narrower on top."""
+    def __init__(self, table, keel=0.20, many=400):
+        x, top, bottom, wide = np.array(table, F).T; u = np.linspace(x[0], x[-1], many); g = lambda a: PchipInterpolator(x, a)(u)
+        top, bottom = g(top), g(bottom); self.c = np.stack([u * 0, 866 * K - (top + bottom) / 2 * K, (u - 392) * K], 1); self.h, self.w, self.keel = (bottom - top) / 2 * K, g(wide) * K, keel
+        self.length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(self.c, axis=0), axis=1))])
+    def at(self, z, a): return np.interp(z, self.c[:, 2], a)
+    def __call__(self, P):
+        z = P[:, 2]; g = lambda a: self.at(z, a); h, wd = g(self.h), g(self.w); v = (P[:, 1] - g(self.c[:, 1])) / h; past = np.maximum(np.maximum(self.c[0, 2] - z, z - self.c[-1, 2]), 0); m = np.minimum(h, wd)
+        return (np.sqrt(v * v + (P[:, 0] / (wd * (1 - self.keel * np.clip(v, -0.6, 1)))) ** 2 + (past / (7 * K)) ** 2) - 1) * m
     def where(self, P):
-        s, h, wd, v, far, l = self.find(P); return l, np.arctan2(P[:, 0] / wd, -v / h)
+        z = P[:, 2]; g = lambda a: self.at(z, a); return g(self.length), np.arctan2(P[:, 0] / g(self.w), -(P[:, 1] - g(self.c[:, 1])) / g(self.h))
     def ray(self, along, angle):
-        g = lambda a: np.stack([np.interp(along, self.length, a[:, k]) for k in range(3)], 1); h, wd = np.interp(along, self.length, self.h), np.interp(along, self.length, self.w)
-        return g(self.c), unit(-g(self.up) * (np.cos(angle) * h)[:, None] + A(1, 0, 0) * (np.sin(angle) * wd)[:, None])
-@njit(parallel=True, cache=True)
-def slices(P, C, H, W, U, keel):
-    """The union of all her slices, so that the hollow of her neck stays smooth."""
-    out = np.empty(len(P))
-    for i in prange(len(P)):
-        best = 1e9
-        for k in range(0, len(C) - 1):
-            by, bz = C[k + 1, 1] - C[k, 1], C[k + 1, 2] - C[k, 2]; py, pz = P[i, 1] - C[k, 1], P[i, 2] - C[k, 2]
-            f = min(max((py * by + pz * bz) / max(by * by + bz * bz, 1e-14), 0.0), 1.0); py -= f * by; pz -= f * bz
-            h, w = H[k] + f * (H[k + 1] - H[k]), W[k] + f * (W[k + 1] - W[k]); v = py * U[k, 1] + pz * U[k, 2]; m = min(h, w); end = max(py * py + pz * pz - v * v, 0.0) / (m * m)
-            u = P[i, 0] / (w * (1 - keel * min(max(v / h, -0.6), 1.0))); d = (np.sqrt(v * v / (h * h) + u * u + end) - 1) * m
-            if d < best: best = d
-        out[i] = best
-    return out
-@njit(parallel=True, cache=True)
-def Chain_near(P, C):
-    out = np.empty(len(P))
-    for i in prange(len(P)):
-        best = 1e9
-        for k in range(len(C) - 1):
-            by, bz = C[k + 1, 1] - C[k, 1], C[k + 1, 2] - C[k, 2]; py, pz = P[i, 1] - C[k, 1], P[i, 2] - C[k, 2]
-            f = min(max((py * by + pz * bz) / max(by * by + bz * bz, 1e-14), 0.0), 1.0); e = (py - f * by) ** 2 + (pz - f * bz) ** 2
-            if e < best: best = e; out[i] = k + f
-    return out
+        g = lambda a: np.interp(along, self.length, a); return np.stack([g(self.c[:, k]) for k in range(3)], 1), unit(A(0, -1, 0) * (np.cos(angle) * g(self.h))[:, None] + A(1, 0, 0) * (np.sin(angle) * g(self.w))[:, None])
 
-loaf = Loaf([(140, 510, 40, 46), (158, 556, 47, 50), (205, 598, 74, 72), (270, 600, 118, 104), (345, 575, 158, 124), (420, 562, 171, 130), (485, 568, 155, 126), (538, 579, 111, 104), (580, 588, 76, 76), (622, 591, 55, 56), (683, 590, 37, 39), (732, 582, 24, 26), (768, 571, 10, 11)])
+loaf = Loaf([(122, 486, 596, 46), (140, 486, 624, 48), (160, 498, 642, 53), (180, 518, 672, 60), (200, 533, 695, 69), (220, 530, 711, 80), (240, 515, 721, 90), (260, 503, 728, 99), (300, 463, 735, 108), (340, 432, 738, 117), (380, 404, 737, 122), (420, 393, 731, 124),
+             (460, 395, 720, 122), (500, 408, 701, 117), (540, 443, 680, 106), (580, 496, 657, 94), (620, 531, 642, 76), (660, 547, 630, 60), (700, 555, 616, 45), (740, 560, 598, 29), (765, 565, 585, 16), (777, 571, 578, 5)])
 at_x = lambda x: np.interp((np.asarray(x) - 392) * K, loaf.c[:, 2], loaf.length)
 panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 600, 680, 740, 765)), (1.35, 1.26, 1.05, 0.88, 0.76, 0.76, 0.80, 0.88, 0.94, 0.98, 0.9, 0.5))
 
 # The face has its own edge loops and follows the head rigidly into the neck.
 px_ball = lambda x, y, side, rx, ry, rs: ball(q(x, y, side), (rs * K, ry * K, rx * K))
-def shape(P):
-    # Ease only the underside of the throat. Keep the back, plate roots
-    # and the surface used as a dress form exactly where they were.
-    x, y, side = px(P)
-    Q = P.copy()
-    Q[:, 1] += K * 11 * np.exp(-((x-126)/28)**2-((y-607)/50)**2-(side/43)**2)
-    # Tuck the upper neck under the nape. The lower cross-section stays put.
-    Q[:, 2] += K * 10 * np.exp(-((x-179)/27)**2-((y-497)/20)**2)
-    return loaf(Q)
+shape = loaf
 
 
 def body_cloth(P, N):
@@ -112,7 +82,7 @@ morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE, STIT
 LASH = w.cloth(plain("291e19"))
 for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
     eyelids(w, EYE[i], EYE_WAY[i], EYE_R, n, GREEN, LASH)
-    way_ = np.array([(21, 414), (28, 411), (34, 413), (42, 417), (49, 422), (53, 429)], F)
+    way_ = np.array([(18, 423), (25, 420), (32, 420), (40, 424), (46, 430), (50, 437)], F)
     girth = np.array([4.5, 7.3, 7.6, 6.6, 5.0, 3.1]) * K
     at = forehead(way_[:, 0] * s, way_[:, 1])
     brow = np.concatenate([at - A(0, 0, 0.45) * girth[:, None], girth[:, None]], 1)
@@ -123,7 +93,7 @@ for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
 for s in (-1, 1):
     flip = A(s, 1, 1)
     for bone, spec, foot, size in (("leg_f", ((272, 668, 76, 33), (274, 700, 82, 40), (276, 750, 87, 41), (273, 805, 91, 41), (268, 838, 93, 42)), 262, 45),
-                                   ("leg_b", ((510, 592, 78, 40), (512, 640, 86, 52), (522, 710, 91, 52), (531, 775, 93, 50), (530, 838, 94, 44)), 522, 47)):
+                                   ("leg_b", ((510, 592, 72, 40), (512, 640, 79, 51), (522, 710, 84, 51), (531, 775, 86, 49), (530, 838, 87, 43)), 522, 45)):
         bone += "l" if s < 0 else "r"; front = foot == 262
         tube = Chain(rows(*spec), many=90, belly=A(1, 0, 0), flat=0.96)
         def leg_shape(P, tube=tube, foot=foot, size=size, s=s):
@@ -144,11 +114,11 @@ def spade(wd, h):
     side = spline([(0.33 * wd, -0.030), (0.42 * wd, 0.14 * h), (0.50 * wd, 0.42 * h), (0.40 * wd, 0.68 * h), (0.20 * wd, 0.88 * h), (0.0, h)], 16)
     return np.concatenate([side, side[:-1][::-1] * A(-1, 1)])
 PLATES = []
-# The biggest stands beside her neck and the rest step down toward her tail. They take turns on each side of the seam
-# and lean out, so that from the front they open around her head like a fan. side is how far each leans, tail first is up.
-for i, (x0, slope, tall, wd, side) in enumerate(((206, -0.26, 118, 72, -0.30), (258, -0.16, 156, 112, 0.03), (322, -0.06, 146, 108, 0.40), (388, 0.04, 138, 102, -0.42), (458, 0.16, 124, 94, 0.50), (524, 0.36, 102, 80, -0.46), (586, 0.48, 78, 66, 0.34), (640, 0.44, 50, 50, -0.24))):
-    s = np.sign(side); tall *= K; lean = side; turned = A(1, 0, 0.45 * (1 if side > 0 else -1))
-    deep = np.interp(x0, loaf.c[:, 2] / K + 392, 866 - loaf.c[:, 1] / K); base = lay(loaf, np.array([q(x0, deep)]), np.array([[side * 0.40, 1, 0]]), far=0.5, many=160)[0] - A(0, 0.016, 0)
+# Root, tilt, height and width as the side drawing shows them. They take turns on each side of the seam and lean out,
+# so that from the front they open around the biggest one like a fan. side is how far each leans.
+for i, (x0, slope, tall, wd, side) in enumerate(((208, -0.42, 48, 46, 0.45), (256, -0.34, 75, 64, -0.66), (314, -0.24, 89, 80, 0.66), (378, -0.14, 94, 82, -0.50), (456, 0.06, 122, 124, 0.0), (534, 0.40, 95, 90, 0.52), (589, 0.52, 92, 86, -0.68), (637, 0.44, 52, 50, 0.45))):
+    s = np.sign(side); lean = side; tall *= K * np.sqrt(1 + side * side / (1 + slope * slope)); turned = A(1, 0, -0.34 * (s or -1)); wd *= 1.06  # Each row also faces a little forward.
+    deep = np.interp(x0, loaf.c[:, 2] / K + 392, 866 - loaf.c[:, 1] / K); base = lay(loaf, np.array([q(x0, deep)]), np.array([[side * 0.38, 1, 0]]), far=0.5, many=160)[0] - A(0, 0.014, 0)
     grow_ = unit(A(lean, 1, slope)); parent = "neck2" if x0 < 220 else "neck1" if x0 < 270 else "chest" if x0 < 420 else "hips" if x0 < 560 else "tail1" if x0 < 620 else "tail2"
     w.bone("plate%d" % i, parent, base); rim = interp(tall, (0.08, 0.22), (0.0085, 0.0125))
     f, edge_, creases = slab(base, grow_, turned, spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024))); PLATES.append((base, grow_, turned, tall))

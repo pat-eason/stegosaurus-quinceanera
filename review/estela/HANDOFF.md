@@ -47,8 +47,23 @@ You are the lead artist on Estela, hands on, not a critic. Make the in-game mode
 
 Build, render, put the picture beside the art, be harsh, fix the biggest difference, repeat. Commit after every real improvement so that nothing is lost if your usage runs out. Keep your latest side by side in `review/estela/astra/`, and end with a short `review/estela/astra/NOTES.md`: what you changed, what still differs, what you would do next.
 
+## Proportions first (newest, replaces the plate order in point 6 above)
+
+Pat: "Estela still isn't there. proportions are off and the muzzle isn't right. it's getting closer each time". The turnaround rules her proportions. The plain body comes before the gown.
+
+- **Overlay:** `python tools/estela_overlay.py <picture.png>` lays her outline over the turnaround in all four views and prints the overlap. It is in her bind pose, mouth shut, with no perspective, at the drawing's own scale: one drawing pixel is 0.00155 × 1.28 game units, and the floor is at pixel 866. The drawing has perspective and an open jaw, so 1.00 is out of reach. Look at the outline more than the number. The three-quarter angle is a guess.
+- **In the game's light:** `godot --path . --resolution 800x670 --fixed-fps 24 --script res://tools/turnaround.gd -- <folder>`, then `python tools/turnaround_board.py <folder> <picture>` lines up the four views under the drawing.
+- **Done:** the body now takes its top, bottom and width straight from the traced drawing (`Loaf` in `art/estela.py`). The old one swelled past its own table, which gave her the barrel and hid her neck. Plates follow the turnaround. The head is smaller, lower and longer, and the eyes sit farther back.
+- **Yours, in this order:**
+  1. The muzzle from the front. The smile still ends in two sharp points as wide as the head. In the art it ends inside the face, in a dimple, with a soft cheek round each end, and the snout is a round bulb in front of them. The nose is still boxy from the side.
+  2. O and OO. The wool streaks and the smile crease stays. The lips should gather forward into a rounded tube.
+  3. Brows sit a bit low and crowded between the eyes.
+  4. From behind, her cream belly ends in a hard wide V. In the art it is a small soft curve under the tail.
+- The plates from the front are a little thinner than the art's. Turning them more makes the far row edge-on from three-quarters, so check both.
+- The gown, bows and crowns are refitted to this body. If you move the head, rebuild the crowns. If you move the eyes, change `add_eye` in `scripts/estela.gd` too.
+
 ## Since your first pass
 
-- **Wool and plates are done, so build on them.** `looped(...)` in `art/estela.py` lays the curls: `fine` and `bold` are how many, and each layer gives loop size and thickness. The plates fan out in two rows, biggest beside her neck. The small bows on the plates are part of `bow0` to `bow2`.
+- **Wool and plates are done, so build on them.** `looped(...)` in `art/estela.py` lays the curls: `fine` and `bold` are how many, and each layer gives loop size and thickness. The plates lean out in two rows. The small bows on the plates are part of `bow0` to `bow2`.
 - **Bake the face at rest.** The cheeks are painted on the open mouth and then stretched shut, so the curls turn into streaks there. Make the closed smile the sculpted shape and the open mouths the face shapes, or paint the wool from the rest position.
 - The bold curls sit in the fuzz channel above 0.75, and `shaders/fuzz.gdshader` lifts them off the surface.

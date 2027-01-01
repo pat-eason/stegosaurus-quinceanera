@@ -25,28 +25,28 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # distance back at top, bottom and corner, half span. The turn at 5 is
     # doubled back very slightly into itself to keep the lips sealed.
     guides = np.array([
-        [520, 521, 520,  83,  83,  83,  1],
-        [510, 540, 519,  80,  80,  92, 32],
-        [514, 545, 517,  68,  70, 100, 50],
-        [524, 542, 516,  47,  47,  99, 60],
-        [533, 535, 515,  35,  35,  97, 63],
-        [535, 533, 515,  31,  31,  95, 64],
-        [532, 535, 515,  25,  29,  92, 66],
-        [526, 540, 514,  22,  30,  88, 69],
-        [515, 546, 513,  21,  34,  84, 73],
-        [499, 551, 512,  26,  44,  81, 78],
-        [484, 554, 510,  39,  57,  80, 84],
-        [473, 554, 507,  50,  73,  85, 88],
-        [463, 554, 504,  68,  89,  96, 90],
-        [456, 553, 500,  84, 103, 109, 89],
-        [441, 547, 494,  90, 118, 123, 84],
-        [424, 541, 486,  94, 134, 136, 79],
-        [408, 533, 480, 102, 145, 146, 73],
-        [399, 524, 472, 114, 154, 155, 66],
-        [398, 512, 464, 128, 161, 162, 55],
-        [405, 497, 459, 145, 166, 166, 43],
-        [422, 478, 455, 159, 170, 170, 25],
-        [450, 452, 451, 169, 171, 171,  1],
+        [520, 521, 520,  83,  83,  85,   1],
+        [510, 540, 519,  80,  80, 100,  32],
+        [514, 545, 517,  68,  70, 112,  50],
+        [524, 542, 516,  47,  47, 115,  60],
+        [533, 535, 515,  35,  35, 115,  63],
+        [535, 533, 515,  31,  31, 114,  64],
+        [532, 535, 515,  25,  29, 112,  66],
+        [526, 540, 514,  22,  30, 109,  69],
+        [515, 546, 513,  21,  34, 106,  73],
+        [499, 551, 512,  25,  44, 103,  78],
+        [488, 554, 510,  32,  57, 103,  84],
+        [479, 554, 507,  45,  72, 106,  88],
+        [471, 554, 504,  60,  87, 111,  89],
+        [464, 552, 500,  77,  99, 117,  86],
+        [453, 547, 495,  93, 110, 123,  81],
+        [433, 541, 489, 106, 121, 130,  76],
+        [420, 534, 484, 114, 130, 137,  70],
+        [413, 526, 479, 124, 137, 143,  62],
+        [415, 515, 475, 134, 143, 147,  52],
+        [427, 501, 472, 144, 148, 150,  41],
+        [446, 488, 471, 150, 152, 152,  24],
+        [470, 472, 471, 153, 153, 153,   1],
     ], float)
     count = 112
     row = np.linspace(0, len(guides)-1, 64)
@@ -56,12 +56,13 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     t, h = np.abs(u), np.abs(c)
     top = c > 0
     up, down, corner, nose, chin, edge, width = CubicSpline(np.arange(len(guides)), guides)(r).T
+    width = width*.86*(1-.12*np.exp(-((r-4.5)/2.8)**2))
     side = width*u
     # Parabolic smile line, easing to an elliptical section at the cheeks.
     power = 2 - smooth(r, 5, 11) - .48*smooth(r,12,16)*top
     y = corner + (np.where(top, up, down)-corner)*h**power
     center = np.where(top, nose, chin)
-    x = center + (edge-center)*t**(2.45 + .8*np.exp(-((r-8)/3.8)**2))
+    x = center + (edge-center)*t**(1.95 + .6*np.exp(-((r-8)/3.8)**2))
     # A depression under each cushion marks the corner, then a rolled hem.
     x += 3*np.exp(-((r-5)/1.4)**2)*t**8
     x -= 3.5*np.exp(-((r-7.6)/1.3)**2)*h*~top
@@ -93,7 +94,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     x += 5*np.exp(-((r-12.8)/1.9)**2)*top*np.sin(np.pi*t)**2
     y += 1.8*np.exp(-((r-9.6)/1.3)**2)*h*~top
     # Pinch two little nostrils into the nap.
-    nostril = np.hypot((np.abs(side)-22)/6.2, (y-498)/7)
+    nostril = np.hypot((np.abs(side)-19)/6.2, (y-491)/7)
     y += 3*np.exp(-nostril**2)*smooth(x, 55, 32)
     x += (10*np.exp(-nostril**2)-1.5*np.exp(-((nostril-1.25)/.6)**2))*smooth(x, 55, 32)
 
@@ -128,17 +129,22 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         tint[jaw] /= ratio
         tint[ring < 4] = 1
         face.tint = tint
-        hole = ((abs(lateral)-22)/4.6)**2+((level-499)/5.)**2
+        hole = ((abs(lateral)-19)/4.6)**2+((level-492)/5.)**2
         olive = np.where((ring<11) & (hole<1), nostril_felt, green)
         return np.where(ring < 4, mouth, np.where(jaw, cream, olive))
     face.paint = paint
     def forehead(lateral, vertical):
         from trimesh import Trimesh
         mesh = Trimesh(v, face.t, process=False)
-        starts = xyz(lateral*0, vertical, lateral)
-        at, ids, _ = mesh.ray.intersects_location(starts, np.tile([0,0,1.],(len(starts),1)), multiple_hits=False)
-        assert len(ids) == len(starts), (lateral, vertical, ids)
-        return at[np.argsort(ids)]
+        vertical = np.array(vertical, float)
+        for _ in range(30):  # Over the top of her head, slide down until the ray finds it.
+            starts = xyz(lateral*0, vertical, lateral)
+            at, ids, _ = mesh.ray.intersects_location(starts, np.tile([0,0,1.],(len(starts),1)), multiple_hits=False)
+            missed = np.setdiff1d(np.arange(len(starts)), ids)
+            if not len(missed):
+                return at[np.argsort(ids)]
+            vertical[missed] += 2
+        raise ValueError("No forehead there")
 
     # Use the same edge loops for every sound. The corner of the mouth is
     # stationary when opening, but gathers towards the centre for vowels.
@@ -151,7 +157,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     cheek = np.exp(-((r-10)/2.9)**2) * t**5
     fold = np.exp(-((r-6)/3.5)**2)*t**5
     upper, lower = lip*top, lip*~top
-    opened = move(8*jaw*h*~top, (-19*upper+44*jaw*h*~top)*(1-.65*t**4),
+    opened = move(8*jaw*h*~top, (-7*upper+44*jaw*h*~top)*(1-.65*t**4),
                   -13*influence*u)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -6*upper), "lip_down":move(0, 5*lower),
@@ -173,15 +179,15 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                        ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
-    dome = np.exp(-((y-426)/21)**2 - (side/30)**2)*smooth(x,125,90)
+    dome = np.exp(-((y-432)/17)**2 - (side/30)**2)*smooth(x,125,90)
     face.targets["furrow"] = move(dome*(11*np.exp(-((np.abs(side)-8)/4.8)**2)-6), 4*dome)
     face.targets["raise"] = move(1.6*dome*np.cos(y*.36), -4*dome)
     face.targets["scrunch"] = move(0,-5*np.exp(-((r-9)/2.2)**2)*top*h)
     def blush(P):
         along, down, across = px(P)
-        rose = np.exp(-((along-85)/19)**2-((down-498)/17)**2-((np.abs(across)-81)/18)**2)
+        rose = np.exp(-((along-92)/19)**2-((down-498)/17)**2-((np.abs(across)-70)/16)**2)
         # The same two pinches as the furrow shape, shaded only as they close.
-        folds = np.exp(-((down-427)/16)**2-((np.abs(across)-8)/3.9)**2)*smooth(along,125,90)
+        folds = np.exp(-((down-433)/14)**2-((np.abs(across)-8)/3.9)**2)*smooth(along,125,90)
         return np.column_stack([rose, folds, rose*0, rose*0+1])
 
     # The tongue rides up the floor of the mouth. Keep it behind the lip
