@@ -44,8 +44,11 @@ func _ready() -> void:
 	wear("estela")
 	finish_bones()
 	var head := holder_at_origin("head")
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://shaders/estela_pupil.gdshader")
 	for side: int in [-1, 1]:
-		add_eye(head, Vector3(0.079360 * side, 0.807488, -0.571392), 0.048608, Vector3(0, -0.10 * side, 0), 1.0, 0.40)
+		var eye := add_eye(head, Vector3(0.079360 * side, 0.807488, -0.571392), 0.048608, Vector3(0, -0.10 * side, 0), 1.0, 0.40)
+		eye._pupil.material_override = glass
 	flop("tail2", "tail4", 0.16, 3.4, 0.35, 0.10, SkeletonModifier3D.BONE_DIRECTION_PLUS_Z)
 	for i in PLATES:
 		flop("plate%d" % i, "plate%d" % i, 0.2, 3.6, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)

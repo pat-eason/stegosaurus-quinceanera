@@ -371,6 +371,10 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                        ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
+    # Fill both pads on the embarrassed half-smile. Project the outer
+    # halves past the muzzle so the far blush survives foreshortening.
+    pad = np.exp(-((x-100)/41)**2-((y-502)/29)**2-((np.abs(side)-78)/29)**2)
+    face.targets["wave"] += move(-11*pad, 0, 11*u*pad)
     dome = np.exp(-((y-449)/17)**2 - (side/30)**2)*smooth(x,125,90)
     face.targets["furrow"] = move(dome*(11*np.exp(-((np.abs(side)-8)/4.8)**2)-6), 4*dome)
     face.targets["raise"] = move(1.6*dome*np.cos(y*.36), -4*dome)
@@ -379,7 +383,10 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     face.targets["scrunch"] = move(-7*lift, -5*np.exp(-((r-9)/2.2)**2)*top*h - 15*lift, 3*lift*u)
     def blush(P):
         along, down, across = px(P)
-        rose = np.exp(-((along-96)/22)**2-((down-496)/20)**2-((np.abs(across)-76)/20)**2)
+        # Wrap each patch onto the front of the cheek so its inner half
+        # stays visible past the snout in a three-quarter portrait.
+        rose = np.exp(-((along-88)/24)**2-((down-496)/21)**2-((np.abs(across)-73)/23)**2)
+        rose *= smooth(along, 47, 65)
         # The same two pinches as the furrow shape, shaded only as they close.
         folds = np.exp(-((down-449)/14)**2-((np.abs(across)-8)/3.9)**2)*smooth(along,125,90)
         # Fade from the second wool layout back to the resting one
