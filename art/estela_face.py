@@ -80,7 +80,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # Compress the ends of the smile into the plump outer cheek.
     dimple = np.exp(-((r-5.7)/2.8)**2)*t**4
     side -= 5*dimple*u
-    y += 3*dimple
+    y += 5*dimple
     x += 2*dimple
     # The cheeks frame the dimple on three sides.
     pad = np.exp(-((r-10.7)/1.7)**2) * t**9
@@ -88,8 +88,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     side += pad*u
     y -= 2*pad
     # Round the outer cushion down past the end of the smile.
-    y += 8*pad*smooth(-c, -.05, .42)
-    x -= 7*pad*smooth(-c, 0, .42)
+    y += 10*pad*smooth(-c, -.05, .42)
+    x -= 9*pad*smooth(-c, 0, .42)
     x += 5*np.exp(-((r-12.8)/1.9)**2)*top*np.sin(np.pi*t)**2
     y += 1.8*np.exp(-((r-9.6)/1.3)**2)*h*~top
     # Pinch two little nostrils into the nap.
@@ -118,7 +118,16 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
 
     def paint(pattern):
         ring, height, lateral, level = pattern.T
-        jaw = (height < -.13 - .49*smooth(ring, 7, 12)) & (ring < 15)
+        # Follow the roll down and back under each cheek. The last part
+        # of the turn mixes the two dyes rather than cutting across the pad.
+        rim = .19 + .52*smooth(ring, 6.8, 11.7)
+        border = smooth(-height-rim, -.21, .19) * smooth(ring, 15.5, 14)
+        jaw = border > .5
+        ratio = w.cloths[cream]["base"] / w.cloths[green]["base"]
+        tint = 1 + border[:,None]*(ratio-1)
+        tint[jaw] /= ratio
+        tint[ring < 4] = 1
+        face.tint = tint
         hole = ((abs(lateral)-22)/4.6)**2+((level-499)/5.)**2
         olive = np.where((ring<11) & (hole<1), nostril_felt, green)
         return np.where(ring < 4, mouth, np.where(jaw, cream, olive))
@@ -202,7 +211,9 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                    "pucker":tuck(5,9)*(1+.45*ty-.55*tz)[:,None],
                    "chin":tuck(5,-3)}
     tip.targets["small"] = tuck(10, 5)
-    face.targets["small"] = move(0, -5*lip+7*fold)
+    # Leave a short central gap, with the sides meeting as for MM.
+    pinch = smooth(t, .10, .47)
+    face.targets["small"] = move(0, -5*lip+7*fold + (4*upper-6*lower)*pinch)
     w.parts.append(tip)
 
     # The jaw joint carries the chin. Remove its swing from the sculpted

@@ -340,6 +340,9 @@ class Workshop:
                     slope[i, a] = (print_(Q, Nm[i], flat[i], True) + pinch(Q) - h0) / e
             rough[w] = {"wood": 0.36, "floral": 0.88, "gingham": 0.88, "spotted": 0.88, "stripes": 0.88}.get(cloth["kind"], 0.96)
             fuzz[w] = {"wood": 0.0, "floral": 0.3, "gingham": 0.3, "spotted": 0.3, "stripes": 0.3, "wool": 0.45}.get(cloth["kind"], 1.0)
+        for i, p in enumerate(parts):
+            if hasattr(p, "tint"):
+                color[who == i] *= p.tint
         for i, p in enumerate(parts):  # Buttons: a pressed rim, grain and four holes.
             if p.local is None: continue
             w = np.flatnonzero(who == i); m, c, r = p.local; q = (P[w] - c) @ m / r; R = np.hypot(q[:, 0], q[:, 1])
