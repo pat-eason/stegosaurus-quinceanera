@@ -40,7 +40,7 @@ np.save(sys.argv[2], a.reshape(rows, cols, 3)[..., [0, 2, 1]] / Z)
 '''
 
 
-def hang(jobs, at_once=3):
+def hang(jobs, at_once=1):
     """Simulates many ruffles side by side. jobs: name to dict(G, H, mass, bend, frames)."""
     folder = tempfile.mkdtemp(); code = os.path.join(folder, "hang.py"); open(code, "w").write(HANG); out, left, live = {}, list(jobs), {}
     while left or live:
@@ -70,9 +70,14 @@ class Atelier:
     def D(self, t, v, off=0.0):
         """The hidden hoop: t round her, v from waist to hem."""
         g = lambda a: np.stack([np.interp(t, self.t, a[:, k]) for k in range(3)], -1); W, H = g(self.W), g(self.H); v = np.broadcast_to(np.asarray(v, F), np.shape(t))[..., None]; o = np.maximum(v, 0) ** 0.94; f = np.maximum(v, 0) ** 1.06
-        P = W + (H - W) * np.concatenate([o, f, o], -1); return P if np.isscalar(off) and off == 0 else P + self.N(t, v[..., 0]) * np.broadcast_to(off, np.shape(t))[..., None]
+        P = W + (H - W) * np.concatenate([o, f, o], -1)
+        # Pull the front gathers back behind the shoulder flower.
+        edge = smooth(np.abs(t), .68, .89)
+        P[...,2] += .107*edge*np.sin(np.pi*v[...,0])
+        P[...,0] += .028*np.sign(t)*edge*np.sin(np.pi*v[...,0])
+        return P if np.isscalar(off) and off == 0 else P + self.N(t, v[..., 0]) * np.broadcast_to(off, np.shape(t))[..., None]
     def N(self, t, v):
-        e = 0.004; v = np.clip(v, 0.03, 1.2); a = self.D(np.clip(t + e, -1, 1), v) - self.D(np.clip(t - e, -1, 1), v); b = self.D(t, v + e) - self.D(t, v - e); n = unit(np.cross(a, b)); return np.where((n * (self.D(t, v) - self.W.mean(0) * np.array([1, 0, 1])) * [1, 0, 1]).sum(-1, keepdims=True) < 0, -n, n)
+        e = 0.004; v = np.clip(v, 0.03, 1.2); a = self.D(np.clip(t + e, -1, 1), v) - self.D(np.clip(t - e, -1, 1), v); b = self.D(t, v + e) - self.D(t, v - e); n = unit(np.cross(a, b)); return -n  # Follow the turn under each shoulder, including the return.
     def around(self, v):
         P = self.D(self.t, v); return np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
 
@@ -131,9 +136,9 @@ class Atelier:
             luck = np.random.default_rng(seed + 3); edges = np.cumsum(np.concatenate([[0], 1 + luck.uniform(-0.22, 0.22, scallops[0])])); edges /= edges[-1]; i = np.clip(np.searchsorted(edges, X, "right") - 1, 0, scallops[0] - 1); u = (X - edges[i]) / (edges[i + 1] - edges[i]); cut = scallops[1] * (1 - np.sin(np.pi * np.clip(u, 0, 1)) ** 0.70)
         for k in np.linspace(0, 1, rows):
             v = v0 + (v1 - cut - v0) * k; long = np.interp(v, np.linspace(0, 1.1, 23), [self.around(q)[-1] for q in np.linspace(0, 1.1, 23)]); deep = 0.30 + 0.70 * smooth(k, 0, 0.75) * flare
-            tuck = smooth(np.abs(t), 0.935, 1.0)  # Both front edges turn under.
-            G.append(self.D(t, v) + self.N(t, v) * (((off * smooth(k, -0.25, 0.45) + 0.004) + (Y - Y.min() * 0.5) * long * deep) * (1 - tuck) - 0.055 * tuck * smooth(k, 0, 0.3))[:, None]); V.append(v + 0 * X)
-        G = np.stack(G); G[..., 1] = np.maximum(G[..., 1], 0.007); q = np.linspace(-1, 1, 90); bend = smooth(np.abs(q), 0.915, 1.0)[:, None]; H = np.stack([self.D(q, v) + self.N(q, np.full(90, v)) * ((off * smooth((v - v0) / (v1 - v0), -0.25, 0.45)) * (1 - bend) - 0.010 - 0.075 * bend * smooth((v - v0) / (v1 - v0), 0, 0.3)) for v in np.linspace(max(v0 - 0.03, 0.02), min(v1 + 0.05, 1.04), 16)])
+            tuck = smooth(np.abs(t), 0.73, .93)  # Both front edges turn under.
+            G.append(self.D(t, v) + self.N(t, v) * (((off * smooth(k, -0.25, 0.45) + 0.004) + (Y - Y.min() * 0.5) * long * deep) * (1 - tuck) + 0.003 * tuck)[:, None]); V.append(v + 0 * X)
+        G = np.stack(G); G[..., 1] = np.maximum(G[..., 1], 0.007); q = np.linspace(-1, 1, 90); bend = smooth(np.abs(q), 0.73, .93)[:, None]; H = np.stack([self.D(q, v) + self.N(q, np.full(90, v)) * ((off * smooth((v - v0) / (v1 - v0), -0.25, 0.45)) * (1 - bend) - 0.010 ) for v in np.linspace(max(v0 - 0.03, 0.02), min(v1 + 0.05, 1.04), 16)])
         return dict(G=G, H=H, t=np.tile(t, (rows, 1)), v=np.stack(V), S=S * run[-1], out=Y - Y.min())
     def hem(self, P, N, t, v, j, w, felt, gold, cord=0.0068, gap=0.0138, size=0.0092):
         """A bumpy felt lip under a row of sequins."""

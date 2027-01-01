@@ -5,6 +5,7 @@ plates, a beaded crown and one slipper. Nobody knows where the other one is.
 Run after art/estela.py: python art/estela_dress.py [pieces]"""
 from couture import *
 import estela as girl
+from scipy.interpolate import PchipInterpolator, CubicSpline
 
 q, K, w_ = girl.q, girl.K, girl.w
 NET, NET_DEEP, GOLD, SHEER, ROSE, SATIN, PEACH, LIP, METAL, GEM, FELT_GOLD = (hexa(k) for k in ("efaaa6", "c07874", "e59a45", "f0ab9c", "f3a6a4", "ee9fa5", "ffbd9c", "fbb2b4", "e8b650", "d95f86", "dca53a"))
@@ -14,13 +15,25 @@ def waist(t):
     """From one shoulder, along her flank under her plates, over her tail, and back."""
     a = np.abs(t); k = (0, 0.12, 0.30, 0.52, 0.74, 0.90, 1); along = girl.at_x(np.interp(a, k, (655, 640, 585, 485, 375, 292, 248))); turn = np.interp(a, k, (np.pi, 2.55, 2.22, 2.16, 2.02, 1.82, 1.50))
     from scipy.ndimage import gaussian_filter1d
-    c, d = girl.loaf.ray(along, np.sign(t + 1e-9) * turn); P = lay(girl.loaf, c, d, far=0.5, many=140); P = gaussian_filter1d(P, 7, axis=0, mode="nearest"); return P + unit(gradient(girl.loaf, P)) * 0.010
+    c, d = girl.loaf.ray(along, np.sign(t + 1e-9) * turn); P = lay(girl.loaf, c, d, far=0.5, many=140); P = gaussian_filter1d(P, 7, axis=0, mode="nearest"); P += unit(gradient(girl.loaf, P)) * 0.010
+    gather = smooth(a, .78, 1.)[:,None]
+    anchor = np.column_stack(q(276 + (1-a)*160, 606-(1-a)*265, np.sign(t)*(116+(1-a)*65)))
+    return P*(1-gather) + anchor*gather
 def hem(size):
-    def f(t):  # Widest at her hips, and drawn in beside her front legs.
-        a = np.radians(180 - 180 * np.interp(np.abs(t), (0, 0.5, 0.8, 1), (0, 0.40, 0.66, 0.795))); r = np.interp(np.abs(t), (0, 0.45, 0.70, 0.86, 1), (475, 452, 430, 395, 335)) * size
-        from scipy.ndimage import gaussian_filter1d
-        r, a = gaussian_filter1d(r, 9, mode="nearest"), gaussian_filter1d(a, 9, mode="nearest"); return np.stack([np.sign(t) * np.sin(a) * r * K, 0 * t + 0.008, (440 - 392 - r * np.cos(a)) * K], 1)
+    # A horseshoe seen from above. Each leading edge curls back towards
+    # the elbow, so even from the front we see the underside of the train.
+    keys = (0, .20, .42, .62, .76, .85, .90, .95, 1)
+    side = PchipInterpolator(keys, (0, 220, 362, 388, 345, 287, 235, 190, 166))
+    along = PchipInterpolator(keys, (915, 854, 676, 433, 250, 166, 199, 280, 420))
+    def f(t):
+        a = np.abs(t)
+        free = smooth(a, .78, 1)
+        scale = size + free*(1-size)
+        return np.stack([np.sign(t)*side(a)*scale*K, 0*t+.012,
+                         (48+(along(a)-440)*size)*K], 1)
     return f
+
+
 def start(size=1.0): return Atelier(w_, girl.body, waist, hem(size), parent=lambda t: "chest" if abs(t) > 0.75 else "hips")
 def on(bone): return dict(j=np.array([w_.id(bone), 0, 0, 0], np.uint16), w=np.array([1, 0, 0, 0], np.float32))
 
@@ -36,8 +49,34 @@ def skirt(piece, size):
             "top": g.ruffle("top", 0.05, 0.20, 1.5, full(15), 0.104, 11, 18, seed=9, scallops=(full(12), 0.028))}
     cloth = {"net": (0.0075, 0.9), "gold": (0.016, 0.9), "top": (0.016, 0.9)}
     hung = hang({n: dict(G=p["G"], H=p["H"], mass=cloth[n.rstrip("12bc")][0], bend=cloth[n.rstrip("12bc")][1], frames=24) for n, p in plan.items()})
-    tri = np.linspace(-0.955, 0.955, 120); G = np.stack([g.D(tri, v, -0.012) for v in np.linspace(0.02, 0.97, 16)]); G[..., 1] = np.maximum(G[..., 1], 0.02); V = np.repeat(np.linspace(0.02, 0.97, 16), 120); j, w = g.weigh(G, np.tile(tri, 16), V)
+    tri = np.linspace(-1, 1, 120); G = np.stack([g.D(tri, v, -0.012) for v in np.linspace(0.02, 0.97, 16)]); G[..., 1] = np.maximum(G[..., 1], 0.02); V = np.repeat(np.linspace(0.02, 0.97, 16), 120); j, w = g.weigh(G, np.tile(tri, 16), V)
     g.sheet("gauze", G, NET_DEEP * 1.15, w_.at("hips"), k=V, j=j, w=w)  # A plain petticoat closes it.
+    # Turn the lining behind the forelegs and enclose the back feet.
+    # Follow the inner wall of the hoop all the way around the seat.
+    angle = np.linspace(-1, 1, 117)
+    bottom = np.column_stack(q(805-310*angle**4, 853+4*np.cos(34*angle), 199*np.sin(angle*2)))
+    top = np.column_stack(q(645-310*angle**4, 635-20*angle**4, 155*np.sin(angle*2)))
+    V = np.linspace(0, 1, 14)[:,None,None]
+    lining = top*(1-V)+bottom*V
+    lining[...,2] += .016*np.sin(67*angle)*V[...,0]
+    lining[...,0] *= 1+.05*np.sin(angle*84)
+    j,w = w_.weigh(girl.body, lining.reshape(-1,3))
+    g.sheet("gauze", lining, NET_DEEP, w_.at("hips"), j=j, w=w)
+    # Continue the gathers on the inside of both returns. They show
+    # between her legs when she lifts a foot or turns a shoulder.
+    for sign in (-1,1):
+        u = np.linspace(0,1,126)
+        for top_v, hem_v, cloth, tint in ((.48,.99,"gauze",NET),(.32,.83,"sheer",GOLD),(.06,.65,"gauze",NET)):
+            k = np.linspace(0,1,10)[:,None]
+            depth = top_v + (hem_v-top_v)*k
+            phase = 52*u + 1.25*np.sin(19*u) + k*.8
+            edge = 6*np.sin(23*u)+3*np.cos(47*u)
+            x = 280+360*u + depth*(17+110*u)
+            y = 604 + (245+edge)*depth + 8*np.cos(phase)
+            side = 149 + depth*(13+11*np.cos(phase)) + 7*np.sin(3*u)
+            panel = np.stack(q(x,y,sign*side),-1)
+            j,w = w_.weigh(girl.body,panel.reshape(-1,3))
+            g.sheet(cloth,panel,tint*.88,A(sign*1,0,0),k=np.repeat(k,len(u)),j=j,w=w)
     for n, p in plan.items():
         P = hung[n]; r, m = P.shape[:2]; P[..., 1] = np.maximum(P[..., 1], 0.005); j, w = g.weigh(P, p["t"], p["v"]); k = np.repeat(np.linspace(0, 1, r), m); uv = np.stack([np.tile(p["S"], (r, 1)), np.linspace(0, 1, r)[:, None] * np.linalg.norm(np.diff(P, axis=0), axis=2).sum(0)[None]], -1).reshape(-1, 2)
         if n.startswith("net"):
@@ -62,17 +101,57 @@ def sash(g):
     G = np.stack(rows); j, w = w_.weigh(girl.body, G.reshape(-1, 3)); tone = ROSE * 1.02 + (PEACH - ROSE) * smooth(fbm(G.reshape(-1, 3), 9, 77, 2), -0.2, 0.5)[:, None]; g.sheet("fleece", G, tone, girl.loaf.c[150], j=j, w=w)
     for k in (-0.80, -0.55, -0.30, 0.30, 0.55, 0.80):
         i = np.argmin(np.abs(t - k)); m = 7 * 260 + i; g.flower(G[7, i] + n[i] * 0.004, n[i], 0.030, ROSE * 1.05 if k != 0.55 else PEACH, METAL, j[m], w[m])
-    for side in (-1, 1):  # Round the top of each front leg.
-        u = np.linspace(-0.25, np.pi * 1.02, 60); c0 = A(*q(272, 690, 74 * side)); d = unit(np.stack([side * (0.95 - 0.75 * smooth(u, 1.6, 3.1)), 0.9 * np.sin(u), -np.cos(np.pi - u) * 0.9], 1)); both = lambda P: np.minimum(girl.loaf(P), girl.px_ball(272, 712, 80 * side, 41, 76, 42)(P)); line = lay(both, np.tile(c0, (60, 1)), d, far=0.3, many=120); nn = unit(gradient(both, line))
-        from scipy.ndimage import gaussian_filter1d
-        line = gaussian_filter1d(line, 2, axis=0, mode="nearest"); j1, w1 = w_.weigh(girl.body, line); g.tube("fleece", line + nn * 0.005, 0.0125, ROSE, 9, 0.7, nn, j1, w1)
-        i = 0 if side < 0 else 259; at, nn = G[7, i] + A(0.020 * side, 0, -0.050), unit(n[i] + A(0, 0.1, -0.9)); j2, w2 = j[7 * 260 + i], w[7 * 260 + i]
-        if side < 0:
-            g.flower(at + nn * 0.016, nn, 0.066, PEACH * 1.04, METAL, j2, w2, 7, 16); v = np.linspace(0, 1, 26)
-            for k, (long, out) in enumerate(((0.215, 0.030), (0.150, 0.060))):  # Loose satin ends.
-                line = at + A(0, -0.02, 0) + A(-out - 0.01, 0, -0.018 + 0.03 * k) * v[:, None] + A(0, -long, 0) * v[:, None] + nn * (0.006 + 0.008 * np.sin(v * 6 + k))[:, None]; S = unit(np.cross(A(0, 1, 0), nn)); wd = 0.014 + 0.012 * smooth(v, 0, 0.5); R = np.stack([line + S * (c_ * wd)[:, None] + nn * (0.003 * np.cos(c_ * 2 + v * 5))[:, None] for c_ in np.linspace(-1, 1, 7)]); R[:, -1, 1] += np.linspace(-1, 1, 7) * 0.014
-                g.sheet("ribbon", R, SATIN, at - nn, uv=np.stack([np.tile(v * long, (7, 1)), np.tile(np.linspace(0, 1, 7)[:, None], (1, 26))], -1).reshape(-1, 2), k=0.045, j=np.tile(j2, (182, 1)), w=np.tile(w2, (182, 1)))
-        else: g.flower(at + nn * 0.010, nn, 0.054, ROSE * 1.05, METAL, j2, w2)
+    shoulders(g)
+
+
+def shoulders(g):
+    """One gathered ribbon from the two sash ends across the bib."""
+    # Control points in drawing pixels, from the middle of her chest
+    # out over the seam at the top of each foreleg.
+    path = np.array([(215,701,0), (218,683,44), (222,647,73),
+                     (235,611,94), (267,588,116), (299,580,115),
+                     (329,564,114), (363,548,115)])
+    t = np.linspace(-1, 1, 135)
+    x, y, side = CubicSpline(np.linspace(0,1,len(path)), path)(abs(t)).T
+    mid = np.column_stack(q(x, y, side*np.sign(t)))
+    # Conform the bib to the neck, but leave room over the leg joint.
+    n = unit(gradient(girl.loaf, mid))
+    mid += n*((.005-girl.loaf(mid))*(1-smooth(abs(t), .26, .55)))[:, None]
+    tangent = unit(np.gradient(mid, axis=0))
+    width = unit(np.cross(tangent, n))
+    n = unit(np.cross(width, tangent))
+    cloth = []
+    for h in np.linspace(-1, 1, 13):
+        gather = .0035*np.sin(9*h+6*t) + .002*np.sin(15*h-23*t)
+        cloth.append(mid + .021*h*width + n*(.011*(1-h*h)+gather[:,None]))
+    G = np.stack(cloth)
+    j,w = w_.weigh(girl.body, G.reshape(-1,3))
+    g.sheet("ribbon", G, ROSE, w_.at("chest"), j=j, w=w)
+    for row in (0,-1):
+        g.tube("fleece", G[row], .0025, LIP, 5, n=n,
+               j=j.reshape(13,-1,4)[row], w=w.reshape(13,-1,4)[row])
+    for sign in (-1,1):
+        normal = unit(A(.78*sign, .31, -.63))
+        at = A(*q(245,586,133*sign))
+        pin = on("chest")
+        if sign > 0:
+            g.flower(at, normal, .041, ROSE, METAL, **pin)
+            continue
+        # A folded satin end falls from beneath the large peach rosette.
+        v = np.linspace(0,1,31)
+        u = np.linspace(-1,1,11)
+        center = CubicSpline([0,.19,.48,.83,1], np.array([
+            q(245,586,-133), q(248,628,-150), q(258,674,-161),
+            q(272,734,-171), q(268,764,-177)]))(v)
+        across = unit(np.stack([.44+.36*np.sin(5*v), 0*v, -.86+.23*v],1))
+        tail = np.stack([center + across*(h*(.016+.018*smooth(v,0,.32)))[:,None]
+                         + normal*(.007*np.cos(h*2.6+v*4)+.003*np.sin(9*v+h))[:,None]
+                         for h in u])
+        tail[:,-1,1] += .019*u
+        uv = np.stack(np.broadcast_arrays(v*.27, .5+.5*u[:,None]),-1)
+        g.sheet("ribbon", tail, SATIN, at-normal, uv.reshape(-1,2), .066,
+                **{k:np.tile(a,(len(v)*len(u),1)) for k,a in pin.items()})
+        g.flower(at + normal*.012, normal, .060, PEACH*1.06, METAL, **pin, petals=7, seg=16)
 
 
 def slipper(g):
