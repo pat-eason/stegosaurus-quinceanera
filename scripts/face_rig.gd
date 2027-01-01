@@ -15,10 +15,10 @@ const MOODS := {
 	&"happy": {"smile": 0.85, "cheek": 0.55, "under": 0.18, "up": 0.25},
 	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.85, "outer": -0.12, "up": 0.32, "furrow": 0.65, "raise": 0.35, "lid": 0.40, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
 	&"embarrassed": {"smile_r": 0.95, "frown_l": 0.50, "press": 0.6, "cheek": 0.75, "blush": 1.0, "inner": 0.8, "outer": -0.08, "up": 0.26, "raise": 0.30, "lid": 0.38, "under": 0.25, "look": Vector2(-0.85, -0.25)},
-	&"hopeful": {"smile": 0.75, "cheek": 0.35, "jaw": 0.16, "inner": 0.65, "up": 0.75, "raise": 0.45, "lid": -0.1, "pupil": 0.95, "look": Vector2(0.15, 0.80)},
+	&"hopeful": {"smile": 0.75, "cheek": 0.35, "jaw": 0.26, "inner": 0.65, "up": 0.75, "raise": 0.45, "lid": -0.1, "pupil": 0.95, "look": Vector2(0.10, 1.10)},
 	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.22, "jaw": 0.84, "up": 0.95, "raise": 0.35, "under": 0.15, "pupil": 0.97},
 	&"startled": {"round_o": 1.0, "jaw": 0.49, "up": 1.3, "raise": 1.0, "lid": -0.3, "pupil": 0.66},
-	&"sad": {"frown": 0.85, "lip_down": 0.10, "chin": 0.9, "inner": 1.1, "outer": -0.65, "furrow": 0.6, "raise": 0.45, "lid": 0.52, "look": Vector2(0.0, -0.45)},
+	&"sad": {"frown": 0.75, "lip_down": 0.10, "chin": 0.9, "inner": 1.1, "outer": -0.65, "furrow": 0.6, "raise": 0.45, "lid": 0.42, "look": Vector2(0.0, -0.45)},
 	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.28, "jaw": 0.95, "lid": 0.71, "under": 1.32, "up": 0.7, "scrunch": 0.6},
 	&"cross": {"frown": 0.5, "press": 0.55, "up": -0.66, "inner": -1.10, "outer": 0.42, "furrow": 1.0, "scrunch": 0.4, "lid": 0.30, "under": 0.25},
 }

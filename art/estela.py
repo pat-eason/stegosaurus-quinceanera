@@ -24,7 +24,7 @@ HINGE = A(*q(134, 513))
 w.bone("hips", "", q(500, 600)); w.bone("chest", "hips", q(330, 600)); w.bone("neck1", "chest", q(238, 606)); w.bone("neck2", "neck1", q(188, 570)); w.bone("head", "neck2", q(152, 528)); w.bone("jaw", "head", HINGE)
 w.bone("tail1", "hips", q(575, 590)); w.bone("tail2", "tail1", q(632, 590)); w.bone("tail3", "tail2", q(688, 588)); w.bone("tail4", "tail3", q(732, 580))
 for n, parent, x, y, side in (("leg_fl", "chest", 272, 672, -72), ("leg_fr", "chest", 272, 672, 72), ("leg_bl", "hips", 512, 620, -80), ("leg_br", "hips", 512, 620, 80)): w.bone(n, parent, q(x, y, side))
-EYE = [A(*q(117, 459, 38.5 * s)) for s in (-1, 1)]; EYE_R = 24.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
+EYE = [A(*q(104, 459, 40 * s)) for s in (-1, 1)]; EYE_R = 24.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
@@ -68,8 +68,6 @@ body = w.part(shape, q(80, 880, -160), q(790, 384, 160), 17500, spine_, body_clo
 def seam(part, line, **more): w.seam(part, line, **{**STITCH, **more})
 s_ = np.linspace(at_x(153), at_x(660), 400)
 for side in (-1, 1): seam(body, lay(shape, *loaf.ray(s_, side * panel(s_)), far=0.45, many=140))
-s_ = np.linspace(at_x(232), at_x(766), 400)
-for side in (-1, 1): seam(body, lay(shape, *loaf.ray(s_, np.pi + side * 0.045 / np.maximum(np.interp(s_, loaf.length, loaf.w), 0.03) * np.clip((at_x(775) - s_) / 0.25, 0.1, 1) * 0.7), far=0.45, many=140), puff=0.0010, slant=0.0, gap=0.034)
 for s in (-1, 1):  # Dark spots grouped over her hips.
     w.patch(body, q(508, 520, 30 * s), (0.80 * s, 0.62, 0.10), lambda a: oval(0.078, 0.092)(a) * (1 + 0.10 * np.sin(2 * a + 1) + 0.08 * np.sin(3 * a)), SPOT, turn=0.5 * s, sew=False, depth=0.13)
     w.patch(body, q(556, 562, 20 * s), (0.95 * s, 0.22, 0.22), lambda a: oval(0.052, 0.108)(a) * (1 + 0.10 * np.sin(2 * a)), SPOT, turn=0.30 * s, sew=False, depth=0.10)
@@ -105,15 +103,15 @@ for s in (-1, 1):
         seam(leg, lay(leg_shape, np.concatenate([c1, np.tile(tube.c[:1], (44, 1)), c2]) * flip, np.concatenate([d1, arc, d2]) * flip, far=0.2), gap=0.030)
         if not front: w.patch(leg, A(*q(540, 606, 70)) * flip, (0.96 * s, 0.10, 0.18), lambda a: oval(0.060, 0.092)(a) * (1 + 0.10 * np.sin(2 * a + 2)), SPOT, turn=0.4 * s, sew=False, depth=0.12)
         for a in (-0.66, 0.02, 0.70):
-            out = A(np.sin(a), 0, -np.cos(a)); c = A(*q(foot, 848, 93)) + out * A(size - 1, 0, size + 6) * K
-            nail = ball((0, 0, 0), (13.5 * K, 19.5 * K, 11 * K)); B = np.stack([A(np.cos(a), 0, np.sin(a)), A(0, 1, 0), -out], 1)
+            out = A(np.sin(a), 0, -np.cos(a)); c = A(*q(foot, 851, 93)) + out * A(size - 4, 0, size + 3) * K
+            nail = ball((0, 0, 0), (15 * K, 18.5 * K, 12 * K)); B = np.stack([A(np.cos(a), 0, np.sin(a)), unit(A(0, 1, 0) - 0.28 * out), -unit(out + A(0, 0.28, 0))], 1)
             w.part((lambda P, nail=nail, c=c, B=B, s=s: smax(nail((P * A(s, 1, 1) - c) @ B), 0.003 - P[:, 1], 0.006)), c * flip - 0.045, c * flip + 0.045, 340, [(w.id(bone), A(0, 0, 0), A(0, 0, 1))], NAIL, voxel=0.0028, lumps=0.0006)
 
 # ---------------------------------------------------------------- plates and spikes
 def spade(wd, h):
     side = spline([(0.33 * wd, -0.030), (0.42 * wd, 0.14 * h), (0.50 * wd, 0.42 * h), (0.40 * wd, 0.68 * h), (0.20 * wd, 0.88 * h), (0.0, h)], 16)
     return np.concatenate([side, side[:-1][::-1] * A(-1, 1)])
-PLATES = []
+PLATES = []; BINDING = tuple(hexa("f08c66"))
 # Root, tilt, height and width as the side drawing shows them. They stand in pairs down both sides of the seam and lean out,
 # so that from the front they open around the biggest one like a fan. side is how far each leans. A pair moves together.
 ROWS = ((212, -0.40, 54, 56, 0.95), (256, -0.30, 80, 80, 0.86), (314, -0.24, 92, 94, 0.70), (378, -0.14, 98, 98, 0.50), (456, 0.06, 122, 128, 0.0), (534, 0.40, 98, 102, 0.50), (589, 0.52, 92, 96, 0.68), (637, 0.44, 54, 60, 0.85))
@@ -126,7 +124,13 @@ for i, x0, slope, tall, wd, side in [(i, *r[:4], r[4] * s) for i, r in enumerate
     f, edge_, creases = slab(base, grow_, turned, spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024)), cup=2.6 * s); PLATES.append((base, grow_, turned, tall, f, i))
     reach = tall / 2 + 0.05; mid = base + grow_ * tall / 2
     p = w.part(f, mid - reach, mid + reach, 3000 if tall > 0.13 else 1700, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0038, lumps=0.0010)
-    for line in creases: w.seam(p, line, closed=True, puff=0.0006, dent=0.0026, sew=False)
+    for line in creases: w.seam(p, line, closed=True, puff=0.0006, dent=0.0026, color=BINDING, gap=0.0125, length=0.0135, thick=0.0018, slant=0.25)
+# The back seam, sewn down both sides of the plates, just clear of their feet.
+s_ = np.linspace(at_x(190), at_x(766), 400); wide = np.maximum(np.interp(s_, loaf.length, loaf.w), 0.03)
+marks = A((227, 541), (284, 520), (339, 490), (398, 452), (455, 428), (534, 460), (609, 543), (689, 567))  # Where the side view must show it.
+out_ = np.abs(lay(shape, np.array([q(a, b) for a, b in marks]), np.tile(A(1, 0, 0), (len(marks), 1)), far=0.45, many=200)[:, 0])
+clear = np.minimum(PchipInterpolator([at_x(190), *at_x(marks[:, 0]), at_x(766)], [0.6 * out_[0], *out_, 0.008])(s_), 0.92 * wide)
+for side in (-1, 1): seam(body, lay(shape, *loaf.ray(s_, np.pi + side * np.arcsin(clear / wide)), far=0.45, many=140), puff=0.0016, slant=0.0, gap=0.030, length=0.019, thick=0.0031)
 for s in (-1, 1):
     for r in (((694, 566, 12, 17), (700, 538, 24, 20), (707, 507, 38, 15.5), (713, 474, 50, 5.5)), ((734, 574, 12, 16), (750, 558, 28, 19), (773, 540, 46, 14.5), (795, 521, 60, 5.5))):
         spike = Chain(rows(*r), belly=A(1, 0, 0), many=40)
