@@ -145,6 +145,18 @@ def skirt(piece, size):
             P -= g.N(t,v)*(.032*(1-smooth(tip,.04,.81)))[...,None]
             if n[-1] not in "bc":
                 P[...,1] -= .021*tip
+        # Turn the front lobes back towards the elbow. Carry a ripple up
+        # the free edge, finishing under the rosette at the shoulder.
+        corner = smooth(abs(t),.75,.94)
+        wave = np.sin(24*v+5*abs(t))+.43*np.sin(39*v+3*abs(t))
+        curl = .027*np.sin(np.pi*v)-.016*v
+        P[...,2] += corner*(curl+.024*wave)
+        P[...,1] += corner*.019*np.sin(7*v)*np.sin(47*t)
+        P[...,1] -= .017*corner*smooth(v,.48,.75)
+        P[...,1] += .018*np.cos(88*abs(t)+.8)*corner*smooth(v,.2,.75)
+        P[...,2] += corner*.018*np.sin(67*abs(t)+.3)*smooth(v,.3,.74)
+        P[...,0] -= corner*np.sign(t)*(.032-.023*wave)*smooth(v,.0,.42)
+        P[...,1] += corner*.011*np.cos(31*t+v*13)
         room(P,t,v)
         gather_seam(P,p["length"],3*p["folds"],g.N(t[0],v[0]))
         j,w = g.weigh(P,t,v)
@@ -166,8 +178,46 @@ def skirt(piece, size):
         if n != "top":
             blossoms(g,P,N,J,W,p["out"],(ROSE,PEACH),METAL,.033,.275)
         scatter(g,P,N,J,W,METAL,24 if n=="top" else 34,.0078,.003)
+    returns(g)
     sash(g)
     return g
+
+
+def returns(g):
+    """Gather the inner facing of each front edge under the shoulder flower."""
+    for sign in (-1,1):
+        # These flounces are seen through the armhole. Carry the upper
+        # ends into the lining, and turn the free edge back round the leg.
+        for start, end, material, tint in (
+                (.02, .98, "gauze", NET_DEEP), (.47, .89, "sheer", GOLD),
+                (.21, .64, "net", NET), (.05, .47, "sheer", SHEER)):
+            run, depth, _ = gathers(2.5,9,14,.28,11)
+            u = np.linspace(0,1,12)[:,None]
+            v = start+(end-start)*u
+            drop = .452-.415*v
+            wave = np.sin(21*v+5*run)
+            radius = .210+.122*smooth(v,0,.83)+.013*wave
+            x = radius + .022*smooth(run,0,.50) - .26*depth*(.4+u*.6)
+            y = drop + .026*run + .009*np.sin(run*33+v*4)
+            z = -.185+.58*run+.021*wave+.045*v
+            z -= .022*smooth(run,.17,0)*np.sin(v*6)
+            grid = np.stack([sign*x,y,z],-1)
+            # Room for the knees in the folds nearest the foot.
+            x = grid[...,0]
+            knee = smooth(run,.22,.41)*smooth(run,.94,.74)
+            flare = .040*knee*smooth(v,.07,.25)*smooth(v,.75,.45)
+            x[:] = sign*(np.maximum(abs(x),.240+.081*smooth(v,.10,.62))+flare)
+            grid[...,1] += (.010*np.sin(32*run)+.007*np.sin(55*run))*u
+            grid[...,1] = np.maximum(grid[...,1]-.035*u,.035)
+            grid[...,2] -= .032*smooth(run,.21,0)*u
+            # Use the columns beside the hind feet as the facing turns back.
+            t,v = np.broadcast_arrays(sign*(.8-.37*run),v)
+            j,w = g.weigh(grid,t,v)
+            if material=="net":
+                net(g,grid,depth,NET_DEEP,tint,w_.at("chest"),j,w)
+            else:
+                g.sheet(material,grid,tint*.92,w_.at("chest"),cloth_uv(grid),
+                        np.repeat(u,len(run)),j,w)
 
 
 def sash(g):
@@ -184,23 +234,30 @@ def shoulders(g):
     """One gathered ribbon from the two sash ends across the bib."""
     # Control points in drawing pixels, from the middle of her chest
     # out over the seam at the top of each foreleg.
-    path = np.array([(232,716,0), (223,705,27), (207,676,44), (203,646,67),
-                     (212,618,88), (232,599,106), (257,586,121),
+    path = np.array([(232,716,0), (223,705,27), (198,683,58), (185,670,87),
+                     (196,657,112), (228,626,127), (257,586,121),
                      (297,579,121), (349,542,120)])
     t = np.linspace(-1, 1, 135)
     mirrored = np.vstack([path[:0:-1]*[1,1,-1], path])
     x, y, side = CubicSpline(np.linspace(-1,1,len(mirrored)), mirrored)(t).T
     mid = np.column_stack(q(x, y, side))
     n = unit(gradient(girl.loaf, mid))
-    mid += n*((.003-girl.loaf(mid))*(1-smooth(abs(t), .24, .40)))[:, None]
+    mid += n*((.003-girl.loaf(mid))*(1-smooth(abs(t), .175, .33)))[:, None]
     tangent = unit(np.gradient(mid, axis=0))
     width = unit(np.cross(tangent, n))
     n = unit(np.cross(width, tangent))
     cloth = []
     for h in np.linspace(-1, 1, 13):
         gather = .0035*np.sin(9*h+6*t) + .002*np.sin(15*h-23*t)
-        cloth.append(mid + .018*h*width + n*(.011*(1-h*h)+gather[:,None]))
+        cap = np.exp(-((abs(t)-.48)/.19)**2)
+        cloth.append(mid + h*(.017+.021*cap)[:,None]*width
+                     + n*(.011*(1-h*h)+gather+.009*cap)[:,None])
     G = np.stack(cloth)
+    # Roll the back edge over the crown of each armhole. The extra
+    # depth is in the outside pleat, leaving the front of the bib low.
+    a = np.linspace(-1,1,13)[:,None]
+    drape = smooth(-a,-.25,1)*np.exp(-((abs(t)-.55)/.135)**2)
+    G += drape[...,None]*np.stack([.040*np.sign(t),-.015+0*t,.021+0*t],1)
     j,w = w_.weigh(girl.body, G.reshape(-1,3))
     g.sheet("ribbon", G, ROSE, w_.at("chest"), j=j, w=w)
     for row in (0,-1):
@@ -217,8 +274,8 @@ def shoulders(g):
         v = np.linspace(0,1,31)
         u = np.linspace(-1,1,11)
         center = CubicSpline([0,.19,.48,.83,1], np.array([
-            q(245,586,-133), q(244,628,-155), q(247,674,-169),
-            q(251,722,-181), q(245,749,-187)]))(v)
+            q(245,586,-133), q(244,628,-164), q(246,674,-188),
+            q(250,722,-200), q(247,749,-213)]))(v)
         across = unit(np.stack([.44+.36*np.sin(5*v), 0*v, -.86+.23*v],1))
         tail = np.stack([center + across*(h*(.016+.018*smooth(v,0,.32)))[:,None]
                          + normal*(.007*np.cos(h*2.6+v*4)+.003*np.sin(9*v+h))[:,None]
