@@ -13,9 +13,12 @@ uniform float grain = 0.8;
 uniform float blush = 0.0;
 // Ambient shadow inside the two felt folds between the brows.
 uniform float furrow = 0.0;
+// Release the resting contact shadow as the mouth rounds.
+uniform float purse = 0.0;
 
 void fragment() {
 	vec3 orm = texture(orm_map, UV).rgb;
+	orm.r = mix(orm.r, max(orm.r, 0.88), purse * COLOR.b);
 	vec3 base = texture(color_map, UV).rgb;
 	// The red channel holds short curved fibers with their own mipmaps.
 	vec2 wool = texture(fibers, UV * 3.7).rg;
