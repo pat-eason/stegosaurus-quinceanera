@@ -11,7 +11,7 @@ w.skin, w.belly = w.looped("c25a78", "ee9db0", 0.45, (1.04, 0.98, 1.0), (0.97, 0
 CORAL, GLOW, VELVET, SHIRT, WOOD, TEAL = w.looped("dc5c3e", "f79a74", 0.4), w.looped("e8894a", "fbbf84", 0.45), w.cloth(plain("0f4f5c", "2f8890")), w.felted("f2e6d0", 0.25), w.cloth(wood("c08c50")), w.looped("1f6a74", "5aa6aa", 0.4)
 DOTS = w.cloth(spotted("1f6c78", "f6ecd8", 0.0420))
 
-w.stand([(0, 0.560, 0.030, 0.110), (0, 0.470, 0.010, 0.120), (0, 0.400, 0.004, 0.150), (0, 0.310, 0.000, 0.176), (0, 0.210, 0.002, 0.200), (0, 0.140, 0.002, 0.170)], w.skin, flat=0.92, tris=2200); w.legs(w.skin)
+w.stand([(0, 0.560, 0.030, 0.110), (0, 0.470, 0.010, 0.120), (0, 0.400, 0.004, 0.150), (0, 0.310, 0.000, 0.176), (0, 0.210, 0.002, 0.200), (0, 0.190, 0.002, 0.150)], w.skin, flat=0.92, tris=2200); w.legs(w.skin)
 # Breeches: a velvet balloon with two cuffs.
 def legs_(P): return np.minimum(ball((0.100, 0.150, 0.0), (0.124, 0.088, 0.135))(P), ball((-0.100, 0.150, 0.0), (0.124, 0.088, 0.135))(P))
 def breeches(P): a = np.arctan2(P[:, 0], -P[:, 2]); return smax(smin(w.trunk(P) - 0.020, legs_(P), 0.035) - 0.0035 * np.cos(17 * a) * np.clip(1 - np.abs(P[:, 1] - 0.2) / 0.12, 0, 1), np.maximum(P[:, 1] - 0.292, 0.088 - P[:, 1]), 0.014)
@@ -38,15 +38,15 @@ for u, l in ((0.075, 0.030), (0.115, 0.026), (0.150, 0.020)): c, d = t.ray(A(u),
 
 # ---------------------------------------------------------------- a round head with a frill like a flower
 K_ = 0.00225; EYE = ((104, 459, 34.5), 20.5); AT = (0, 0.600, -0.105)
-w.kin_face(AT, K_, head_of(crown=((150, 468, 0), (72, 74, 80)), snout=((74, 498, 0), (40, 33, 40)), jaw=((96, 506, 0), (58, 42, 56)), cheek=((112, 498, 56), (38, 36, 32)), bridge=((92, 474, 0), (33, 33, 19)), eye=EYE), EYE, [(13, 420), (20, 414), (27, 412), (34, 413), (40, 418), (46, 425)], w.felted("4a2a28", 0.4), girth=(3.0, 4.6, 5.2, 5.0, 4.0, 2.6))
-w.cord("head", [(0, 0.566, -0.258, 0.026), (0, 0.592, -0.270, 0.0235), (0, 0.620, -0.277, 0.0160), (0, 0.640, -0.280, 0.006)], w.NAIL, 700, lumps=0.0010)
+w.kin_face(AT, K_, head_of(crown=((150, 466, 0), (74, 80, 84)), snout=((88, 494, 0), (38, 33, 36)), jaw=((104, 503, 0), (52, 40, 50)), cheek=((116, 496, 58), (38, 38, 32)), bridge=((92, 474, 0), (33, 33, 19)), eye=EYE), EYE, [(13, 420), (20, 414), (27, 412), (34, 413), (40, 418), (46, 425)], w.felted("4a2a28", 0.4), girth=(3.0, 4.6, 5.2, 5.0, 4.0, 2.6))
+w.cord("head", [(0, 0.560, -0.215, 0.027), (0, 0.588, -0.232, 0.0245), (0, 0.616, -0.243, 0.0165), (0, 0.638, -0.248, 0.006)], w.NAIL, 700, lumps=0.0010)
 for s in (-1, 1): w.cord("head", [(0.072 * s, 0.710, -0.110, 0.034), (0.076 * s, 0.742, -0.125, 0.030), (0.080 * s, 0.772, -0.137, 0.020), (0.081 * s, 0.796, -0.143, 0.007)], w.NAIL, 800, lumps=0.0010)
 fc = A(0, 0.600, 0.060)
-def span(a): u = (np.abs(a) * 9 / (2 * 2.35)) % 1.0; return 0.240 + 0.038 * (1 - np.abs(2 * ((np.abs(a) / 0.522 + 0.5) % 1.0) - 1) ** 1.5)  # Five pointed petals a side.
+def span(a): return 0.246 + 0.044 * (1 - np.abs(2 * ((np.abs(a) / 0.522 + 0.5) % 1.0) - 1) ** 1.1)  # Five pointed petals a side.
 for s in (-1, 1):  # Each half has its own bone, so the frill can flare.
     w.bone("frill%d" % s, "head", (0.10 * s, 0.600, 0.050)); cup = lambda r: 0.55 * r * r
     def half(P, s=s): d = P - fc; r, a = np.hypot(d[:, 0], d[:, 1]), np.arctan2(d[:, 0] * s, d[:, 1]); rim = np.clip((r - span(a) + 0.045) / 0.02, 0, 1); return smax(np.abs(d[:, 2] - cup(r)) * 0.9 - 0.0105 - 0.0065 * rim * (1 - rim * 0.3), np.maximum(r - span(a), np.maximum(-d[:, 0] * s - 0.004, a - 2.45)), 0.010)
-    p = w.part(half, fc + A(-0.02 * s, -0.30, -0.03), fc + A(0.31 * s, 0.31, 0.10), 2600, [(w.id("frill%d" % s), fc, fc + A(0.1 * s, 0, 0))], lambda P, N: (lambda d: np.where(np.hypot(d[:, 0], d[:, 1]) > span(np.arctan2(np.abs(d[:, 0]), d[:, 1])) - 0.042, CORAL, GLOW))(P - fc), voxel=0.0050)
+    p = w.part(half, fc + A(-0.02 * s, -0.30, -0.03), fc + A(0.33 * s, 0.33, 0.11), 2600, [(w.id("frill%d" % s), fc, fc + A(0.1 * s, 0, 0))], lambda P, N: (lambda d: np.where(np.hypot(d[:, 0], d[:, 1]) > span(np.arctan2(np.abs(d[:, 0]), d[:, 1])) - 0.042, CORAL, GLOW))(P - fc), voxel=0.0050)
     spot = lambda a, r, z: fc + np.stack([np.sin(a) * r * s, np.cos(a) * r, cup(r) + z], -1)
     for side in (-1, 1):
         a = np.linspace(0.02, 2.42, 130); w.seam(p, spot(a, span(a) - 0.044, side * 0.013), slant=0.0, gap=0.0165, length=0.0105, thick=0.0020, color=TWINE)

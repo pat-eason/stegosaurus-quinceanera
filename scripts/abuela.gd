@@ -29,7 +29,7 @@ func _ready() -> void:
 	for side: int in [-1, 1]:
 		flop("pin%d" % side, "pin%d" % side, 0.10, 3.2, 0.18, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_X if side > 0 else SkeletonModifier3D.BONE_DIRECTION_MINUS_X)
 	for i in 12:
-		flop("shawl%d" % i, "shawl%d" % i, 0.20, 1.5, 0.20, 0.0, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
+		flop("shawl%d" % i, "shawl%d" % i, 0.20, 0.9, 0.13, 0.0, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
 	merge_parts()
 
 
@@ -47,7 +47,7 @@ func react(_delta: float) -> void:
 		shift("pin%d" % side, Vector3(0.030 * side, 0.016, 0) * fright)
 	for i in 12:
 		var around := (i + 0.5) * TAU / 12.0
-		var stir := 0.022 * sin(clock * 1.3 + around * 2.0) + 0.012 * sin(clock * 2.9 - around)
+		var stir := 0.07 * absf(sin(around)) + 0.030 * sin(clock * 1.3 + around * 2.0) + 0.014 * sin(clock * 2.9 - around) # Out over her arms.
 		turn("shawl%d" % i, Vector3(stir * cos(around), 0, stir * sin(around)))
 
 
