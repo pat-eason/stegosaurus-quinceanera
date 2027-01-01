@@ -118,6 +118,15 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     y += (1.8*np.sin(np.pi*span**1.5)**2 - 5*span**5)*turn
     # Round the rim on the cheek side of the crease.
     x -= 5*np.exp(-((r-9.1)/1.55)**2)*t**8
+    # Pull the lining inside the dimple as the cheeks rise.
+    side -= 6*smooth(r,0,3)*smooth(r,5.6,3)*u*t**5
+    # Grow a pair of round cheek pads outside the smile. Keep the
+    # snout narrow and tuck the very ends of the seam behind the pads.
+    roundness = np.exp(-((r-12.1)/3.0)**2)*t**1.5*smooth(r,6,9)
+    side += 17*roundness*u*(1+.55*c)
+    x -= 10*np.exp(-((r-10.8)/2.1)**2)*t**6
+    y -= roundness*c*np.where(top,21,10)
+    y += 2.8*np.exp(-((r-9)/2.3)**2)*t**6*smooth(r,6,9)
     # The bridge rises between the globes. The dome behind them stays broad.
     shelf = np.exp(-((r-12.7)/2.1)**2)*top*smooth(r,16,13)
     x += 26*shelf*np.sin(np.pi*t)**2
@@ -221,7 +230,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     face.targets["scrunch"] = move(0,-5*np.exp(-((r-9)/2.2)**2)*top*h)
     def blush(P):
         along, down, across = px(P)
-        rose = np.exp(-((along-92)/19)**2-((down-498)/17)**2-((np.abs(across)-70)/16)**2)
+        rose = np.exp(-((along-93)/24)**2-((down-496)/20)**2-((np.abs(across)-81)/18)**2)
         # The same two pinches as the furrow shape, shaded only as they close.
         folds = np.exp(-((down-449)/14)**2-((np.abs(across)-8)/3.9)**2)*smooth(along,125,90)
         # The contact shadow between the rolled lip and cheek only belongs
