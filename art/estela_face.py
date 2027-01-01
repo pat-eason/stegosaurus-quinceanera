@@ -21,6 +21,56 @@ def rings(rows, count):
                       np.stack([b, a+count, b+count], 1)])
 
 
+EYE_AT = (104, 459, 40); EYE_SIZE = 24.5  # Along, down, side, in the drawing's pixels.
+
+
+def head_form(P):
+    """The head as the expressions sheet draws it: soft balls of stuffing run together. Negative inside."""
+    Q = P*np.array([1, 1, 0]) + np.abs(P)*np.array([0, 0, 1])
+    def ball(c, e):
+        q = (Q-np.array(c, float))/np.array(e, float)
+        k = np.linalg.norm(q, axis=1)
+        return k*(k-1)/np.maximum(np.linalg.norm(q/np.array(e, float), axis=1), 1e-6)
+    def join(a, b, k):
+        m = np.clip(.5+.5*(b-a)/k, 0, 1)
+        return b + (a-b)*m - k*m*(1-m)
+    crown = ball((146, 462, 0), (57, 76, 74))
+    snout = ball((63, 501, 0), (52, 39, 59))
+    jaw = ball((82, 523, 0), (60, 44, 63))
+    cheek = ball((110, 503, 54), (36, 31, 31))
+    bridge = ball((92, 474, 0), (33, 34, 19))
+    d = join(crown, join(snout, bridge, 12), 20)
+    d = join(d, jaw, 9)
+    d = join(d, cheek, 16)
+    # A felt cup holds each eye from behind, with its rim highest above.
+    e = Q-np.array(EYE_AT, float)
+    far = np.linalg.norm(e, axis=1)
+    way = np.array([-.66, .36, .66]); way /= np.linalg.norm(way)
+    cup = np.maximum(far-(EYE_SIZE+9.5), e@way-2.5)
+    d = join(d, cup, 7)
+    hollow = EYE_SIZE+2-np.linalg.norm(e-np.array([0, -1.4, 0]), axis=1)
+    d = -join(-d, -hollow, 3)
+    return d
+
+
+def settle(x, y, side, amount, count):
+    """Pulls the face's loops onto the head form and spreads them evenly over it."""
+    P = np.column_stack([x, y, side])
+    start = P.copy()
+    move = amount > 1e-3
+    def pull(P):
+        for _ in range(7):
+            A = P[move]; d = head_form(A); g = np.column_stack([head_form(A+o)-d for o in np.eye(3)*.25])/.25
+            P[move] = A - np.clip(d, -12, 12)[:, None]*g/np.maximum((g*g).sum(1), .25)[:, None]
+        return P
+    P = pull(P)
+    for _ in range(14):
+        G = P.reshape(-1, count, 3)
+        near = (np.roll(G, 1, 1)+np.roll(G, -1, 1))/4 + (np.concatenate([G[:1], G[:-1]])+np.concatenate([G[1:], G[-1:]]))/4
+        P = pull(P + .5*amount[:, None]*(near.reshape(-1, 3)-P))
+    return (start + amount[:, None]*(P-start)).T
+
+
 def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # Each row describes a closed loop. Top, bottom, height at the corner,
     # distance back at top, bottom and corner, half span. The turn at 5 is
@@ -197,16 +247,30 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     bowl = np.exp(-((r-10)/2.3)**2)*~top*np.sqrt(h)*t**2
     x += 19*bowl
     y -= 6*bowl
-    # Measure the dimple on the sloping bulb before pushing it in.
-    # The tint follows the floor of the hollow even when it foreshortens.
-    pit = np.sqrt(((np.abs(side)-24)/8.5)**2 + ((x-21)/12)**2 + ((y-494)/9)**2)
-    relief = (8.5*np.exp(-pit**2)-2*np.exp(-((pit-1.23)/.54)**2))*top
-    y += .55*relief
-    x += .84*relief
-
     # The muzzle is a big ball well out in front of the eyes.
     reach = 6*smooth(r,14,9)
     x -= reach
+
+    # Lay the lips round the front of a ball and carry the smile up to
+    # the cheeks. Both lips take the same move, so the seam stays shut.
+    def seam(v): 
+        line = v.reshape(-1,count)[np.argmin(np.abs(row-5.2))]
+        return np.tile((line+np.roll(line[::-1],count//2+1))/2, len(row))
+    ahead_, out_ = (94-seam(x))/74, np.abs(seam(side))/58
+    swell = 1/np.maximum(np.hypot(ahead_, out_), .3)
+    lips = smooth(r,1,4.5)*smooth(r,12,8.5)
+    grown = np.abs(seam(side))*swell
+    x += lips*(94-seam(x))*(1-swell)
+    x -= lips*14*smooth(x,30,95)
+    side += lips*np.sign(side)*(grown-np.abs(seam(side)))
+    y += lips*(2-12*(np.minimum(grown,58)/58)**2.4)
+    x, y, side = settle(x, y, side, smooth(r,7.3,9.6)*smooth(r,21,19.5), count)
+    # Measure the dimple on the sloping bulb before pushing it in.
+    # The tint follows the floor of the hollow even when it foreshortens.
+    pit = np.sqrt(((np.abs(side)-23.5)/7.5)**2 + ((x-18)/12)**2 + ((y-497)/8)**2)
+    relief = (8.5*np.exp(-pit**2)-2*np.exp(-((pit-1.23)/.54)**2))*top
+    y += .55*relief
+    x += .84*relief
 
     xyz = lambda x,y,s: np.column_stack(q(x,y,s))
     v = xyz(x,y,side)
@@ -229,7 +293,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         ring, height, hollow = pattern.T
         # Follow the roll down and back under each cheek. The last part
         # of the turn mixes the two dyes rather than cutting across the pad.
-        rim = .10 + .32*smooth(ring, 7.7, 11.4)
+        rim = -.16 + .58*smooth(ring, 8.2, 12)
         border = smooth(-height-rim, -.31, .27) * smooth(ring, 15.5, 14)
         if pose is not face:
             # Let the cream lip climb at the corners of a pucker. Feather
@@ -269,17 +333,17 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     cheek = np.exp(-((r-10)/2.9)**2) * t**5
     fold = np.exp(-((r-6)/3.5)**2)*t**5
     upper, lower = lip*top, lip*~top
-    droop = np.exp(-((r-6)/3.5)**2)*t**2.4
+    droop = np.exp(-((r-7)/5.0)**2)*smooth(r,0,3)*smooth(r,16,11)*t**2.4
     # Roll the chin back under the muzzle. The floor turns up gradually
     # into the throat, with the most movement just behind the lip.
     drop = smooth(r, 0, 4)*smooth(r, 15.7, 9.3)*h*~top
     # Unfold the cheek around the open jaw so the mouth is visible
     # from the side as well as from the front.
-    unfold = 14*dimple + 13*cap
-    opened = move(rim - 2*bow + unfold + 13*jaw*h*~top + 10*wrap - 7*drop*smooth(r,6,9),
+    unfold = 2*dimple + 2*cap
+    opened = move(rim - 19*gather*t**2 - 2*bow + unfold + 13*jaw*h*~top + 3*wrap - 7*drop*smooth(r,6,9),
                   -turn*smile_arc + 2*lower_roll - 1.5*bow + corner_lift - 5*upper*h**2
                   + 5*chin_pad - 4*wrap + (46-5*smooth(r,6,10))*drop*(1-.25*t**4)*np.maximum(h,.05)**-.35,
-                  5*influence*u + 9*gather*u*t**2 + 5*chin_pad*u)
+                  2*influence*u + 2*gather*u*t**2 + 2*chin_pad*u)
     # Let the lining climb the sides behind the tongue.
     lining = smooth(r,0,2)*smooth(r,5.5,2.2)
     wall = smooth(r,0,1)*smooth(r,3.4,1.4)*t**3
@@ -291,9 +355,11 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                     "bite":move(14*lower, 2*lower-5*fold),
                     "wide":move(2*fold, -3*fold, 7*influence*u),
                     "puff":move(-6*cheek, 0, 8*u*cheek),
-                    "chin":move(-10*lower, -6*lower)}
-    for name, push in [("smile", move(1*fold, -5*fold, 1*u*fold)),
-                       ("frown", move(-4*fold, 30*droop-14*lip, -9*u*droop)),
+                    "chin":move(-5*lower, -4*lower),
+                    # A nervous wobble. Both lips ride the same wave, so they stay shut.
+                    "wave":move(0, 5.5*smooth(r,2,5)*smooth(r,12,8)*np.sin(side*(1.6*np.pi/58))*smooth(np.abs(side),60,40))}
+    for name, push in [("smile", move(1*fold, -3.5*fold, 1*u*fold)),
+                       ("frown", move(-4*fold, 48*droop-19*lip, -26*u*droop)),
                        ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
@@ -303,7 +369,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     face.targets["scrunch"] = move(0,-5*np.exp(-((r-9)/2.2)**2)*top*h)
     def blush(P):
         along, down, across = px(P)
-        rose = np.exp(-((along-93)/24)**2-((down-496)/20)**2-((np.abs(across)-81)/18)**2)
+        rose = np.exp(-((along-96)/22)**2-((down-496)/20)**2-((np.abs(across)-76)/20)**2)
         # The same two pinches as the furrow shape, shaded only as they close.
         folds = np.exp(-((down-449)/14)**2-((np.abs(across)-8)/3.9)**2)*smooth(along,125,90)
         # Fade from the second wool layout back to the resting one
@@ -371,7 +437,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         return CubicSpline(stations, values)(np.clip(r, 2, 14))
     for key, radius, opening in (("round_o", 18, .50), ("pucker", 11, .24)):
         gather = (18-radius)*smooth(r,11,6)
-        span = profile([29,23,19,18,22,31,42,50,56,61,69,77,82])-gather
+        span = profile([29,23,19,18,22,30,38,44,50,56,64,73,80])-gather
         bridge = profile([489,494,498,499,496,490,482,473,464,457,453,449,443])+gather
         chin = profile([545,540,536,535,538,544,550,556,562,567,570,570,568])-gather
         corner = profile([517,517,517,517,517,517,516,515,514,513,511,509,507])
@@ -396,7 +462,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         level += 7*t**4*np.exp(-((r-8.6)/1.65)**2)
         depth += 6*np.exp(-((r-8.15)/1.22)**2)*smooth(-c,-.3,.85)
         groove = np.exp(-((r-10.85)/1.12)**2)*t**3
-        depth += 4*groove
+        depth += 4*groove + 9*smooth(r,13,9)
         level -= 4*groove
         tube = xyz(depth,level,u*span)
         # Preserve the nostrils and the brow shelf, blending later at the
@@ -458,15 +524,15 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             w.parts.append(p)
             return p
 
-        profile = [(angle,depth) for angle in np.linspace(-2.15,start-.14,16)]
-        profile += [(start-.08,depth+.016),(start-.03,depth+.012),
+        profile = [(angle,depth) for angle in np.linspace(-2.15,start-.34,14)]
+        profile += [(start-.24,depth+.02),(start-.16,depth+.055),(start-.08,depth+.065),(start-.03,depth+.04),
                     (start,depth-.014),(start+.015,depth-.05),(start-.01,.97)]
         shell(profile,felt)
         if sign>0:
             # A line of dark yarn follows the arc of the upper lid. Tuck it
             # beneath the rim while the eyes are open.
             arc = np.linspace(0,2*np.pi,8)
-            cord = shell([(start-.015+.061*np.sin(a),depth+.017+.060*np.cos(a)) for a in arc], dark)
+            cord = shell([(start-.015+.061*np.sin(a),depth+.046+.060*np.cos(a)) for a in arc], dark)
             offset = cord.v+cord.targets["blink_"+name]-center
             cord.targets["blink_"+name] += offset*.12
             cord.v -= offset*.12
