@@ -71,7 +71,14 @@ panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 600, 6
 
 # The face has its own edge loops and follows the head rigidly into the neck.
 px_ball = lambda x, y, side, rx, ry, rs: ball(q(x, y, side), (rs * K, ry * K, rx * K))
-shape = loaf
+def shape(P):
+    # Ease only the underside of the throat. Keep the back, plate roots
+    # and the surface used as a dress form exactly where they were.
+    x, y, side = px(P)
+    Q = P.copy()
+    Q[:, 1] += K * 11 * np.exp(-((x-126)/28)**2-((y-607)/50)**2-(side/43)**2)
+    return loaf(Q)
+
 
 def body_cloth(P, N):
     s, a = loaf.where(P)
@@ -110,7 +117,7 @@ for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
 for s in (-1, 1):
     flip = A(s, 1, 1)
     for bone, spec, foot, size in (("leg_f", ((272, 668, 76, 33), (274, 700, 82, 40), (276, 750, 87, 41), (273, 805, 91, 41), (268, 838, 93, 42)), 262, 45),
-                                   ("leg_b", ((510, 592, 78, 40), (512, 640, 86, 52), (522, 710, 91, 48), (531, 775, 93, 43), (530, 838, 94, 44)), 522, 47)):
+                                   ("leg_b", ((510, 592, 78, 40), (512, 640, 86, 52), (522, 710, 91, 52), (531, 775, 93, 50), (530, 838, 94, 44)), 522, 47)):
         bone += "l" if s < 0 else "r"; front = foot == 262
         tube = Chain(rows(*spec), many=90, belly=A(1, 0, 0), flat=0.96)
         def leg_shape(P, tube=tube, foot=foot, size=size, s=s):

@@ -64,7 +64,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     x = center + (edge-center)*t**(2.45 + .8*np.exp(-((r-8)/3.8)**2))
     # A depression under each cushion marks the corner, then a rolled hem.
     x += 3*np.exp(-((r-5)/1.4)**2)*t**8
-    x -= 2*np.exp(-((r-7.6)/1.3)**2)*h*~top
+    x -= 3.5*np.exp(-((r-7.6)/1.3)**2)*h*~top
+    y -= 1.6*np.exp(-((r-8.8)/.62)**2)*h*~top
     # Narrow the bridge, leave a shelf under each globe. The sides of the
     # forehead sweep back from the eyes as the dome rises.
     x += 24*np.exp(-((r-13)/2.5)**2) * t**1.7 * h * top
@@ -79,6 +80,12 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     side -= 5*dimple*u
     y += 3*dimple
     x += 6*dimple
+    # The cheeks frame the dimple on three sides.
+    pad = np.exp(-((r-10.7)/1.7)**2) * t**9
+    x -= 6*pad
+    side += 3*pad*u
+    y -= 2*pad
+    x += 5*np.exp(-((r-12.8)/1.9)**2)*top*np.sin(np.pi*t)**2
     y += 5*np.exp(-((r-9.6)/1.6)**2)*h*~top
     # Pinch two little nostrils into the nap.
     nostril = np.hypot((np.abs(side)-22)/6.2, (y-498)/7)
@@ -96,7 +103,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
 
     def paint(pattern):
         ring, height, lateral, level = pattern.T
-        jaw = (height < -.10 - .40*smooth(ring, 7, 12)) & (ring < 15)
+        jaw = (height < -.13 - .49*smooth(ring, 7, 12)) & (ring < 15)
         hole = ((abs(lateral)-22)/4.6)**2+((level-499)/5.)**2
         olive = np.where((ring<11) & (hole<1), nostril_felt, green)
         return np.where(ring < 4, mouth, np.where(jaw, cream, olive))
@@ -141,8 +148,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
                        ("cheek", move(-5*cheek, -7*cheek, 4*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
-    dome = np.exp(-((y-430)/19)**2 - (side/30)**2)*smooth(x,125,90)
-    face.targets["furrow"] = move(dome*(10*np.exp(-((np.abs(side)-7)/4.2)**2)-5), 4*dome)
+    dome = np.exp(-((y-426)/21)**2 - (side/30)**2)*smooth(x,125,90)
+    face.targets["furrow"] = move(dome*(11*np.exp(-((np.abs(side)-8)/4.8)**2)-6), 4*dome)
     face.targets["raise"] = move(1.6*dome*np.cos(y*.36), -4*dome)
     face.targets["scrunch"] = move(0,-5*np.exp(-((r-9)/2.2)**2)*top*h)
     def blush(P):
@@ -155,18 +162,25 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     a,b = a.ravel(),b.ravel()
     tx, ty, tz = np.sin(a), np.cos(a)*np.cos(b), np.cos(a)*np.sin(b)
     def tongue(opening):
-        sx = 28*tx
-        along = 63+25*tz + 3*np.exp(-(sx/3.3)**2)
-        level = 539 + opening*(11-12*tz) - (4+opening*10)*ty
-        level += 5*np.exp(-(sx/3.3)**2)*(1-tx**2)
+        sx = 27*tx
+        along = 65+20*tz + 3*np.exp(-(sx/3.3)**2)
+        level = 539 + opening*(15-10*tz) - (4+opening*12)*ty
+        level += 5*np.exp(-(sx/3.6)**2)*(1-tx**2)
         return xyz(along,level,sx)
     tip = Solid(tongue(0),rings(24,48),w.id("head"),pink)
     if np.mean(tip.n[:,0]*tx)<0:
         tip.t = tip.t[:,::-1]
         tip.n = mesh_normals(tip.v,tip.t)
-    tip.lit = .58
+    tip.lit = .60
+    crease = w.cloth(plain("a24a54"))
+    tip.pattern = np.column_stack([tx,ty,tz])
+    tip.paint = lambda a: np.where((np.abs(a[:,0]) < .047) & (a[:,1] > -.18) & (a[:,2] < .50), crease, pink)
     tip.face = face.face
-    tip.targets = {"jaw":tongue(1)-tip.v}
+    def tuck(back, drop):
+        return np.tile([0.,-drop*K,back*K], (len(tip.v),1))
+    tip.targets = {"jaw":tongue(1)-tip.v, "press":tuck(6,-6),
+                   "bite":tuck(12,0), "round_o":tuck(6,9), "pucker":tuck(8,11),
+                   "chin":tuck(5,-3)}
     w.parts.append(tip)
     def morphs(P,N,J):
         return {name:np.zeros_like(P) for name in (*face.targets, "blink_l", "blink_r")}

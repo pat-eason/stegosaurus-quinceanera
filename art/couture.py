@@ -173,5 +173,5 @@ class Atelier:
             at = np.cumsum([0] + [len(p["v"]) for p in pieces]); join[kind] = {k: np.concatenate([p[k] for p in pieces]) for k in ("v", "n", "uv", "uv2", "c", "j", "w")}; join[kind]["t"] = np.concatenate([p["t"] + o for p, o in zip(pieces, at)])
         solid = [(s["v"], s["t"]) for k, s in join.items() if k != "net"] + ([extra] if extra else []); at = np.cumsum([0] + [len(v) for v, _ in solid]); V, T = np.concatenate([v for v, _ in solid]), np.concatenate([t + o for (_, t), o in zip(solid, at)])
         for kind, s in join.items(): s["uv2"][:, 1], s["c"][:, 3] = (shade(s["v"] + n * 0.0015, n, V, T, rays=36, far=0.11) for n in (s["n"], -s["n"])); s["name"], s["both"] = kind, True
-        write_glb(os.path.join(self.girl.out, name + ".glb"), self.bones, list(join.values()), self.girl.grow); np.savez("/tmp/gown_%s.npz" % name, **{k + "_" + q: s[q] for k, s in join.items() for q in ("v", "n", "t", "c", "uv", "uv2")})
+        write_glb(os.path.join(self.girl.out, name + ".glb"), self.bones, list(join.values()), self.girl.grow); np.savez(os.path.join(tempfile.gettempdir(), "gown_%s.npz" % name), **{k + "_" + q: s[q] for k, s in join.items() for q in ("v", "n", "t", "c", "uv", "uv2")})
         print(name, {k: len(s["t"]) for k, s in join.items()}, "%.0fs" % (time.time() - self.began), flush=True)

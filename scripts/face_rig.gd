@@ -25,12 +25,12 @@ const MOODS := {
 ## What her mouth does for each sound. The mood shows through underneath.
 const SOUNDS := {
 	"m": {"press": 1.0, "jaw": 0.0},
-	"f": {"bite": 0.9, "lip_up": 0.55, "jaw": 0.12},
+	"f": {"bite": 0.95, "lip_up": 0.5, "jaw": 0.07},
 	"e": {"wide": 0.85, "jaw": 0.26, "lip_up": 0.25, "lip_down": 0.3},
 	"a": {"jaw": 0.72, "lip_up": 0.2},
 	"o": {"round_o": 1.0, "jaw": 0.50},
 	"u": {"pucker": 1.0, "jaw": 0.24},
-	"s": {"wide": 0.35, "jaw": 0.09, "lip_up": 0.08, "lip_down": 0.12},
+	"s": {"wide": 0.15, "jaw": 0.09, "lip_up": 0.08, "lip_down": 0.12},
 	" ": {"jaw": 0.02},
 }
 const LETTERS := {"b": "m", "m": "m", "p": "m", "f": "f", "v": "f", "e": "e", "i": "e", "y": "e", "a": "a", "h": "a", "o": "o", "u": "u", "w": "u", "q": "u"}
@@ -150,7 +150,7 @@ func act(delta: float) -> void:
 	_show()
 	# Eyes dart to a new spot now and then, and never drift.
 	_dart_in -= delta
-	if _dart_in <= 0.0:
+	if _dart_in <= 0.0 and not _owner.get("posing"):
 		_dart = Vector2(_luck.randf_range(-0.22, 0.22), _luck.randf_range(-0.10, 0.14))
 		_dart_in = _luck.randf_range(0.7, 2.4)
 	for i in _eyes.size():
@@ -186,9 +186,9 @@ func _show() -> void:
 		var up: float = value.call("up" + side)
 		var inner: float = value.call("inner" + side)
 		var outer: float = value.call("outer" + side)
-		_owner.shift("brow" + side, Vector3(0, 0.013 * up, 0.007 * up))
-		_owner.turn("brow" + side, Vector3(0, 0, (inner - outer) * -0.24 * out))
-		_owner.shift("brow_in" + side, Vector3(-0.004 * out * maxf(-inner, 0.0), 0.017 * inner, 0))
+		_owner.shift("brow" + side, Vector3(0, 0.011 * up, 0.010 * up))
+		_owner.turn("brow" + side, Vector3(0, 0, (inner - outer) * -0.17 * out))
+		_owner.shift("brow_in" + side, Vector3(-0.004 * out * maxf(-inner, 0.0), 0.011 * inner, 0.010 * inner))
 		_owner.turn("brow_in" + side, Vector3(0, 0, inner * -0.40 * out))
-		_owner.shift("brow_out" + side, Vector3(0, 0.014 * outer, 0))
+		_owner.shift("brow_out" + side, Vector3(0, 0.014 * outer, 0.008 * outer))
 		_owner.turn("brow_out" + side, Vector3(0, 0, outer * 0.35 * out))
