@@ -8,6 +8,11 @@ const PLATES := 8
 
 ## Her expressions and her talking.
 var face := FaceRig.new()
+## The mood she wears until she starts doing something else.
+var _doing := &"rest"
+## How much longer a fright or a thrill shows through her mood.
+var _passing := 0.0
+var _passing_for := 1.0
 ## Swings her gown.
 var skirt := Skirt.new()
 ## Extra sideways swing of the tail, used by the twirl.
@@ -159,6 +164,50 @@ func pose(delta: float) -> void:
 		_poses[bone_name] = true
 	for bone_name: String in _poses:
 		turn(bone_name, _aims.get(bone_name, Vector3.ZERO))
+	_make_a_face(delta)
 	face.act(delta)
 	if not _gown.is_empty():
 		skirt.act(delta)
+
+
+## Puts a mood on her face. It stays until she cheers, strikes or is sorry.
+func feel(mood: StringName) -> void:
+	_doing = _what_shows()
+	face.mood = mood
+	if _passing <= 0.0:
+		face.also_amount = 0.0
+
+
+## A mood that flashes across her face and fades into the one underneath.
+func flash(mood: StringName, seconds := 0.9) -> void:
+	face.also = mood
+	_passing = seconds
+	_passing_for = seconds
+
+
+## Says a line aloud, in a mood. Empty keeps the mood she is in.
+func speak(line: String, mood := &"") -> void:
+	if mood != &"":
+		feel(mood)
+	face.say(line)
+
+
+func _what_shows() -> StringName:
+	return &"apologetic" if sorry else &"happy" if striking else &"delighted" if cheering else &"rest"
+
+
+func _make_a_face(delta: float) -> void:
+	var doing := _what_shows()
+	if doing != _doing:
+		if doing == &"apologetic" and _doing != &"rest":
+			flash(&"startled", 1.1)
+		feel(doing)
+	if _passing > 0.0:
+		_passing = maxf(_passing - delta, 0.0)
+		face.also_amount = smoothstep(0.0, 0.45, _passing / _passing_for)
+
+
+## Her eyes follow a point, unless her mood makes her look away.
+func look_at_point(point: Vector3) -> void:
+	super(point)
+	face.watching = Vector3.INF if FaceRig.MOODS[face.mood].has("look") else point

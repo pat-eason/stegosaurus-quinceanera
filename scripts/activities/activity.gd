@@ -289,6 +289,15 @@ func stage() -> StageView:
 
 func say(who: String, words: String, mood := &"plain", seconds := 6.0) -> void:
 	game.say(who, words, mood, seconds)
+	if who == "Estela":
+		she_says(words)
+
+
+## Moves her mouth when a line is hers and she is on the set.
+func she_says(words: String) -> void:
+	var her: Variant = get(&"_estela")
+	if is_instance_valid(her) and her is Estela:
+		(her as Estela).speak(words)
 
 
 func wait(seconds: float) -> void:

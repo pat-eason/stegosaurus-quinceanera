@@ -62,7 +62,7 @@ void fragment() {
 			}
 			base *= mix(vec3(0.84, 0.90, 1.0), vec3(1.16, 1.06, 0.88), smoothstep(0.25, 0.75, drift));
 			float hair = (big.r - 0.50) * 1.5 + (small.r - 0.50) * 0.55;
-			base *= max(1.0 + hair * 1.1 * much, 0.15);
+			base *= max(1.14 + hair * 0.95 * much, 0.2);
 			vec3 strand = mix(dye, vec3(dot(dye, vec3(0.33))), 0.15) * 1.35 + vec3(0.24, 0.20, 0.12);
 			base = mix(base, strand, smoothstep(0.58, 0.90, big.r) * 0.75 * much);
 			slope = spread(big, out_way, at, w, 1.55) * 0.55 * much + spread(small, out_way, at, w, 3.4) * 0.35 * much;
@@ -83,12 +83,14 @@ void fragment() {
 		} else if (kind == GLOW) {
 			EMISSION = dye * 1.5;
 		}
-		base *= mix(vec3(0.50, 0.34, 0.32), vec3(1.0), smoothstep(0.0, 0.9, open));
+		// Folds glow with their own color, as thick wool does, instead of going brown.
+		vec3 deep = mix(vec3(0.62, 0.48, 0.46), 0.50 + 0.38 * dye, 0.6);
+		base *= mix(kind == SHORT ? mix(deep, vec3(1.0), 0.45) : deep, vec3(1.0), smoothstep(0.0, 0.75, open));
 		// Folds first, then the hairs on them.
 		NORMAL = normalize(n - mat3(VIEW_MATRIX) * (MODEL_NORMAL_MATRIX * slope));
 	}
 	NORMAL = dented(NORMAL, VERTEX, VIEW_MATRIX, INV_VIEW_MATRIX);
 	ALBEDO = base;
-	AO = mix(0.55, 1.0, open);
+	AO = mix(0.7, 1.0, open);
 	AO_LIGHT_AFFECT = 0.25;
 }

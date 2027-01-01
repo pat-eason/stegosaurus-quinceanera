@@ -152,7 +152,15 @@ Estela, her face and her gown are built by Python scripts in `art/`, which write
 - `python art/estela.py` sculpts her, paints her with scanned wool and writes her face shapes. It takes about ten minutes. `python art/estela.py 1024` makes a quick, coarse one.
 - `python art/estela_dress.py [bell slim bow0 crown0 …]` hangs the gown's ruffles in Blender's cloth simulation and sews on the sequins, flowers and bows. Run it after her body.
 
-`scripts/face_rig.gd` works her face: set `estela.face.mood` to one of `FaceRig.MOODS`, blend a second one with `also` and `also_amount`, and call `estela.face.say("a line")` to make her talk. It blinks and looks around by itself. `scripts/skirt.gd` swings the gown.
+The props are sewn in Blender by `art/props/make.py`, with the kit in `art/props/sewing.py`. Each prop names its shapes, seams and patches, and comes out as one mesh, one picture of its folds, and a list of dyes, so the same prop can be any color. `scripts/props/plush.gd` uses a sewn prop wherever there is one, and the older version built from parts where there isn't yet.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P art/props/make.py -- armchair vacuum
+# The old one beside the new one.
+godot --path . --script res://tools/prop_pair.gd -- <folder> armchair vacuum
+```
+
+`scripts/face_rig.gd` works her face: set `estela.face.mood` to one of `FaceRig.MOODS`, blend a second one with `also` and `also_amount`, and call `estela.face.say("a line")` to make her talk. In scenes, use `estela.feel(mood)`, `estela.flash(mood)` for a quick one, and `estela.speak(line, mood)`. It blinks and looks around by itself. `scripts/skirt.gd` swings the gown.
 
 To look at her:
 

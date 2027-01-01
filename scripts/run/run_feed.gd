@@ -179,7 +179,9 @@ func _fill_sides() -> void:
 	_headline.add_theme_color_override("font_outline_color", Cloth.color(&"rosa"))
 	_headline.add_theme_constant_override("outline_size", 14 if small else 22)
 	_headline.add_theme_constant_override("line_spacing", -8)
-	_hers.tell("Estela", Run.text("estela_cast").estela.stars[str(_feed.stars)], true)
+	var words: String = Run.text("estela_cast").estela.stars[str(_feed.stars)]
+	_hers.tell("Estela", words, true)
+	_estela.speak(words, [&"sad", &"apologetic", &"embarrassed", &"delighted"][_feed.stars])
 
 
 # --- What can be done -------------------------------------------------------

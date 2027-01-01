@@ -14,6 +14,8 @@ const ASKED := [
 	["Her tail", "tail", ["ribbon", "A ribbon"], ["coat", "A little coat"]],
 	["The food", "food", ["pan_dulce", "Pan dulce"], ["cupcakes", "Cupcakes"], ["candy_jar", "A jar of candy"]],
 ]
+## Her face for each question: brave, too bright, letting it go, ashamed.
+const FACES: Array[StringName] = [&"apologetic", &"happy", &"sad", &"embarrassed"]
 const CARD := 4 # Abuela's question, off a card she put her coffee on.
 const CARD_SAYS := "Beside the cake:\n\n1. It’s sweet, but\n    it’s bread\n2. A shell on top\n3. "
 const CARD_ASKS := "I wrote down what goes beside the cake. Then I put my coffee on it. You have young eyes. What does it say?"
@@ -36,6 +38,7 @@ var _talking := 0.0
 var _clock := 0.0
 var _true_side := 0
 var _was_reading := false
+var _relieved := false # She just got what her tail wanted.
 var _stain: Node3D
 var _under: Label3D
 
@@ -144,7 +147,11 @@ func _show() -> void:
 	elif _who is Guest:
 		_who.boing(3.0)
 	if _estela:
-		_estela.cheering = not asking
+		_estela.cheering = false
+		_estela.speak(step.words, FACES[step.ask] if asking else &"happy")
+		if _relieved:
+			_estela.flash(&"delighted", 1.2)
+	_relieved = false
 	Sounds.play(&"pop", 1.1)
 	_write(step, asking)
 	Run.made()["asked"] = _at
@@ -161,8 +168,8 @@ func _look_closer(who: StringName) -> void:
 	if who == &"estela":
 		_wide_in = 0.0 if Party.settings.calm else 2.3
 		if _wide_in > 0.0:
-			middle = Vector3(0, 0.92, 0.3)
-			reach = Vector2(2.3, 1.25)
+			middle = Vector3(0, 0.74, 0.3)
+			reach = Vector2(1.7, 0.92)
 			pitch = -5.0
 			turned = -7.0
 		else:
@@ -269,6 +276,10 @@ func _process(delta: float) -> void:
 	_estela.look_at_point(Vector3(-_true_side * 1.6, 0.6, 1.8))
 	var giving_in := smoothstep(0.8, 1.6, _clock)
 	_estela.rotation.y = PI + _true_side * -0.62 * giving_in
+	# Now and then her eyes slip over to what she wants.
+	var peeking := giving_in >= 1.0 and fmod(_clock, 3.4) < 0.9
+	if peeking:
+		_estela.face.watching = Vector3(_true_side * 1.55, 0.6, -0.4)
 	_estela.tail_swing = _true_side * -0.10 + sin(_clock * 9.0) * 0.16 * giving_in
 
 
@@ -284,6 +295,7 @@ func _choose(what: String, value: String, right: bool) -> void:
 	Sounds.play(&"chime" if right else &"pat")
 	if right:
 		Controls.buzz(0.4)
+	_relieved = right
 	_go_on()
 
 

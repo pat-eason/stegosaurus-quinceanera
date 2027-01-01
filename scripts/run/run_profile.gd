@@ -103,6 +103,7 @@ func _pin(card: int) -> void:
 func _react(card: int) -> void:
 	_estela.sorry = card == 1
 	_estela.cheering = false
+	_estela.feel(&"embarrassed" if card == 1 else &"happy")
 	var wag := _estela.create_tween()
 	for way: float in [0.3, -0.3, 0.25, 0.0]:
 		wag.tween_property(_estela, "tail_swing", way if card >= 2 else way * 0.3, 0.22).set_trans(Tween.TRANS_SINE)

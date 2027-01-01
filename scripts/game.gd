@@ -354,7 +354,7 @@ func _show_prompts() -> void:
 		_pills.remove_child(old)
 		old.queue_free()
 	var list := stage.activity.prompts() if stage.activity else []
-	if _talk.visible and not stage.activity.hands_full():
+	if _talk.visible and stage.activity and not stage.activity.hands_full():
 		list = [[&"confirm", "Go on"]]
 	_pills.visible = Controls.steers() and not list.is_empty() and not watching and not _modal
 	if _pills.visible:

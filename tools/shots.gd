@@ -42,6 +42,8 @@ func _ready() -> void:
 		elif argument.begins_with("--set="): # --set=calm or --set=tilt flips a setting.
 			var key := argument.trim_prefix("--set=")
 			Party.settings[key] = not Party.settings[key]
+		elif argument == "--old-props": # The props as they were, built from parts.
+			Plush.old_ones = true
 		elif argument.begins_with("--puzzle="):
 			Party.made.puzzle = int(argument.trim_prefix("--puzzle="))
 		elif not argument.begins_with("--"):

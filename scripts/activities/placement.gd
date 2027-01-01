@@ -304,6 +304,16 @@ func _react() -> void:
 		vase.puffing = drifting
 	if changes or _held != &"":
 		_sew_feelings(now)
+	if changes and state == State.PLANNING:
+		_she_hopes()
+
+
+## Her face keeps score too: worried while anyone is upset, hopeful while
+## places are still empty, and overjoyed when everybody is happy.
+func _she_hopes() -> void:
+	var placed := _moods.values().filter(func(mood: Array) -> bool: return mood[0] == Puppet.Mood.MET).size()
+	var upset := _moods.values().any(func(mood: Array) -> bool: return mood[0] == Puppet.Mood.UNMET)
+	_estela.feel(&"apologetic" if upset else &"delighted" if placed == _moods.size() else &"hopeful" if placed else &"rest")
 
 
 ## A happy guest's patch is closed with blanket stitch. An unhappy one trails a

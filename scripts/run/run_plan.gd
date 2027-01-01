@@ -446,6 +446,7 @@ func _entrance(take: int) -> bool:
 			aside = try_
 	film.shot(func(t: float) -> Vector3: return _estela.position + ahead * lerpf(3.1, 2.5, t) + side * aside + Vector3(0, 0.26, 0),
 		func(t: float) -> Vector3: return _estela.position + Vector3(0, lerpf(0.24, 0.92, t), 0), Vector2(34, 38), 2.0, {"loose": 0.12})
+	_estela.feel(&"hopeful")
 	hop(_estela, path[0], _secs(0.6), 0.35)
 	_tween(_estela).tween_property(_estela, "rotation:y", 0.0, _secs(0.5))
 	if not await _beat(0.9, take):
@@ -472,7 +473,7 @@ func _entrance(take: int) -> bool:
 		return false
 	_estela.cheering = true
 	Sounds.play(&"chime")
-	_close_up(_estela, Vector3(0.35, 0, 1), Vector2(3.0, 2.1), Vector2(27, 25), 1.6, 0.95)
+	_close_up(_estela, Vector3(0.35, 0, 1), Vector2(3.0, 2.1), Vector2(27, 25), 1.6, 0.84)
 	return await _beat(1.5, take)
 
 
@@ -502,7 +503,7 @@ func _her_twirl(take: int) -> bool:
 	if filmed:
 		if not await _watching(&"papa", 0.95, take):
 			return false
-		_close_up(_estela, Vector3(0.2, 0, 1), Vector2(2.7, 1.95), Vector2(27, 25), 1.5, 0.95)
+		_close_up(_estela, Vector3(0.2, 0, 1), Vector2(2.7, 1.95), Vector2(27, 25), 1.5, 0.84)
 	return await _beat(1.3, take)
 
 
@@ -657,7 +658,7 @@ func _cut_to_faces(after: float, take: int) -> void:
 	var eye := film.stand(feet, 2.7, 0.42, Vector3(0.2, 0, 1), [feet], _in_the_way([papa, _estela]), 1.0)
 	film.shot(func(t: float) -> Vector3: return eye.lerp(feet, 0.12 * t), func(_t: float) -> Vector3: return feet, Vector2(32, 30), 1.2)
 	if await _beat(1.0, take) and film.rolling:
-		_close_up(_estela, Vector3(0.2, 0, 1) - _estela.global_basis.z, Vector2(2.7, 2.2), Vector2(28, 26), 1.6, 0.92)
+		_close_up(_estela, Vector3(0.2, 0, 1) - _estela.global_basis.z, Vector2(2.7, 2.2), Vector2(28, 26), 1.6, 0.82)
 
 
 ## The photo the feed asks for by name.

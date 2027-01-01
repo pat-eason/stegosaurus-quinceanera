@@ -206,6 +206,7 @@ func _entrance(take: int) -> bool:
 		stage().film.shot(func(t: float) -> Vector3: return _estela.position - ahead * lerpf(3.4, 2.7, t) + side * lerpf(1.5, 0.7, t) + Vector3(0, lerpf(0.75, 1.5, t), 0),
 			func(_t: float) -> Vector3: return _estela.position + ahead * 0.9 + Vector3(0, 0.65, 0), Vector2(36, 32), 3.0,
 			{"loose": 0.22, "focus": func(_t: float) -> Vector3: return _estela.position + Vector3(0, 0.7, 0)})
+	_estela.feel(&"hopeful")
 	hop(_estela, path[0], _secs(0.6), 0.35)
 	_tween(_estela).tween_property(_estela, "rotation:y", 0.0, _secs(0.5))
 	if not await _beat(0.75, take):
@@ -223,13 +224,14 @@ func _entrance(take: int) -> bool:
 	_estela.cheering = true
 	Sounds.play(&"chime")
 	if filmed:
-		_close_up(_estela, Vector3(0.35, 0, 1), Vector2(3.4, 2.6), Vector2(30, 27), 1.4, 0.95)
+		_close_up(_estela, Vector3(0.35, 0, 1), Vector2(3.4, 2.6), Vector2(30, 27), 1.4, 0.84)
 	return await _beat(1.35 if filmed else 0.8, take)
 
 
 ## One turn on her mark. Her tail points along (sin, cos) of her angle.
 func _spin(from: float, to: float, seconds: float, take: int) -> bool:
 	_estela.cheering = false
+	_estela.feel(&"laughing")
 	Sounds.play(&"whoosh")
 	var spin := _tween(_estela).set_parallel()
 	spin.tween_property(_estela, "rotation:y", to, _secs(seconds)).from(from).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -805,6 +807,10 @@ func _trip(take: int) -> void:
 	landings.append(_estela.position + Vector3(0, 1.22, 0.55))
 	for i in range(landings.size(), 4):
 		landings.append(home + Vector3(cos(i * 2.2) * 0.8, 0.0, 0.5 + sin(i * 2.2) * 0.4))
+	# Smiling, and very nearly crying.
+	_estela.feel(&"happy")
+	_estela.face.also = &"sad"
+	_estela.face.also_amount = 0.38
 	for i in 4:
 		var shoe := Node3D.new()
 		_leftovers.add_child(shoe)
@@ -893,6 +899,7 @@ func _shoes(take: int) -> bool:
 	var points: Array[Vector3] = [papa.position, _estela.position + Vector3(0, 0.8, 0)]
 	_frame_on(points, 1.0, 1.6)
 	_estela.cheering = false
+	_estela.feel(&"hopeful")
 	for cell in rules.way_to_her(plan, plan[&"papa"]).slice(1):
 		var to := room.center(cell)
 		var way := to - papa.position

@@ -52,7 +52,7 @@ def armchair(w):
 def eye(w, c, way, r, lid, cup, look=(0.0, 0.0), droop=0.25, slope=0.0):
     """A glossy ball in a felt cup, with a sleepy felt lid."""
     B = aim(way); c = A(*c); w.part(at(egg(r, r, r * 0.86), c, B), c - r * 1.1, c + r * 1.1, w.dye("fffaf0", POLISHED), 420, r / 16, 0.0)
-    p = c + B @ A(look[0] * r, look[1] * r, r * 0.66); w.part(at(egg(r * 0.44, r * 0.47, r * 0.24), p, B), p - r * 0.55, p + r * 0.55, w.dye("20151f", POLISHED), 180, r / 24, 0.0)
+    p = c + B @ A(look[0] * r, look[1] * r, r * 0.68); w.part(at(egg(r * 0.54, r * 0.57, r * 0.24), p, B), p - r * 0.55, p + r * 0.55, w.dye("20151f", POLISHED), 180, r / 24, 0.0)
     g = p + B @ A(-r * 0.15, r * 0.17, r * 0.22); w.part(at(egg(r * 0.11, r * 0.11, r * 0.05), g, B), g - r * 0.16, g + r * 0.16, w.dye("fffaf0", POLISHED), 60, r / 50, 0.0)
     def hood(P):
         q = (P - c) @ B; d = np.linalg.norm(q / A(1, 1, 0.9), axis=1) - r * 1.13; return smax(smax(d, -(d + r * 0.17), r * 0.1), (droop * r - q[:, 1]) * 0.9 + q[:, 2] * 0.22 - slope * q[:, 0], r * 0.14)
@@ -86,7 +86,7 @@ def vacuum(w):
     a = np.linspace(0, 2 * np.pi, 140, endpoint=False); ring = np.stack([np.cos(a) * 0.5, 0.175 + 0.02 * np.cos(np.sin(a) * 0.27 * 9), np.sin(a) * 0.5], 1).astype(F); w.sew(body, w.drop(body_f, ring, -np.stack([np.cos(a), 0 * a, np.sin(a)], 1).astype(F)), True, gap=0.031, length=0.040, thick=0.0044, over=belly)
     w.sew(body, w.around(body_f, (0, 0.25, 0), (1, 0, 0), -62, 78, from_=(0, 1, 0))[::-1], False, "whip", gap=0.031, length=0.034, color=WINE)
     for s in (-1, 1):
-        eye(w, (0.098 * s, 0.385, -0.205), (0.16 * s, 0.10, -1), 0.074, rose, wine, (0.14 * s, 0.03), 0.74 + 0.05 * s, -0.17 * s)
+        eye(w, (0.098 * s, 0.385, -0.205), (0.16 * s, 0.10, -1), 0.074, rose, wine, (0.14 * s, 0.03), 0.98, 0.0)
         w.patch(body, oval(0.085, 0.060), (0.175 * s, 0.275, -0.6), (0.35 * s, 0, -1), w.dye("ff9979"), sew=False, thick=0.005, tris=140)
         # Floppy ears, mint inside.
         E = aim((0.75 * s, 0.12, -0.50)) @ turn(z=-26 * s); c = A(0.212 * s, 0.335, 0.0); drop_ = A((0.0, 0.055), (0.045, 0.05), (0.075, 0.0), (0.082, -0.065), (0.055, -0.125), (0.0, -0.150), (-0.055, -0.125), (-0.078, -0.065), (-0.068, 0.0), (-0.045, 0.05)); shape = spline(np.vstack([drop_, drop_[:1]]), 48)[:-1]
@@ -155,7 +155,7 @@ def marigold_pot(w):
     for s in (-1, 1): w.patch(pot, oval(0.085, 0.040), (0.072 * s, 0.100, 0.5), (0, -0.1, 1), leaf_, turned_=28 * s, tris=160, thick=0.006, gap=0.020, length=0.014, color=PEA)
     w.patch(pot, blossom(0.064, 6), (0, 0.128, 0.5), (0, -0.1, 1), pale, tris=420, thick=0.010, gap=0.020, length=0.017, color="fff6db"); w.button((0, 0.128, 0.176), (0, -0.14, 1), 0.021, w.dye(GOLD, POLISHED))
     heads = [(np.sin(t) * 0.182 * k, y, np.cos(t) * 0.182 * k) for t, y, k in ((0.35, 0.435, 1.05), (1.25, 0.49, 1.0), (2.15, 0.445, 1.02), (3.1, 0.50, 1.0), (4.05, 0.445, 1.02), (4.95, 0.485, 1.0), (5.72, 0.42, 1.1))] + [(0.0, 0.575, 0.0), (0.055, 0.535, 0.13), (-0.09, 0.535, 0.075)]
-    colors = [w.dye(c, SHORT) for c in ("ffc345", "fb8d3c", "b", "ffc345", "fb8d3c", "ffc345", "a", "ffc345", "fb8d3c", "b")]
+    colors = [w.dye(c, SHORT) for c in ("ffd257", "ff9a45", "ff7fa8", "ffd257", "ff9a45", "ffe9b8", "a", "ffd257", "ff9a45", "ff7fa8")]
     for k in range(2):  # Two heads are made, and each is used several times.
         f = marigold(k * 2.3); r = 0.098; p = w.part(lambda P, f=f: f(P / r) * r, A(-1.2, -0.45, -1.2) * r, A(1.2, 1.1, 1.2) * r, colors[k], 1500, 0.0032, 0.0008); p.copies = []
         for i, h in enumerate(heads):
