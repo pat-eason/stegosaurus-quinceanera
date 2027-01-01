@@ -292,6 +292,12 @@ class Workshop:
             np.savez(os.environ["SKETCH"], v=v, n=np.concatenate([p.n for p in parts] + [TN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1]]), c=np.concatenate([tint(p) for p in parts] + [TC]),
                      k=np.concatenate([p.jaw(p.v) if p.jaw else np.where(p.j == self.id("jaw"), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV))]), n0=len(parts[0].v))
             say({i: len(p.t) for i, p in enumerate(parts)}); return
+        # Bake an optional second pose into the same atlas. Its triangles
+        # correspond one for one to the original part and are never exported.
+        posed = [i for i,p in enumerate(parts) if hasattr(p, "second_pose")]
+        if posed:
+            real = len(parts)
+            parts = parts + [parts[i].second_pose for i in posed]
         count = 0; V, N, T, J, W, ID = [], [], [], [], [], []
         for i, p in enumerate(parts):
             V.append(p.v); N.append(p.n); T.append(p.t + count); J.append(p.j); W.append(p.w); ID.append(np.full(len(p.v), i)); count += len(p.v)
@@ -300,7 +306,17 @@ class Workshop:
         keep, T, UV = unwrap(V, N, T, SIZE)
         V, N, J, W, ID = V[keep], N[keep], J[keep], W[keep], ID[keep]
         TAN, HAND = tangents(V, N, UV, T)
-        tri, bary = rasterize(UV, T, SIZE); mask = tri >= 0
+        tri, bary = rasterize(UV, T, SIZE)
+        if posed:
+            # A sliver of lip can be thinner than a texel. Give uncovered
+            # corners their own dye before padding from neighbouring charts.
+            for corner in range(3):
+                vertices = T[:,corner]
+                x, y = np.clip((UV[vertices]*SIZE).astype(int), 0, SIZE-1).T
+                missing = (tri[y,x] < 0) & np.isin(ID[vertices], posed + list(range(real,len(parts))))
+                tri[y[missing],x[missing]] = np.flatnonzero(missing)
+                bary[y[missing],x[missing],corner] = 1
+        mask = tri >= 0
         f = T[tri[mask]]; b = bary[mask][:, :, None]
         P, Nm, Tm = (b * V[f]).sum(1), unit((b * N[f]).sum(1)), (b * TAN[f]).sum(1)
         hand, who = HAND[f[:, 0]], ID[f[:, 0]]
@@ -379,6 +395,25 @@ class Workshop:
         TCOL = np.concatenate([TC * (0.45 + 0.55 * dim)[:, None], np.ones((len(TV), 1))], 1)
         part_of = {id(p): i for i, p in enumerate(parts)}; TID = np.array([-1 if isinstance(k, str) else part_of[id(k)] for k in TK])
         flagged = lambda P, own: np.array(sum((np.where(own == i, p.face(P), False).astype(int) for i, p in enumerate(parts) if p.face), np.zeros(len(P), int)), bool)
+        extra = {}
+        if posed:
+            # A chart boundary in either pose needs a split in the game
+            # mesh. Pair indices by triangle corner, retaining bind weights.
+            starts = np.cumsum([0] + [len(p.t) for p in parts])
+            T, alt = T[:starts[real]], T[starts[real]:]
+            second = T.copy()
+            for j,i in enumerate(posed):
+                pick = slice(starts[i], starts[i+1])
+                size = len(parts[i].t)
+                assert np.array_equal(keep[T[pick]]-offsets[i], parts[i].t)
+                assert np.array_equal(keep[alt[:size]]-offsets[real+j], parts[i].t)
+                second[pick] = alt[:size]
+                alt = alt[size:]
+            pairs, remap = np.unique(np.stack([T.ravel(), second.ravel()],1), axis=0, return_inverse=True)
+            T = remap.reshape(T.shape)
+            extra["uv2"] = UV[pairs[:,1]]
+            V, N, J, W, ID, TAN, HAND, UV, keep = (a[pairs[:,0]] for a in (V,N,J,W,ID,TAN,HAND,UV,keep))
+            parts = parts[:real]
         VF, TF = flagged(V, ID), flagged(TV, TID); face_color = blush(V) if blush else None
         if blush and face_color.ndim == 1:
             red = face_color
@@ -408,10 +443,12 @@ class Workshop:
             for mesh, pick in (("Body", tris[~on]), ("Face", tris[on])):
                 if not len(pick): continue
                 keep = np.unique(pick); back = np.zeros(len(face), int); back[keep] = np.arange(len(keep)); part = {k: v[keep] for k, v in arrays.items()}
+                if mesh == "Body":
+                    part.pop("uv2", None)
                 if mesh == "Face" and morphs: part["morphs"] = shapes(part["v"], part["n"], part["j"], part["w"], own[keep], back[pick], source[keep] if source is not None else None)
                 done.append(dict(name=name, mesh=mesh, t=back[pick], **part))
             return done
-        surfaces = pieces("cloth", T, VF, source=keep, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **({"c": face_color} if blush else {}))
+        surfaces = pieces("cloth", T, VF, source=keep, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **extra, **({"c": face_color} if blush else {}))
         surfaces += pieces("thread", TT, TF, own=TID, v=TV, n=TN, j=TJ, w=TW, c=TCOL)
         surfaces.sort(key=lambda s: s["mesh"])
         if self.plume_count:

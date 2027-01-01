@@ -13,17 +13,26 @@ uniform float grain = 0.8;
 uniform float blush = 0.0;
 // Ambient shadow inside the two felt folds between the brows.
 uniform float furrow = 0.0;
-// Release the resting contact shadow as the mouth rounds.
+// Blend in wool laid over the gathered mouth.
 uniform float purse = 0.0;
 
 void fragment() {
 	vec3 orm = texture(orm_map, UV).rgb;
-	orm.r = mix(orm.r, max(orm.r, 0.88), purse * COLOR.b);
+	float gather = purse * COLOR.b;
 	vec3 base = texture(color_map, UV).rgb;
 	// The red channel holds short curved fibers with their own mipmaps.
 	vec2 wool = texture(fibers, UV * 3.7).rg;
 	float fine = texture(fibers, UV * 7.8 + 0.35).r;
 	float hair = wool.r - 0.5 + (fine - 0.5) * 0.8;
+	vec3 bump = texture(normal_map, UV).rgb;
+	if (purse > 0.0) {
+		orm = mix(orm, texture(orm_map, UV2).rgb, gather);
+		base = mix(base, texture(color_map, UV2).rgb, gather);
+		bump = mix(bump, texture(normal_map, UV2).rgb, gather);
+		float nap = texture(fibers, UV2 * 3.7).r - 0.5;
+		nap += (texture(fibers, UV2 * 7.8 + 0.35).r - 0.5) * 0.8;
+		hair = mix(hair, nap, gather);
+	}
 	base *= max(0.0, 1.0 + grain * orm.b * hair);
 
 	base = mix(base, base * vec3(1.6, 0.55, 0.62) + vec3(0.30, 0.03, 0.05), smoothstep(0.05, 0.75, COLOR.r) * blush * 0.9);
@@ -33,7 +42,7 @@ void fragment() {
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	base += (base * 0.65 + 0.075) * rim * rim * rim * halo * orm.b;
 	ALBEDO = base * mix(0.58, 1.0, orm.r);
-	NORMAL_MAP = texture(normal_map, UV).rgb;
+	NORMAL_MAP = bump;
 	NORMAL_MAP_DEPTH = relief;
 	ROUGHNESS = orm.g;
 	SPECULAR = mix(0.5, 0.08, orm.b);

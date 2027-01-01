@@ -13,8 +13,8 @@ extends Node
 const MOODS := {
 	&"rest": {"smile": 0.5, "cheek": 0.15, "lid": 0.28},
 	&"happy": {"smile": 0.85, "cheek": 0.55, "under": 0.18, "up": 0.25},
-	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.85, "outer": -0.45, "furrow": 0.65, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
-	&"embarrassed": {"smile_r": 0.55, "frown_l": 0.22, "press": 0.6, "cheek": 0.55, "blush": 1.0, "inner": 0.8, "outer": -0.35, "raise": 0.30, "lid": 0.22, "under": 0.25, "look": Vector2(0.85, -0.25)},
+	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.85, "outer": -0.12, "up": 0.32, "furrow": 0.65, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
+	&"embarrassed": {"smile_r": 0.55, "frown_l": 0.22, "press": 0.6, "cheek": 0.55, "blush": 1.0, "inner": 0.8, "outer": -0.08, "up": 0.26, "raise": 0.30, "lid": 0.22, "under": 0.25, "look": Vector2(0.85, -0.25)},
 	&"hopeful": {"smile": 0.75, "cheek": 0.35, "jaw": 0.16, "inner": 0.65, "up": 0.75, "raise": 0.45, "lid": -0.1, "pupil": 1.12, "look": Vector2(0.15, 0.80)},
 	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.22, "jaw": 0.84, "up": 0.95, "raise": 0.35, "under": 0.15, "pupil": 1.12},
 	&"startled": {"round_o": 1.0, "jaw": 0.49, "up": 1.3, "raise": 1.0, "lid": -0.3, "pupil": 0.55},
@@ -178,7 +178,11 @@ func _show() -> void:
 			if mat:
 				mat.set_shader_parameter(&"blush", value.call("blush"))
 				mat.set_shader_parameter(&"furrow", value.call("furrow"))
-				mat.set_shader_parameter(&"purse", clampf(value.call("round_o") + value.call("pucker"), 0.0, 1.0))
+				var purse := clampf(value.call("round_o") + value.call("pucker"), 0.0, 1.0)
+				# The cloth and its loose wool shells share the second layout.
+				while mat:
+					mat.set_shader_parameter(&"purse", purse)
+					mat = mat.next_pass as ShaderMaterial
 	var bones := _owner.skeleton
 	_owner.turn("jaw", Vector3(-JAW * value.call("jaw"), 0, 0))
 	for i in 2:

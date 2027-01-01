@@ -9,6 +9,7 @@ uniform float long = 0.0055;
 uniform float density = 450.0;
 // 1 where the painted loops stand up instead of short straight hairs.
 uniform float loops = 0.0;
+uniform float purse = 0.0;
 
 void vertex() {
 	VERTEX += NORMAL * layer * long;
@@ -21,6 +22,11 @@ void fragment() {
 	float edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 orm = texture(orm_map, UV).rgb;
 	vec3 dye = texture(color_map, UV, 0.75).rgb;
+	if (purse > 0.0) {
+		float gather = purse * COLOR.b;
+		orm = mix(orm, texture(orm_map, UV2).rgb, gather);
+		dye = mix(dye, texture(color_map, UV2, 0.75).rgb, gather);
+	}
 	// Keep the outline soft when several strands share one pixel.
 	float fade = 1.0 - smoothstep(0.32, 0.9, pixel);
 	float reach = fract(52.982 * fract(dot(floor(p), vec2(0.06711, 0.00584))));
