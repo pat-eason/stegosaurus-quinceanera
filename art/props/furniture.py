@@ -173,3 +173,130 @@ def papel_picado(w):
             m = (i + 0.5) / n; a, b = yarn(i / n), yarn((i + 1) / n); tilt = np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0])); c = (a + b) / 2; B = turn(z=tilt); p.copies.append((B, c + A(0, 0.002, 0.004), colors[i % 3], 1.0))
             for x in np.linspace(-0.088, 0.088, 6): q = c + B @ A(x, -0.002, 0.006); w.cord(A(q + B @ A(-0.004, -0.013, 0.0), q + B @ A(-0.002, -0.003, 0.0075), q + B @ A(0.003, 0.009, 0.0035), q + B @ A(0.004, 0.013, -0.006)), 0.0029, w.dye("fff2cd", THREAD), (0, 0, 1), 5)
     for s in (0, 1): tassel(w, yarn(s) + A(0.012 * (1 - 2 * s), 0, 0), 0.10, 0.020, w.dye("b", THREAD), w.dye("dark"))
+
+
+@prop
+def stage(w):
+    wine, rose, gold, milk, honey, tan = w.dye(WINE), w.dye(ROSE), w.dye(GOLD), w.dye(MILK), w.dye("d08a4c", WOOD), w.dye("b97340", WOOD)
+    solid(w, block(2.50, 0.19, 1.20, 0.03), (0, 0.098, 0), (1.25, 0.095, 0.6), wine, 700, 0.012)
+    for k in (0, 1):  # Floorboards with soft edges.
+        p = w.part(at(block(2.60, 0.050, 0.180, 0.014), (0, 0, 0)), (-1.31, -0.03, -0.10), (1.31, 0.03, 0.10), (honey, tan)[k], 420, 0.008, 0.0004); p.copies = [(np.eye(3, dtype=F), A(0, 0.213, (i - 3) * 0.186), (honey, tan)[k], 1.0) for i in range(k, 7, 2)]
+    flat = lambda P: P[:, 1] - 0.2375
+    big = star_patch(w, flat, (0, 0.5, 0), (0, 1, 0), 0.44, gold, up=(0, 0, -1), thick=0.007, tris=620, voxel=0.006, gap=0.050, length=0.042)
+    for s in (-1, 1): star_patch(w, flat, (0.90 * s, 0.5, 0), (0, 1, 0), 0.17, w.dye("f6c45e"), up=(0, 0, -1), turned_=14 * s, thick=0.007, voxel=0.005, gap=0.036, length=0.030)
+    boards = w.parts[1]; n = 46
+    for i in range(n): t = 2 * np.pi * i / n; c = A(np.sin(t), 0, np.cos(t)) * 0.525 + A(0, 0.2375, 0); d = A(np.cos(t), 0, -np.sin(t)) * 0.024; w.cord(A(c - d, c - d * 0.5 + A(0, 0.005, 0), c + d * 0.5 + A(0, 0.005, 0), c + d), 0.0056, w.dye(MILK, THREAD), (0, 1, 0), 5)
+    # Swags of cloth along the front, each caught up by a button.
+    for i in range(7):
+        x = (i - 3) * 0.362
+        def swag(P, x=x): u = (P[:, 0] - x) / 0.184; y = P[:, 1] - 0.172; low = 0.118 * np.sqrt(np.clip(1 - u * u, 0, 1)) + 0.004; k = np.clip(-y / np.maximum(low, 0.01), 0, 1); return smax((np.abs(P[:, 2] - 0.618 - 0.020 * np.sin(np.pi * k) - 0.0075 * np.sin(k * 15)) - 0.010) * 0.55, np.maximum(-low - y, y) * 0.7, 0.008)
+        p = w.part(swag, (x - 0.19, 0.03, 0.58), (x + 0.19, 0.19, 0.665), rose, 620, 0.005, 0.0008)
+    for i in range(8): w.button(((i - 3.5) * 0.362, 0.168, 0.634), (0, 0, 1), 0.030, w.dye(GOLD, POLISHED))
+    trim = solid(w, block(2.56, 0.026, 0.030, 0.011), (0, 0.184, 0.618), (1.28, 0.013, 0.015), milk, 260, 0.005); w.sew(trim, A(*[(x, 0.184, 0.633) for x in np.linspace(-1.25, 1.25, 90)]), False, gap=0.048, length=0.028, thick=0.0040, color=ROSE)
+
+
+@prop
+def long_table(w):
+    milk, rose, jade, gold, oak = w.dye(MILK), w.dye(ROSE), w.dye(JADE), w.dye(GOLD), w.dye(OAK, WOOD)
+    for x in (-0.93, 0.93):
+        for z in (-0.27, 0.27): leg(w, x, z, 0.30, 0.046, oak)
+    def drape(P):
+        q = np.maximum(np.abs(P[:, [0, 2]]) - A(1.02, 0.325), 0); side = np.hypot(q[:, 0], q[:, 1]) + np.minimum(np.maximum(np.abs(P[:, 0]) - 1.02, np.abs(P[:, 2]) - 0.325), 0) - 0.062; k = np.clip((0.49 - P[:, 1]) / 0.25, 0, 1); s = np.where(np.abs(P[:, 2]) - 0.325 > np.abs(P[:, 0]) - 1.02, P[:, 0], P[:, 2] + 0.3)
+        return smax(side - 0.010 * k * np.sin(s * 26) - 0.006 * k, np.maximum(P[:, 1] - 0.518, 0.262 + 0.010 * np.cos(s * np.pi / 0.061 * 1.0) - P[:, 1]), 0.022)
+    cloth = w.part(drape, (-1.12, 0.24, -0.42), (1.12, 0.53, 0.42), milk, 4200, 0.0085, 0.0012)
+    w.sew(cloth, w.around(drape, (0, 0.282, 0), (0, 1, 0), from_=(0, 0, 1), many=500), True, gap=0.046, length=0.042, thick=0.0056, color=ROSE)
+    runner = w.part(lambda P: smax(smax(cloth.f(P) - 0.006, -cloth.f(P) - 0.006, 0.004), np.maximum(np.abs(P[:, 2]) - 0.155, 0.45 - P[:, 1]), 0.006), (-1.12, 0.44, -0.17), (1.12, 0.535, 0.17), jade, 1100, 0.007, 0.0006)
+    for s in (-1, 1): w.sew(runner, A(*[(x, 0.524, 0.136 * s) for x in np.linspace(-1.0, 1.0, 120)]), False, "run", gap=0.056, length=0.036, thick=0.0050)
+    for x in (-0.84, 0.84): star_patch(w, runner, (x, 0.9, 0), (0, 1, 0), 0.105, gold, up=(0, 0, -1), turned_=12, thick=0.006, tris=260, gap=0.030, length=0.026)
+    for i in range(7):
+        x = (i - 3) * 0.285
+        for s in (1, -1): z = w.drop(drape, A((x, 0.398, 0.6 * s)), (0, 0, -s))[0]; flower(w, z, (0, 0, s), 0.078, jade if i % 2 else rose, w.dye(GOLD, POLISHED), 6, tris=260)
+
+
+@prop
+def round_table(w):
+    oak, milk, mint, jade = w.dye(OAK, WOOD), w.dye(MILK), w.dye(MINT), w.dye(JADE, THREAD)
+    w.part(turned([(0, 0.275), (0.025, 0.285), (0.05, 0.240), (0.075, 0.125), (0.12, 0.065), (0.17, 0.060), (0.22, 0.090), (0.27, 0.060), (0.32, 0.055), (0.38, 0.20)], 0.01), (-0.3, -0.005, -0.3), (0.3, 0.39, 0.3), oak, 1300, 0.007, 0.0005)
+    ang = lambda P: np.arctan2(P[:, 2], P[:, 0])
+    skirt(w, lambda P: np.hypot(P[:, 0], P[:, 2]) - 0.430, ang, 0.262, 0.430, 0.022, 0.009, 22, mint, 2200, (0.49, 0.49), (22, 0.016))
+    top_f = lambda P: smax(np.hypot(P[:, 0], P[:, 2]) - 0.440 - 0.012 * np.abs(np.cos(ang(P) * 10)) * np.clip((0.44 - P[:, 1]) / 0.06, 0, 1), np.maximum(P[:, 1] - 0.4585, 0.372 + 0.022 * (1 - np.abs(np.cos(ang(P) * 10))) - P[:, 1]), 0.022); top = w.part(top_f, (-0.47, 0.36, -0.47), (0.47, 0.465, 0.47), milk, 2600, 0.0065, 0.0008)
+    w.sew(top, w.drop(top_f, ring(0.7, 0.402), inward()), True, gap=0.046, length=0.038, thick=0.0050, color=JADE)
+    # Crochet, round after round of yarn.
+    for r, n, deep in ((0.110, 8, 0.016), (0.185, 12, 0.014), (0.265, 16, 0.016), (0.350, 20, 0.018)):
+        t = np.linspace(0, 2 * np.pi, n * 8 + 1); rr = r + deep * np.abs(np.sin(t * n / 2)); w.cord(np.stack([np.cos(t) * rr, 0 * t + 0.4605, np.sin(t) * rr], 1).astype(F), 0.0046, jade, (0, 1, 0), 5)
+        t = np.linspace(0, 2 * np.pi, 60); w.cord(np.stack([np.cos(t) * (r - 0.008), 0 * t + 0.4595, np.sin(t) * (r - 0.008)], 1).astype(F), 0.0038, w.dye("3fa79d", THREAD), (0, 1, 0), 5)
+    for i in range(10): t = 2 * np.pi * i / 10; w.cord(A((np.cos(t) * 0.03, 0.4605, np.sin(t) * 0.03), (np.cos(t) * 0.065, 0.462, np.sin(t) * 0.065), (np.cos(t) * 0.10, 0.4605, np.sin(t) * 0.10)), 0.0042, jade, (0, 1, 0), 5)
+
+
+@prop
+def chair(w):
+    jade, oak, gold, honey, milk, brass = w.dye("1f8f86", WOOD), w.dye("a9613a", WOOD), w.dye(GOLD), w.dye("e08f45"), w.dye(MILK), w.dye(GOLD, POLISHED)
+    for x in (-0.18, 0.18): leg(w, x, 0.18, 0.345, 0.034, jade); rod(w, (x, 0.0, -0.195), (x, 0.80, -0.195), 0.030, jade, 320, 0.026); solid(w, egg(0.040, 0.036, 0.040), (x, 0.815, -0.195), 0.042, brass, 200, 0.004, 0.0)
+    for z, y in ((0.18, 0.14), (-0.195, 0.16)): rod(w, (-0.18, y, z), (0.18, y, z), 0.014, jade, 80)
+    for x in (-0.18, 0.18): rod(w, (x, 0.18, -0.19), (x, 0.17, 0.18), 0.014, jade, 80)
+    solid(w, block(0.46, 0.055, 0.46, 0.022), (0, 0.345, 0), (0.23, 0.028, 0.23), oak, 520, 0.006, 0.0004)
+    # A seat woven from fat felt strips, over and under.
+    for i in range(6):
+        for way in (0, 1):
+            u = np.linspace(-0.205, 0.205, 25); v = (i - 2.5) * 0.068; y = 0.3835 + 0.0065 * np.sin((u / 0.068 + 0.5 + i + way) * np.pi) * np.clip((0.21 - np.abs(u)) * 30, 0, 1); rows = np.stack([u, 0 * u + v] if way == 0 else [0 * u + v, u], 1); c = np.stack([rows[:, 0], y, rows[:, 1]], 1).astype(F)
+            def strip(P, c=c, way=way, v=v): a = P[:, 0] if way == 0 else P[:, 2]; b = (P[:, 2] if way == 0 else P[:, 0]) - v; h = P[:, 1] - np.interp(a, u, c[:, 1]); return smax(np.maximum(np.abs(a) - 0.212, np.abs(b) - 0.029), np.abs(h) - 0.0075, 0.010) * 0.85
+            lo, hi = c.min(0) - A(0.034, 0.014, 0.034), c.max(0) + A(0.034, 0.014, 0.034); w.part(strip, lo, hi, (gold if i % 2 else honey) if way == 0 else milk, 260, 0.0045, 0.0006)
+    back = solid(w, block(0.350, 0.170, 0.050, 0.024, 0.010), (0, 0.710, -0.195), (0.175, 0.085, 0.03), w.dye(JADE), 700, 0.005); w.sew(back, face_line(w, back, dense(round_rect(0.315, 0.135, 60, 7), 0.01), (0, 0.710, 0.2)), True, gap=0.036, length=0.030, thick=0.0042)
+    flower(w, (0, 0.710, -0.160), (0, 0, 1), 0.070, w.dye(ROSE), brass, 6, tris=360); rod(w, (-0.18, 0.525, -0.195), (0.18, 0.525, -0.195), 0.020, jade, 120)
+
+
+@prop
+def trunk(w):
+    oak, honey, dark, brass, wine = w.dye("9a5634", WOOD), w.dye("c98348", WOOD), w.dye("5a3146"), w.dye(GOLD, POLISHED), w.dye(WINE)
+    box_ = block(0.840, 0.355, 0.500, 0.026); shell = w.part(lambda P: smax(box_(P - A(0, 0.1795, 0)), -block(0.755, 0.40, 0.415, 0.02)(P - A(0, 0.245, 0)), 0.012), (-0.44, -0.005, -0.27), (0.44, 0.37, 0.27), oak, 1500, 0.0075, 0.0005)
+    w.part(at(block(0.752, 0.016, 0.412, 0.006), (0, 0.052, 0)), (-0.39, 0.03, -0.22), (0.39, 0.07, 0.22), wine, 120, 0.006)
+    def band(f, x, P): return smax(smax(f(P) - 0.012, -f(P) - 0.004, 0.005), np.abs(P[:, 0] - x) - 0.042, 0.008)
+    low_ = lambda P: smax(box_(P - A(0, 0.1795, 0)), P[:, 1] - 0.350, 0.006)
+    for x in (-0.28, 0.28):
+        p = w.part(lambda P, x=x: np.maximum(band(low_, x, P), P[:, 1] - 0.352), (x - 0.06, -0.016, -0.28), (x + 0.06, 0.365, 0.28), dark, 460, 0.006); p.f = lambda P, x=x: band(low_, x, P)
+        for e in (-0.030, 0.030): w.sew(p, A(*[(x + e, y, 0.262) for y in np.linspace(0.03, 0.335, 20)]), False, "run", gap=0.040, length=0.026, thick=0.0036)
+        solid(w, block(0.100, 0.075, 0.022, 0.010), (x, 0.305, 0.268), (0.05, 0.038, 0.011), brass, 160, 0.004, 0.0)
+        for y in (0.325, 0.287): solid(w, egg(0.010, 0.010, 0.007), (x, y, 0.281), 0.011, w.dye("b9781c", POLISHED), 40, 0.002, 0.0)
+    w.part(tube([(-0.10, 0.235, 0.262, 0.018), (-0.07, 0.215, 0.290, 0.020), (0, 0.208, 0.298, 0.022), (0.07, 0.215, 0.290, 0.020), (0.10, 0.235, 0.262, 0.018)], 16), (-0.14, 0.17, 0.23), (0.14, 0.27, 0.33), dark, 360, 0.005)
+    for s in (-1, 1): w.button((0.103 * s, 0.240, 0.266), (0, 0, 1), 0.030, brass)
+    w.patch(shell, round_rect(0.165, 0.115), (-0.135, 0.110, 0.5), (0, 0, 1), w.dye(MINT, CHECKED), turned_=-12, tris=200, gap=0.028, length=0.028, thick=0.0040); star_patch(w, shell, (0.135, 0.105, 0.5), (0, 0, 1), 0.070, w.dye(GOLD), turned_=10, tris=200, gap=0.024, length=0.020)
+    w.piece("lid", (0, 0.36, -0.26))
+    dome = lambda P: smax(smax(np.hypot((P[:, 1] - 0.30) * 1.25, P[:, 2]) - 0.262, 0.362 - P[:, 1], 0.014), np.abs(P[:, 0]) - 0.420, 0.030)
+    hollow = lambda P: smax(np.hypot((P[:, 1] - 0.30) * 1.25, P[:, 2]) - 0.222, np.abs(P[:, 0]) - 0.380, 0.02)
+    lid = w.part(lambda P: smax(dome(P), -hollow(P), 0.01), (-0.44, 0.345, -0.28), (0.44, 0.525, 0.28), honey, 1900, 0.0075, 0.0005)
+    for x in (-0.28, 0.28):
+        p = w.part(lambda P, x=x: band(dome, x, P), (x - 0.06, 0.34, -0.29), (x + 0.06, 0.535, 0.29), dark, 520, 0.006)
+        for e in (-0.030, 0.030): w.sew(p, w.around(p.f, (x + e, 0.37, 0), (1, 0, 0), -78, 78, from_=(0, 1, 0)), False, "run", gap=0.044, length=0.028, thick=0.0038)
+        solid(w, block(0.100, 0.050, 0.020, 0.009), (x, 0.385, 0.268), (0.05, 0.025, 0.01), brass, 130, 0.004, 0.0)
+    star_patch(w, lid, (0, 0.9, 0.06), (0, 1, 0.35), 0.115, w.dye(JADE), up=(0, 0, -1), tris=320, gap=0.032, length=0.028)
+
+
+@prop
+def mirror(w):
+    oak, brass, rose, honey = w.dye("9a5634", WOOD), w.dye("e6a93c", POLISHED), w.dye(ROSE), w.dye("e08f45")
+    for s in (-1, 1):
+        w.part(tube([(0.265 * s, 0.032, -0.165, 0.030), (0.265 * s, 0.060, -0.06, 0.036), (0.265 * s, 0.085, 0, 0.040), (0.265 * s, 0.060, 0.06, 0.036), (0.265 * s, 0.032, 0.165, 0.030)], 16), (0.265 * s - 0.05, -0.005, -0.21), (0.265 * s + 0.05, 0.135, 0.21), oak, 420, 0.006, 0.0)
+        w.part(at(turned([(0.07, 0.032), (0.20, 0.024), (0.24, 0.036), (0.28, 0.024), (0.60, 0.022), (0.66, 0.034), (0.72, 0.022), (0.80, 0.022)], 0.006), (0.265 * s, 0, 0)), (0.265 * s - 0.045, 0.06, -0.045), (0.265 * s + 0.045, 0.81, 0.045), oak, 420, 0.005, 0.0); solid(w, egg(0.042, 0.042, 0.042), (0.265 * s, 0.828, 0), 0.045, brass, 260, 0.004, 0.0)
+    rod(w, (-0.265, 0.175, 0), (0.265, 0.175, 0), 0.022, oak, 120)
+    c = A(0, 0.805, 0); ell = lambda P, a, b: egg(a, b, 9)((P - c) * A(1, 1, 0.0)); frame = w.part(lambda P: np.hypot(ell(P, 0.222, 0.530), (P[:, 2] - 0.012) * 0.9) - 0.038, (-0.28, 0.21, -0.05), (0.28, 1.40, 0.07), rose, 2200, 0.0065)
+    t = np.linspace(0, 2 * np.pi, 200, endpoint=False); w.sew(frame, w.drop(frame.f, np.stack([0.222 * np.cos(t), 0.805 + 0.530 * np.sin(t), 0 * t + 0.3], 1).astype(F), (0, 0, -1)), True, gap=0.048, length=0.050, thick=0.0062)
+    w.part(lambda P: smax(ell(P, 0.205, 0.512), np.abs(P[:, 2] - 0.012) - 0.012, 0.004), (-0.22, 0.28, -0.005), (0.22, 1.33, 0.03), w.dye("bfe3ea", POLISHED), 260, 0.008, 0.0)
+    for x, y, l in ((-0.075, 1.02, 0.15), (-0.015, 1.03, 0.075)): w.cord(A(*[(x + k * l * 0.5, y + k * l, 0.0255) for k in np.linspace(-1, 1, 6)]), A(0.3, 1, 1, 1, 1, 0.3) * 0.009, w.dye("f4fbfa", SATIN), (0, 0, 1))
+    flower(w, (0, 1.338, 0.045), (0, 0.1, 1), 0.098, w.dye(GOLD), w.dye(ROSE, POLISHED), 8, tris=520)
+    for s in (-1, 1): flower(w, (0.105 * s, 1.300, 0.040), (0.2 * s, 0.1, 1), 0.060, w.dye(MINT), brass, 5, tris=300); w.patch(lambda P: P[:, 2] - 0.040, oval(0.05, 0.11), (0.165 * s, 1.235, 0.4), (0, 0, 1), w.dye(LEAF), turned_=52 * s, tris=120, gap=0.024, length=0.016)
+
+
+def star_pinata(w, top, colors, thread):
+    """A seven-pointed star in rows of curled paper fringe, which is felt here too."""
+    hang(w, (0, 0, 0), thread); c = A(0, top, 0); ball = w.part(at(egg(0.200, 0.200, 0.172), c), c - 0.21, c + 0.21, w.dye(colors[0]), 1300, 0.006)
+    for i in range(7):
+        t = 2 * np.pi * i / 7; d = A(-np.sin(t), np.cos(t), 0); R = np.stack([A(np.cos(t), np.sin(t), 0), d, A(0, 0, 1)], 1); dye = w.dye(colors[1 + i % (len(colors) - 1)])
+        def cone(P, R=R): q = (P - c) @ R; y = q[:, 1] - 0.145; r = np.interp(y, [0, 0.285], [0.098, 0.010]); steps = 0.0075 * ((y / 0.048) % 1.0); return smax((np.hypot(q[:, 0], q[:, 2]) - r + steps) * 0.85, np.maximum(-y - 0.02, y - 0.285), 0.012)
+        m = c + d * 0.285; h = np.abs(R) @ A(0.105, 0.165, 0.105) + 0.006; w.part(cone, m - h, m + h, dye, 620, 0.0052, 0.0006)
+        rim = w.part(lambda P, R=R: np.hypot(np.hypot(((P - c) @ R)[:, 0], ((P - c) @ R)[:, 2]) - 0.088, ((P - c) @ R)[:, 1] - 0.158) - 0.016, c + d * 0.158 - np.abs(R) @ A(0.11, 0.02, 0.11) - 0.004, c + d * 0.158 + np.abs(R) @ A(0.11, 0.02, 0.11) + 0.004, w.dye(MILK), 320, 0.005, 0.0006)
+        for k in range(5): t2 = 2 * np.pi * k / 5; e = c + d * 0.425; s = A(np.cos(t2) * 0.02, -0.06 - 0.02 * (k % 2), np.sin(t2) * 0.02); w.cord(A(e, e + d * 0.012 + s * 0.35, e + s + A(0, -0.05, 0)), A(0.006, 0.0075, 0.006), w.dye(colors[1 + (i + k) % (len(colors) - 1)], THREAD), (0, 0, 1), 5)
+    flower(w, c + A(0, 0, 0.168), (0, 0, 1), 0.125, w.dye(MILK), w.dye(GOLD, POLISHED), 8, tris=620, thread=ROSE)
+
+
+@prop
+def pinata(w): star_pinata(w, -1.15, (ROSE, GOLD, JADE, "a05aca", MINT), 0.96)

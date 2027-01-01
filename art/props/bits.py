@@ -65,3 +65,41 @@ def tassel(w, place, long, r, dye, tie, strands=7):
 def rod(w, a, b, r, dye, tris=160, top=None):
     """A straight stick between two places."""
     a, b = A(*a), A(*b); top = r if top is None else top; w.part(tube([(*a, r), (*(a + (b - a) / 3), r + (top - r) / 3), (*(a + (b - a) * 2 / 3), r + (top - r) * 2 / 3), (*b, top)], 4), np.minimum(a, b) - max(r, top) - 0.006, np.maximum(a, b) + max(r, top) + 0.006, dye, tris, max(0.0035, r / 6), 0.0)
+
+
+def skirt(w, edge, along, low, high, flare, pleat, often, dye, tris, reach, swags=None, thick=0.006, voxel=0.006, lumps=0.0006):
+    """Cloth gathered around a table. edge: distance to the table's rim from above. along: how far around it.
+    swags: (how often, how deep) for a hem that is caught up."""
+    def f(P):
+        y = P[:, 1]; k = np.clip((high - y) / (high - low), 0, 1); s = along(P); d = edge(P) - flare * k ** 0.8 - pleat * (0.25 + 0.75 * k) * (np.sin(s * often) + 0.35 * np.sin(s * often * 2.3 + 1)); hem = low + (swags[1] * (1 - np.abs(np.sin(s * swags[0] / 2))) if swags else 0)
+        return smax((np.abs(d) - thick) * 0.72, np.maximum(hem - y, y - high) * 0.8, 0.005)
+    return w.part(f, (-reach[0], low - 0.01, -reach[1]), (reach[0], high + 0.01, reach[1]), dye, tris, voxel, lumps)
+
+
+def heart_shape(r, n=60):
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False); return (np.stack([16 * np.sin(t) ** 3, 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)], 1) * r / 16).astype(F)
+
+
+def hang(w, place, long):
+    """The thread it all hangs from."""
+    c = A(*place); w.cord(A(*[c - A(0, long * k, 0) for k in np.linspace(0, 1, 6)]), 0.0065, w.dye("fff2cd", THREAD), (0, 0, 1))
+
+
+def fringe(w, line, way, long, dye, gap=0.02, r=0.008):
+    """A row of yarn ends along a line, hanging along way."""
+    for p in resample(line, gap, False): l = long * w.luck.uniform(0.85, 1.1); d = unit(A(*way) + w.luck.normal(0, 0.09, 3)); w.cord(A(p, p + d * l * 0.5, p + d * l), A(0.9, 1.05, 0.75) * r, dye, (0.3, 0.2, 1), 5)
+
+
+def bloom(w, place, way, r, dye, heart, tris=420, rows=((1.0, 0.06, 6), (0.68, 0.24, 5), (0.38, 0.40, 4)), turned_=0.0, k=None):
+    """A felt flower with layers of cupped petals. Give it copies to plant it more than once."""
+    B = aim(way) @ turn(z=turned_); c = A(*place)
+    def f(P):
+        q = (P - c) @ B / r; R, t = np.hypot(q[:, 0], q[:, 1]), np.arctan2(q[:, 1], q[:, 0]); d = egg(0.34, 0.34, 0.30)(q - A(0, 0, 0.10))
+        for i, (rim, z, n) in enumerate(rows): petal = np.abs(np.cos(t * n / 2 + i)); edge = rim * (0.74 + 0.28 * petal ** 0.6); up = z + 0.34 * (R / rim) ** 2 * rim - 0.12 * (1 - petal) * R; d = smin(d, smax(np.abs(q[:, 2] - up) * 0.75 - 0.055, R - edge, 0.10), 0.03)
+        return d * r
+    reach = np.abs(B) @ A(r * 1.1, r * 1.1, r * 0.95) + 0.004; p = w.part(f, c - reach, c + reach, dye, tris, r / 24, 0.0006)
+    if heart is not None: solid(w, egg(0.20 * r, 0.20 * r, 0.16 * r), c + B[:, 2] * r * (rows[-1][1] + 0.08), 0.22 * r, heart, 90, r / 18, 0.0, B)
+    return p, B
+def upright(way, spin=0.0):
+    """Turns something built facing +Y toward way."""
+    B = aim(way, (0, 0, 1)) if abs(unit(A(*way))[1]) > 0.95 else aim(way); return np.stack([B[:, 0], B[:, 2], -B[:, 1]], 1) @ turn(y=spin)
