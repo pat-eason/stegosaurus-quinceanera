@@ -26,7 +26,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # distance back at top, bottom and corner, half span. The turn at 5 is
     # doubled back very slightly into itself to keep the lips sealed.
     guides = np.array([
-        [524, 525, 524,  94,  94,  95,  1],
+        [524, 525, 524,  88,  88,  89,  1],
         [508, 541, 522,  86,  87,  96, 27],
         [515, 545, 521,  67,  68,  99, 40],
         [526, 539, 520,  50,  50, 101, 45],
@@ -188,6 +188,12 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         # of the turn mixes the two dyes rather than cutting across the pad.
         rim = .15 + .49*smooth(ring, 7.2, 12.0)
         border = smooth(-height-rim, -.21, .19) * smooth(ring, 15.5, 14)
+        if pose is not face:
+            # Let the cream lip climb at the corners of a pucker. Feather
+            # it up into the green pad on the way back to the cheek.
+            rim = -.09 + .43*smooth(ring, 5.8, 8.2) - .18*smooth(ring, 8.2, 10.4)
+            lip = smooth(-height-rim, -.49, .42)
+            border += (lip-border)*smooth(ring,12.4,10.2)
         jaw = border > .5
         ratio = w.cloths[cream]["base"] / w.cloths[green]["base"]
         tint = 1 + border[:,None]*(ratio-1)
@@ -281,8 +287,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     def tuck(back, drop):
         return np.tile([0.,-drop*K,back*K], (len(tip.v),1))
     tip.targets = {"jaw":tongue(1)-tip.v, "press":tuck(6,-6),
-                   "bite":tuck(12,4), "round_o":tuck(4,-4)*(1+.16*ty-.14*tz)[:,None],
-                   "pucker":tuck(5,-4)*(1+.14*ty-.10*tz)[:,None],
+                   "bite":tuck(12,4), "round_o":tuck(8,1)*(1+.16*ty-.14*tz)[:,None],
+                   "pucker":tuck(15,7)*(1+.14*ty-.10*tz)[:,None],
                    "chin":tuck(5,-3)}
     tip.targets["small"] = tuck(10, 5)
     # Leave a short central gap, with the sides meeting as for MM.
@@ -317,20 +323,33 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         return CubicSpline(stations, values)(np.clip(r, 2, 14))
     for key, radius, opening in (("round_o", 18, .50), ("pucker", 11, .24)):
         gather = (18-radius)*smooth(r,11,6)
-        span = profile([29,23,19,18,21,28,37,46,54,61,66,70,73])-gather
+        span = profile([29,23,19,18,22,30,40,47,51,55,67,77,82])-gather
         bridge = profile([489,494,498,499,496,491,488,484,480,477,472,464,445])+gather
         chin = profile([545,540,536,535,538,544,550,556,562,567,570,570,568])-gather
         corner = profile([517,517,517,517,517,517,516,515,514,513,511,509,507])
         level = corner + h*(np.where(top,bridge,chin)-corner)
         level += (8 - 1.1*(radius/18)**2*c)*smooth(r,11,6)
-        front = profile([55,31,18,11,9,14,20,25,30,41,57,76,93])-gather*.76
-        underneath = profile([55,32,18,11,9,15,23,30,40,54,68,88,105])-gather*.76
-        flank = profile([59,34,20,12,10,17,27,38,55,72,88,103,120])-gather*.76
+        front = profile([55,31,18,11,8,13,20,25,30,41,57,76,93])-gather*.76
+        underneath = profile([55,32,18,10,6,10,22,33,42,54,68,88,105])-gather*.76
+        flank = profile([59,34,20,12,9,16,22,33,57,81,87,98,118])-gather*.76
         depth = np.where(top,front,underneath)
         depth += (flank-depth)*t**2
         # Ease the join between the two halves into one curved section.
         depth -= 4*t**4*np.exp(-((r-10)/2.7)**2)
         depth -= 2*np.exp(-((r-5.8)/1.6)**2)
+        # Roll a lip around the aperture, then tuck the outer edge of
+        # the bulb into the hollow on the inside of each cheek.
+        lip_roll = np.exp(-((r-6.25)/1.1)**2)
+        depth -= (1.5+2*t*t)*lip_roll
+        depth += 3*smooth(r,8,6)
+        depth -= 5*np.exp(-((r-8.4)/1.35)**2)*smooth(c,-.6,.2)
+        curl = np.exp(-((r-6.7)/1.35)**2)
+        level += 4*curl*h*~top
+        level += 7*t**4*np.exp(-((r-8.6)/1.65)**2)
+        depth += 6*np.exp(-((r-8.15)/1.22)**2)*smooth(-c,-.3,.85)
+        groove = np.exp(-((r-10.85)/1.12)**2)*t**3
+        depth += 4*groove
+        level -= 4*groove
         tube = xyz(depth,level,u*span)
         # Preserve the nostrils and the brow shelf, blending later at the
         # sides where the former smile has the most distance to travel.
@@ -346,7 +365,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
             surface = posed + (tube-unswing(tube,opening))*amount[:,None]
             rolled = Solid(surface + [2,0,0], face.t, w.id("head"), green)
             rolled.pattern = face.pattern
-            rolled.paint = lambda pattern: paint(pattern, rolled, 4.45)
+            rolled.paint = lambda pattern: paint(pattern, rolled, 4.62)
             rolled.lit = .52
             face.second_pose = rolled
 
