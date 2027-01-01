@@ -81,11 +81,11 @@ morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE, STIT
 LASH = w.cloth(plain("291e19"))
 for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
     eyelids(w, EYE[i], EYE_WAY[i], EYE_R, n, GREEN, LASH)
-    way_ = np.array([(22, 432), (29, 430), (37, 431), (45, 435), (52, 439), (57, 444)], F)
+    way_ = np.array([(22, 435), (29, 433), (37, 434), (45, 437), (52, 441), (57, 445)], F)
     girth = np.array([4.1, 6.4, 6.7, 6.0, 4.6, 2.8]) * K
     at = forehead(way_[:, 0] * s, way_[:, 1])
     # The felt arches rest on the eye hoods at their outer ends.
-    at[:, 2] = np.minimum(at[:, 2], (np.array([111, 107, 104, 100, 98, 97])-392)*K)
+    at[:, 2] = np.minimum(at[:, 2], (np.array([112, 109, 105, 101, 99, 97])-392)*K)
     at[:, 1] = (866-way_[:, 1])*K
     brow = np.concatenate([at - A(0, 0, 0.45) * girth[:, None], girth[:, None]], 1)
     rib = Chain(brow, many=50, belly=A(0, 0, -1))
