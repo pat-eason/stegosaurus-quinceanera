@@ -85,7 +85,7 @@ def slipper(g):
 
 
 def small_bows(g):
-    for i, (base, up, face, tall, plate) in enumerate(girl.PLATES):
+    for base, up, face, tall, plate, i in girl.PLATES:
         if tall < 0.11: continue
         # Each plate has a different thickness. Set the back of the knot
         # into its own surface on each side of the cupped panel.
@@ -112,7 +112,7 @@ def bow(piece, kind):
 
 def crown(piece, kind):
     """Gold felt points round a stone, edged with beads."""
-    g = start(); c = A(*q(150, 453)); r = 0.065; tip = 0.69; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
+    g = start(); c = A(*q(152, 409)); r = 0.065; tip = 0.42; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
     points = (((0, 0.088, 0.026), (0.66, 0.070, 0.020), (-0.66, 0.070, 0.020), (1.22, 0.056, 0.018), (-1.22, 0.056, 0.018), (1.66, 0.042, 0.013), (-1.66, 0.042, 0.013)), ((0, 0.058, 0.040), (0.95, 0.050, 0.030), (-0.95, 0.050, 0.030)), tuple((a, 0.052, 0.016) for a in np.linspace(-1.5, 1.5, 7)))[kind]
     def flat(s, y):  # Her crown, unrolled.
         d = np.maximum(np.abs(y - 0.010) - 0.010, np.abs(s) - 1.75 * r)

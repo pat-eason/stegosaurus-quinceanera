@@ -34,12 +34,12 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         [535, 531, 519,  33,  33, 102, 49],
         [532, 535, 518,  27,  32,  98, 51],
         [529, 543, 517,  23,  31,  91, 55],
-        [523, 551, 515,  21,  35,  84, 61],
-        [513, 557, 513,  24,  43,  81, 68],
-        [497, 562, 511,  29,  60,  86, 73],
-        [482, 565, 509,  40,  74,  95, 77],
-        [468, 566, 507,  54,  88, 105, 79],
-        [455, 567, 505,  68, 101, 116, 79],
+        [521, 551, 515,  18,  33,  84, 61],
+        [507, 558, 513,  18,  40,  81, 69],
+        [489, 563, 511,  24,  53,  86, 76],
+        [473, 566, 509,  34,  70,  95, 80],
+        [460, 567, 507,  49,  90, 105, 82],
+        [449, 568, 505,  66, 102, 116, 82],
         [438, 568, 503,  82, 112, 126, 80],
         [416, 568, 501,  96, 123, 135, 82],
         [395, 566, 498, 114, 134, 146, 86],
@@ -141,9 +141,9 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # the whole round eye shows from both. Felt comes up to its edge.
     off = np.abs(side)
     rim_ = smooth(r,10,12)*smooth(r,18.5,17)*top
-    beside = np.maximum(off-(40+50*smooth(np.hypot(x-112,(y-459)*.96),21,42)),0)
+    beside = np.maximum(off-(35+55*smooth(np.hypot(x-117,(y-459)*.96),21,42)),0)
     side -= .92*rim_*beside*np.sign(side)
-    ahead = np.maximum(116-95*smooth(np.hypot((off-46)*.9,y-459),19,58)-x,0)
+    ahead = np.maximum(125-99*smooth(np.hypot((off-46)*.9,y-459),19,58)-x,0)
     x += .92*rim_*ahead*smooth(off,20,34)
     # Take the cheek back towards the hinge. The jaw turns up inside
     # the pad, leaving the dark lining visible in profile.
@@ -191,10 +191,14 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     x += 11*np.exp(-((r-9.6)/2.6)**2)*~top*np.sqrt(h)*t**2
     # Measure the dimple on the sloping bulb before pushing it in.
     # The tint follows the floor of the hollow even when it foreshortens.
-    pit = np.sqrt(((np.abs(side)-22)/10.5)**2 + ((x-31)/12)**2 + ((y-494)/11)**2)
+    pit = np.sqrt(((np.abs(side)-24)/8.5)**2 + ((x-21)/12)**2 + ((y-494)/9)**2)
     relief = (8.5*np.exp(-pit**2)-2*np.exp(-((pit-1.23)/.54)**2))*top
     y += .55*relief
     x += .84*relief
+
+    # The muzzle is a big ball well out in front of the eyes.
+    reach = 6*smooth(r,14,9)
+    x -= reach
 
     xyz = lambda x,y,s: np.column_stack(q(x,y,s))
     v = xyz(x,y,side)
@@ -264,8 +268,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # from the side as well as from the front.
     unfold = 14*dimple + 13*cap
     opened = move(rim - 2*bow + unfold + 13*jaw*h*~top + 10*wrap - 7*drop*smooth(r,6,9),
-                  -turn*smile_arc + 2*lower_roll - 1.5*bow + corner_lift - upper*h**2
-                  + 5*chin_pad - 4*wrap + (34-4*smooth(r,6,10))*drop*(1-.25*t**4)*np.maximum(h,.05)**-.35,
+                  -turn*smile_arc + 2*lower_roll - 1.5*bow + corner_lift - 5*upper*h**2
+                  + 5*chin_pad - 4*wrap + (46-5*smooth(r,6,10))*drop*(1-.25*t**4)*np.maximum(h,.05)**-.35,
                   5*influence*u + 9*gather*u*t**2 + 5*chin_pad*u)
     # Let the lining climb the sides behind the tongue.
     lining = smooth(r,0,2)*smooth(r,5.5,2.2)
@@ -305,8 +309,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     tx, ty, tz = np.sin(a), np.cos(a)*np.cos(b), np.cos(a)*np.sin(b)
     def tongue(opening):
         sx = 27*tx
-        along = 72+(20+opening*7)*tz + opening*2 + 3*np.exp(-(sx/3.3)**2)
-        level = 536 + opening*(18-15*tz) - (4+opening*14)*ty
+        along = 67+(20+opening*7)*tz + opening*2 + 3*np.exp(-(sx/3.3)**2)
+        level = 536 + opening*(14-15*tz) - (4+opening*14)*ty
         level -= opening*6*np.maximum(-ty,0)**2
         level += 4*np.exp(-(sx/3.6)**2)*(1-tx**2)
         return xyz(along,level,sx)
@@ -367,8 +371,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         front = profile([55,31,18,11,8,13,20,25,30,41,57,76,93])-gather*.76
         underneath = profile([55,32,18,10,6,10,22,33,42,54,68,88,105])-gather*.76
         flank = profile([59,34,20,12,9,16,22,33,57,81,87,98,118])-gather*.76
-        depth = np.where(top,front,underneath)
-        depth += (flank-depth)*t**2
+        depth = np.where(top,front,underneath) + .5*reach
+        depth += (flank+.5*reach-depth)*t**2
         # Ease the join between the two halves into one curved section.
         depth -= 4*t**4*np.exp(-((r-10)/2.7)**2)
         depth -= 2*np.exp(-((r-5.8)/1.6)**2)

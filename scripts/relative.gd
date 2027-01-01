@@ -151,9 +151,9 @@ func _grow_fuzz(mat: ShaderMaterial, folder: String) -> void:
 
 
 ## A smooth, glossy eye with a smaller pupil than the guests have.
-func add_eye(parent: Node3D, at: Vector3, radius: float, turned := Vector3.ZERO, roundness := 0.75) -> GooglyEye:
+func add_eye(parent: Node3D, at: Vector3, radius: float, turned := Vector3.ZERO, roundness := 0.75, pupil := 0.45) -> GooglyEye:
 	var eye := GooglyEye.create(radius)
-	eye.pupil = 0.45
+	eye.pupil = pupil
 	eye.glow = 0.18
 	eye.deep = roundness
 	eye.position = at

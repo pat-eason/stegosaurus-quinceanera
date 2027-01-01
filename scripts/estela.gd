@@ -45,7 +45,7 @@ func _ready() -> void:
 	finish_bones()
 	var head := holder_at_origin("head")
 	for side: int in [-1, 1]:
-		add_eye(head, Vector3(0.079360 * side, 0.807488, -0.551552), 0.048608, Vector3(0, -0.10 * side, 0), 1.0)
+		add_eye(head, Vector3(0.076384 * side, 0.807488, -0.545600), 0.048608, Vector3(0, -0.10 * side, 0), 1.0, 0.40)
 	flop("tail2", "tail4", 0.16, 3.4, 0.35, 0.10, SkeletonModifier3D.BONE_DIRECTION_PLUS_Z)
 	for i in PLATES:
 		flop("plate%d" % i, "plate%d" % i, 0.2, 3.6, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
