@@ -38,7 +38,7 @@ static func take(under: Node) -> void:
 		air.environment.background_color = [Color("f7b3c8"), Color("8fd0e6"), Color("ffcf73"), Color("a9d68f"), Color("d3bdf0"), Color("ffc3a0"), Color("9fdccf")][i]
 		var guest := Guest.create(WHO[i])
 		studio.add_child(guest)
-		var high: float = {&"cousins": 0.42, &"tio": 0.72, &"abuela": 0.74}.get(WHO[i], 0.84)
+		var high: float = {&"cousins": 0.38, &"tio": 0.50, &"abuela": 0.74}.get(WHO[i], 0.84)
 		var far := 2.9 if WHO[i] == &"cousins" else 2.1
 		camera.position = Vector3(0.25, high + 0.12, -far)
 		camera.look_at(Vector3(0, high, 0))

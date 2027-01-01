@@ -2,6 +2,9 @@ class_name Guest
 extends Node3D
 ## Moves a guest, the three cousins or the cake around the room. Faces -Z.
 
+## Who says what when the cousins talk: CHISPA plans, BETÚN looks out, MIGAJA has crumbs on.
+const COUSINS := {"CHISPA": 0, "BETÚN": 1, "MIGAJA": 2}
+
 var kind: StringName
 var dancing := false
 var running := false
@@ -17,6 +20,8 @@ var _puppets: Array[Puppet] = []
 var _clock := 0.0
 var _bounce := 0.0
 var _bounce_speed := 0.0
+var _turns: Array[Array] = [] # [cousin, words] still to be said.
+var _turn_left := 0.0
 
 
 static func create(guest_kind: StringName) -> Guest:
@@ -73,22 +78,33 @@ func puppet() -> Puppet:
 ## Says a line with lips and brows. False for those who can't yet.
 func speak(words: String, with := &"") -> bool:
 	var who := puppet() as Kin
-	if who:
+	if kind == &"cousins":
+		_turns.clear()
+		_turn_left = 0.0
+		for word in words.split(" ", false):
+			var named: int = COUSINS.get(word.trim_suffix(":"), -1) if word.ends_with(":") else -1
+			if named >= 0:
+				_turns.append([named, ""])
+			else:
+				if _turns.is_empty():
+					_turns.append([0, ""])
+				_turns[-1][1] += word + " "
+	elif who:
 		who.speak(words, with)
 	return who != null
 
 
 ## Only the face: the body goes on with what it was doing.
 func look(with: StringName, tears := false) -> void:
-	var who := puppet() as Kin
-	if who:
-		who.feel(with)
-		who.weeping = tears
+	for who: Puppet in _puppets:
+		if who is Kin:
+			who.feel(with)
+			who.weeping = tears
 
 
 ## How high the face is, for cameras.
 func face_height() -> float:
-	return {&"cousins": 0.45, &"abuela": 0.74}.get(kind, 0.86)
+	return {&"cousins": 0.38, &"tio": 0.52, &"abuela": 0.74}.get(kind, 0.86)
 
 
 func look_at_point(point: Vector3) -> void:
@@ -122,6 +138,11 @@ func get_eaten() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _turns.is_empty():
+		_turn_left -= delta
+		if _turn_left <= 0.0:
+			var turn: Array = _turns.pop_front()
+			_turn_left = (_puppets[turn[0]] as Kin).say(turn[1]) + 0.12
 	if not Pace.ticks(delta):
 		if not carried:
 			_body.global_transform = _held
