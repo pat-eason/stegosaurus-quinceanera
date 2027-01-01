@@ -8,7 +8,7 @@ import estela as girl
 from scipy.interpolate import PchipInterpolator, CubicSpline
 
 q, K, w_ = girl.q, girl.K, girl.w
-NET, NET_DEEP, GOLD, SHEER, ROSE, SATIN, PEACH, LIP, METAL, GEM, FELT_GOLD = (hexa(k) for k in ("efaaa6", "c07874", "e59a45", "f0ab9c", "f3a6a4", "ee9fa5", "ffbd9c", "fbb2b4", "e8b650", "d95f86", "dca53a"))
+NET, NET_DEEP, GOLD, SHEER, ROSE, SATIN, PEACH, LIP, METAL, GEM, FELT_GOLD = (hexa(k) for k in ("efaaa6", "c07874", "ec9e31", "ffb690", "f3a6a4", "ee9fa5", "ffbd9c", "ffacae", "ecad34", "d95f86", "dca53a"))
 
 
 def waist(t):
@@ -60,12 +60,12 @@ def skirt(piece, size):
             ("net1c", .34, .632, 2.05, 30, .061, 18)):
         plan[name] = g.ruffle(name, start_v, end_v, fullness, full(folds), stand,
                               rows=11, per=16, jitter=.38, seed=seed)
-    plan["gold2"] = g.ruffle("gold2", .47, .836, 1.72, full(20), .060, 14, 20,
-                             seed=3, scallops=(full(17),.065))
-    plan["gold1"] = g.ruffle("gold1", .105, .407, 1.70, full(18), .078, 13, 20,
-                             seed=4, scallops=(full(15),.060))
-    plan["top"] = g.ruffle("top", .005, .223, 1.58, full(18), .069, 10, 18,
-                           seed=9, scallops=(full(14),.056))
+    plan["gold2"] = g.ruffle("gold2", .47, .84, 1.92, full(19), .062, 15, 24, jitter=.16,
+                             seed=3, scallops=(full(19),.098))
+    plan["gold1"] = g.ruffle("gold1", .105, .418, 1.90, full(16), .080, 13, 24, jitter=.17,
+                             seed=4, scallops=(full(16),.092))
+    plan["top"] = g.ruffle("top", .005, .25, 1.72, full(15), .084, 11, 24, jitter=.18,
+                           seed=9, scallops=(full(15),.084))
     cloth = {"net": (0.0075, 0.9), "gold": (0.016, 0.9), "top": (0.016, 0.9)}
     hung = hang({n: dict(G=p["G"], H=p["H"], mass=cloth[n.rstrip("12bc")][0], bend=cloth[n.rstrip("12bc")][1], frames=24) for n, p in plan.items()})
     tri = np.linspace(-1, 1, 120); G = np.stack([g.D(tri, v, -0.012) for v in np.linspace(0.02, 0.97, 16)]); G[..., 1] = np.maximum(G[..., 1], 0.02); V = np.repeat(np.linspace(0.02, 0.97, 16), 120); j, w = g.weigh(G, np.tile(tri, 16), V)
@@ -102,17 +102,17 @@ def skirt(piece, size):
         # despite the outward lift of the folds on the sloping support.
         v = p["v"]
         level = g.D(p["t"],v)[...,1]
-        P[...,1] = level + .23*(P[...,1]-level) + .009*np.sin(23*p["t"] + v*6)
+        P[...,1] = level + (.23 if n.startswith("net") else .36)*(P[...,1]-level) + .009*np.sin(23*p["t"] + v*6)
         r, m = P.shape[:2]; P[..., 1] = np.maximum(P[..., 1], 0.005); j, w = g.weigh(P, p["t"], p["v"]); k = np.repeat(np.linspace(0, 1, r), m); uv = np.stack([np.tile(p["S"], (r, 1)), np.linspace(0, 1, r)[:, None] * np.linalg.norm(np.diff(P, axis=0), axis=2).sum(0)[None]], -1).reshape(-1, 2)
         if n.startswith("net"):
             outer = n[-1] in "bc"; deep = (p["out"] / p["out"].max())[None, :] * np.ones((r, 1)); tone = NET_DEEP + (NET * (1.06 if outer else 0.96) - NET_DEEP) * (0.30 + 0.70 * smooth(deep, 0.05, 0.7))[..., None] * (0.90 + 0.10 * np.linspace(0, 1, r))[:, None, None]
             g.sheet("net" if outer else "gauze", P, tone, w_.at("hips"), uv, k, j, w); continue
-        thin = smooth(wool(P, 11), 0.36, 0.66) * (0.35 if n != "top" else 1.0); tone = GOLD + (SHEER - GOLD) * thin[..., None] if n != "top" else hexa("efb3a8") + (GOLD - hexa("efb3a8")) * (0.35 * (1 - thin))[..., None]
-        N = g.sheet("sheer", P, tone, w_.at("hips"), uv, k, j, w); g.hem(P, N, p["t"], p["v"], j, w, LIP, METAL); J, W = j.reshape(r, m, 4), w.reshape(r, m, 4); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[-1], axis=0), axis=1))])
+        thin = smooth(wool(P, 11), 0.36, 0.66) * (0.22 if n != "top" else 1.0); tone = GOLD + (SHEER - GOLD) * thin[..., None] if n != "top" else hexa("fc9e9a") + (GOLD - hexa("fc9e9a")) * (0.18 * (1 - thin))[..., None]
+        N = g.sheet("sheer", P, tone, w_.at("hips"), uv, k, j, w); g.hem(P, N, j, w, LIP, METAL, small=n=="top"); J, W = j.reshape(r, m, 4), w.reshape(r, m, 4); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[-1], axis=0), axis=1))])
         if n != "top":
-            for d in np.arange(0.06, far[-1] - 0.03, 0.190):
-                i = int(np.searchsorted(far, d + g.luck.uniform(-0.035, 0.035))); i = min(i, m - 1); i = max(range(max(i - 9, 0), min(i + 10, m)), key=lambda c: p["out"][c]); row = int(r * g.luck.uniform(0.70, 0.84)); g.flower(P[row, i] + N[row, i] * 0.004, N[row, i], 0.0385 * g.luck.uniform(0.9, 1.08), (ROSE if g.luck.random() < 0.72 else PEACH) * 1.02, METAL, J[row, i], W[row, i])
-        for _ in range(int(far[-1] * (46 if n != "top" else 34))):  # Loose gold, thinning toward her waist.
+            for d in np.arange(0.06, far[-1] - 0.03, 0.295):
+                i = int(np.searchsorted(far, d + g.luck.uniform(-0.035, 0.035))); i = min(i, m - 1); i = max(range(max(i - 9, 0), min(i + 10, m)), key=lambda c: p["out"][c]); row = int(r * g.luck.uniform(0.66, 0.81)); g.flower(P[row, i] + N[row, i] * 0.004, N[row, i], 0.0335 * g.luck.uniform(.86, 1.08), (ROSE if g.luck.random() < 0.91 else PEACH) * 1.02, METAL, J[row, i], W[row, i])
+        for _ in range(int(far[-1] * (34 if n != "top" else 24))):  # Loose gold, thinning toward her waist.
             i, row = g.luck.integers(2, m - 2), int((r - 2) * g.luck.power(2.2)); at = P[row, i] + N[row, i] * 0.004
             if g.luck.random() < 0.34: g.sequin(at, N[row, i], 0.0078 * g.luck.uniform(0.8, 1.1), METAL, J[row, i], W[row, i], 8)
             else: g.bead(at, 0.0030 * g.luck.uniform(0.8, 1.4), METAL, J[row, i], W[row, i])

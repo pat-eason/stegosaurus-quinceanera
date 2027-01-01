@@ -133,20 +133,49 @@ class Atelier:
         X, Y, S = candy(fullness, folds, per, jitter, seed); run = self.around((v0 + v1) / 2); t = np.interp(ends + X * (1 - 2 * ends), run / run[-1], self.t); m = len(X); G, V = [], []
         cut = np.zeros(m)
         if scallops:
-            luck = np.random.default_rng(seed + 3); edges = np.cumsum(np.concatenate([[0], 1 + luck.uniform(-0.22, 0.22, scallops[0])])); edges /= edges[-1]; i = np.clip(np.searchsorted(edges, X, "right") - 1, 0, scallops[0] - 1); u = (X - edges[i]) / (edges[i + 1] - edges[i]); cut = scallops[1] * (1 - np.sin(np.pi * np.clip(u, 0, 1)) ** 0.70)
+            # Each lobe is cut on the bias between two inward folds.
+            # Use fabric distance around the turn so the high points stay
+            # sharp and the bottoms round after the cloth is gathered.
+            phase = np.arange(m)*scallops[0]/(m-1)
+            u = phase % 1
+            cut = scallops[1]*(1-np.sqrt(4*u*(1-u)))
         for k in np.linspace(0, 1, rows):
             v = v0 + (v1 - cut - v0) * k; long = np.interp(v, np.linspace(0, 1.1, 23), [self.around(q)[-1] for q in np.linspace(0, 1.1, 23)]); deep = 0.30 + 0.70 * smooth(k, 0, 0.75) * flare
             tuck = smooth(np.abs(t), 0.73, .93)  # Both front edges turn under.
             G.append(self.D(t, v) + self.N(t, v) * (((off * smooth(k, -.06, .75) + 0.004) + (Y - Y.min() * 0.5) * long * deep) * (1 - tuck) + 0.003 * tuck)[:, None]); V.append(v + 0 * X)
         G = np.stack(G); G[..., 1] = np.maximum(G[..., 1], 0.007); q = np.linspace(-1, 1, 90); bend = smooth(np.abs(q), 0.73, .93)[:, None]; H = np.stack([self.D(q, v) + self.N(q, np.full(90, v)) * ((off * smooth((v - v0) / (v1 - v0), -.06, .75)) * (1 - bend) - 0.010 ) for v in np.linspace(max(v0 - 0.03, 0.02), min(v1 + 0.05, 1.04), 16)])
         return dict(G=G, H=H, t=np.tile(t, (rows, 1)), v=np.stack(V), S=S * run[-1], out=Y - Y.min())
-    def hem(self, P, N, t, v, j, w, felt, gold, cord=0.0068, gap=0.0138, size=0.0092):
-        """A bumpy felt lip under a row of sequins."""
-        rows, m = P.shape[:2]; edge_ = P[-1]; far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(edge_, axis=0), axis=1))]); n = N[-1]; J, W = j.reshape(rows, m, 4), w.reshape(rows, m, 4)
-        at = np.arange(0, far[-1], 0.0052); g = lambda a: np.stack([np.interp(at, far, a[:, k]) for k in range(a.shape[1])], 1); i = np.clip(np.searchsorted(far, at), 0, m - 1); line, nn = g(edge_), unit(g(n))
-        self.tube("fleece", line, cord * (0.80 + 0.34 * np.abs(np.sin(np.pi * at / 0.021))), felt[None] * (0.90 + 0.16 * np.abs(np.sin(np.pi * at / 0.021)))[:, None], 7, 0.75, nn, J[-1][i], W[-1][i])
-        for d in np.arange(0.01, far[-1] - 0.005, gap):
-            i = int(np.searchsorted(far, d)); back = self.luck.uniform(0.9, 1.3) * cord * 1.9; down = unit(P[-1, i] - P[-3, i]); self.sequin(P[-1, i] - down * back + n[i] * 0.0045, n[i], size * self.luck.uniform(0.86, 1.10), gold, J[-1][i], W[-1][i])
+    def hem(self, P, N, j, w, felt, gold, small=False):
+        """Couch the cord on the cut edge. Backstitch cupped sequins
+        on the row above it at uniform spacing in cloth arc length."""
+        rows, m = P.shape[:2]
+        J, W = j.reshape(rows,m,4), w.reshape(rows,m,4)
+        edge = P[-1]
+        far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(edge,axis=0),axis=1))]
+        def interpolate(points, at):
+            return np.column_stack([np.interp(at, far, col) for col in points.T])
+
+        cord = .0046 if small else .0073
+        at = np.linspace(0,far[-1],int(far[-1]/.0055)+2)
+        line, n = interpolate(edge,at), unit(interpolate(N[-1],at))
+        i = np.clip(np.searchsorted(far,at),0,m-1)
+        stitches = .5-.5*np.cos(2*np.pi*at/.019)
+        self.tube("fleece", line, cord*(.86+.30*stitches),
+                  felt*(.91+.19*stitches[:,None]), 6, .92, n, J[-1,i], W[-1,i])
+
+        radius = .0074 if small else .0101
+        at = np.arange(radius, far[-1]-.6*radius, radius*1.60)
+        i = np.searchsorted(far,at)
+        n = unit(interpolate(N[-1],at))
+        up = unit(interpolate(P[-3]-edge,at))
+        # The leading edge laps over its neighbour, with a small wobble
+        # where the cord bends. The centre hole stays above the seam.
+        centers = interpolate(edge,at) + up*(radius+.52*cord) + n*.004
+        tilt = unit(n + .27*unit(np.gradient(centers,axis=0)))
+        for k,col in enumerate(i):
+            self.sequin(centers[k], tilt[k], radius, gold, J[-1,col], W[-1,col], 9)
+            if small and k%3==0:
+                self.bead(centers[k]+n[k]*.003, .0027, gold, J[-1,col], W[-1,col], 5)
 
     # ------------------------------------------------ ribbon
     def bow(self, at, n, up, size, color, j, w, tails=1.0, rows=9, drape=None, slant=0.5):
