@@ -28,6 +28,8 @@ var _about_to := false # Down on a patch, but not sewing until it moves or lets 
 var _list := FeltPatch.soft(&"milk")
 var _count := FeltButton.disc(Control.new(), "What's left", 48.0)
 var _counted := ""
+var _swatches := MultiMeshInstance3D.new() # The cloth in hand, where it would go.
+var _laid := []
 var _hers := 0
 var _warned := ""
 
@@ -77,6 +79,7 @@ func _furnish(saved: Array) -> void:
 
 func _ready() -> void:
 	super()
+	add_child(_swatches)
 	for extra: Control in [_list, _count]:
 		stage().add_child(extra)
 		tree_exiting.connect(extra.queue_free)
@@ -414,6 +417,7 @@ func _border_the_cloth() -> void:
 		patch = _patch_at(_hand)
 		if not patch.is_empty():
 			around = _covered(patch)
+	_lay_out(patch[0] if patch else false, around if _about.is_empty() else [])
 	if around.is_empty():
 		_sewn.border(PackedVector3Array())
 		return
@@ -426,6 +430,30 @@ func _border_the_cloth() -> void:
 		_sewn.border(PackedVector3Array([Vector3(from.x - 4, top, Hall.WALL), Vector3(to.x - 4, top, Hall.WALL), Vector3(to.x - 4, bottom, Hall.WALL), Vector3(from.x - 4, bottom, Hall.WALL)]))
 	else:
 		_sewn.border(PackedVector3Array([Vector3(from.x - 4, 0, from.y - 3), Vector3(to.x - 4, 0, from.y - 3), Vector3(to.x - 4, 0, to.y - 3), Vector3(from.x - 4, 0, to.y - 3)]))
+
+
+## Lays the cloth in hand on the squares it would be sewn to, over anything flat.
+func _lay_out(on_wall: bool, squares: Array) -> void:
+	var now := [on_wall, squares, _box_of().brush]
+	if now == _laid:
+		return
+	_laid = now
+	_swatches.visible = not squares.is_empty()
+	if squares.is_empty():
+		return
+	var low: bool = on_wall and squares[0] >= RunHall.WIDE
+	var high := 0.58 if low else Hall.TALL - 0.66
+	var made := MultiMesh.new()
+	made.transform_format = MultiMesh.TRANSFORM_3D
+	made.mesh = Felt.box(Vector3(0.93, high, 0.02) if on_wall else Vector3(0.93, 0.02, 0.93))
+	made.instance_count = squares.size()
+	for i in squares.size():
+		var at := Vector3(squares[i] % 8 - 3.5, 0.045, squares[i] / 8 - 2.5)
+		if on_wall:
+			at = Vector3(at.x, 0.31 if low else 0.64 + high / 2.0, Hall.WALL + 0.012)
+		made.set_instance_transform(i, Transform3D(Basis.IDENTITY, at))
+	_swatches.multimesh = made
+	_swatches.material_override = RunHall.fabric(_box_of().brush)
 
 
 func _start_painting(at: Vector2) -> void:

@@ -10,7 +10,7 @@ const FONTS := {
 }
 ## Weight, size, and size on a phone held sideways.
 const LETTERS := {
-	&"name": [600, 21, 17], &"bold": [600, 17, 14], &"body": [400, 17, 14], &"small": [400, 15, 13], &"small-bold": [600, 15, 13],
+	&"name": [600, 21, 17], &"bold": [600, 19, 16], &"body": [400, 19, 16], &"small": [400, 18, 15], &"small-bold": [600, 18, 15],
 }
 
 static var _colors := {}

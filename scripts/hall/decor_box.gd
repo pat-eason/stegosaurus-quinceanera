@@ -112,7 +112,7 @@ func _room() -> Vector2:
 
 
 func _arrow(spoken: String, way: int, on: bool) -> FeltButton:
-	var button := FeltButton.item(Chevron.new(way), spoken, Vector2(44, tall()), &"icon")
+	var button := FeltButton.item(Chevron.new(way), spoken, Vector2(49 if Cloth.compact else 46, tall()), &"icon")
 	button.disabled = not on
 	button.modulate.a = 1.0 if on else 0.0
 	button.pressed.connect(func() -> void:

@@ -5,12 +5,12 @@ extends RefCounted
 
 
 ## Photographs every kind that has no picture yet. "make" builds one and "aim"
-## points the camera at it. True when there is something new to show.
-static func take(host: Node, into: Dictionary, kinds: Array, make: Callable, aim: Callable) -> bool:
+## points the camera at it. Trimmed ones have no empty edges. True when there is something new to show.
+static func take(host: Node, into: Dictionary, kinds: Array, make: Callable, aim: Callable, trim := false) -> bool:
 	if DisplayServer.get_name() == "headless" or kinds.all(func(kind: String) -> bool: return into.has(kind)):
 		return false
 	var studio := SubViewport.new()
-	studio.size = Vector2i(224, 224)
+	studio.size = Vector2i.ONE * (512 if trim else 224)
 	studio.own_world_3d = true
 	studio.transparent_bg = true
 	studio.msaa_3d = Viewport.MSAA_4X
@@ -39,6 +39,8 @@ static func take(host: Node, into: Dictionary, kinds: Array, make: Callable, aim
 		if not is_instance_valid(host) or not host.is_inside_tree():
 			return false
 		var photo := studio.get_texture().get_image()
+		if trim:
+			photo = photo.get_region(photo.get_used_rect())
 		photo.generate_mipmaps()
 		into[kind] = ImageTexture.create_from_image(photo)
 		piece.free()

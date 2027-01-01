@@ -46,6 +46,7 @@ func _whole_stage() -> void:
 	if not _points():
 		Engine.time_scale = 2.0
 		await _act(&"down")
+	Party.settings.taps = "--taps" in OS.get_cmdline_user_args()
 	var clean := "--skip-cleaning" not in OS.get_cmdline_user_args()
 	_mark("title")
 	await _pause(1.5 if film else 0.1)
@@ -248,10 +249,15 @@ func _paint(hall: RunDecorate, on_wall: bool, fabric: int, through: Array) -> vo
 		await _point_at(stops[-1], false)
 	else:
 		await _glide_to_patch(hall, on_wall, through[0][0], through[0][1])
-		await _lean(&"confirm", true) # Held down, it sews all the way along.
+		var hold := func(on: bool) -> void:
+			if not Party.settings.taps:
+				await _lean(&"confirm", on)
+			else:
+				await _act(&"confirm") # Once to start, once to stop.
+		await hold.call(true) # Held down, it sews all the way along.
 		for stop: Vector2 in stops.slice(1):
 			await _glide_to(hall, stop)
-		await _lean(&"confirm", false)
+		await hold.call(false)
 	await _pause(0.3 if film else 0.1)
 	var y: int = through[0][1]
 	var x: int = through[0][0]
@@ -361,6 +367,8 @@ func _sew_a_row(hall: RunDecorate) -> void:
 	else:
 		await _settle_on(hall, _patch(false, 2, 5))
 		await _act(&"confirm")
+		if Party.settings.taps:
+			await _act(&"confirm")
 	await _pause(0.2)
 	_check(hall._floor().floors.slice(40, 48).all(func(f: int) -> bool: return f == 6), "the whole front row should be lilac: %s" % [hall._floor().floors.slice(40, 48)])
 	hall._box_of().next_size()

@@ -150,12 +150,12 @@ func _point_out() -> void:
 func write(text: String, icon := "", style := &"label") -> void:
 	var row := Cloth.row(10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	if shortcut != &"":
+		row.add_child(Glyph.new(shortcut, 29))
 	if icon != "":
 		row.add_child(Cloth.icon(icon, 30 if style == &"big" else 26))
 	if text != "":
 		row.add_child(Cloth.label(text, style, Cloth.on(cloth)))
-	if shortcut != &"":
-		row.add_child(Glyph.new(shortcut, 28))
 	accessibility_name = text
 	fill(row)
 

@@ -97,6 +97,26 @@ func _ready() -> void:
 			await get_tree().create_timer(0.8).timeout
 		elif step.begins_with("work"): # work, or work:40 strokes
 			await _work(_game.stage.activity, int(step.trim_prefix("work:")) if ":" in step else 999)
+		elif step == "list": # What's left to do, while decorating.
+			_game.stage.activity.open_list()
+		elif step.begins_with("bubble:"): # bubble:vase, what can be done with the first one
+			for thing: Dictionary in _game.stage.activity.things:
+				if thing.kind == step.trim_prefix("bubble:"):
+					_game.stage.activity._open_bubble(thing.id)
+					break
+		elif step.begins_with("down:"): # down:confirm, held until up:confirm
+			Controls.down[StringName(step.trim_prefix("down:"))] = true
+			Controls.acted.emit(StringName(step.trim_prefix("down:")))
+		elif step.begins_with("up:"):
+			Controls.down.erase(StringName(step.trim_prefix("up:")))
+		elif step == "sink": # The main button, under a finger.
+			_game._main._down = true
+			Controls.down[&"main"] = true
+			_game._main.sink = _game._main.lift - 1.0
+		elif step.begins_with("clean:"): # clean:2, the first two jobs done
+			for i in int(step.trim_prefix("clean:")):
+				_game.stage.activity.chores[i].complete()
+			_game.stage.activity._show_rack()
 		elif step == "clean": # Every job in the hall, done.
 			for chore: Chore in _game.stage.activity.chores:
 				chore.complete()

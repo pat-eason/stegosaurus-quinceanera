@@ -27,6 +27,10 @@ func _wide() -> float:
 	return 376.0 if Cloth.compact else 500.0
 
 
+func _share() -> float:
+	return (_wide() - 56.0) / TOOLS.size()
+
+
 func fit(area: Rect2) -> void:
 	size = area.size
 	position = area.position
@@ -52,22 +56,25 @@ func _show() -> void:
 		_row.remove_child(old)
 		old.queue_free()
 	_buttons.clear()
-	var side := 48.0 if Cloth.compact else 62.0
+	var side := 56.0 if Cloth.compact else 72.0
 	for i in TOOLS.size():
 		var kind: String = TOOLS[i][0]
 		var held := Control.new()
 		held.custom_minimum_size = Vector2.ONE * side
 		held.mouse_filter = MOUSE_FILTER_IGNORE
 		if _pictures.has(kind):
-			var photo := Cloth.picture(_pictures[kind], Vector2.ONE * side)
-			photo.size = Vector2.ONE * side
+			var picture: Texture2D = _pictures[kind]
+			var by := minf(side / picture.get_height(), _share() * 0.96 / picture.get_width())
+			var photo := Cloth.picture(picture, picture.get_size() * by)
+			photo.size = picture.get_size() * by
+			photo.position = (Vector2.ONE * side - photo.size) / 2.0
 			held.add_child(photo)
 		var check := Cloth.icon("done", side * 0.42)
 		check.position = Vector2(side * 0.62, side * 0.56)
 		check.size = check.custom_minimum_size
 		check.visible = _shares[i] >= 1.0
 		held.add_child(check)
-		var button := FeltButton.item(held, TOOLS[i][1], Vector2((_wide() - 56.0) / TOOLS.size(), tall()))
+		var button := FeltButton.item(held, TOOLS[i][1], Vector2(_share(), tall()))
 		button.focus_mode = FOCUS_NONE # The shoulder buttons change tools.
 		button.set_meta(&"check", check)
 		button.marked = was[i] if i < was.size() else false
@@ -80,9 +87,9 @@ func take_pictures() -> void:
 	var make := func(kind: String) -> Node3D:
 		return HallThings.make(StringName(kind)) if kind in ["broom", "duster"] else CleaningThings.build(kind)
 	var aim := func(kind: String, camera: Camera3D) -> void:
-		var high := 0.56 if kind in ["bag", "vacuum"] else 0.98
-		camera.rotation_degrees = Vector3(-18, 24, 0)
-		camera.position = Vector3(0.05, high * 0.47, 0) + camera.basis.z * 5.0
-		camera.size = high * 1.15
-	if await Studio.take(self, _pictures, TOOLS.map(func(t: Array) -> String: return t[0]), make, aim):
+		var long: bool = kind not in ["bag", "vacuum"]
+		camera.rotation_degrees = Vector3(-18, 24, {"broom": 26, "mop": 0, "duster": -26}.get(kind, 0)) # Long ones each lean their own way.
+		camera.position = Vector3(0, 0.45 if long else 0.3, 0) + camera.basis.z * 5.0
+		camera.size = 1.7 if long else 1.3
+	if await Studio.take(self, _pictures, TOOLS.map(func(t: Array) -> String: return t[0]), make, aim, true):
 		_show()

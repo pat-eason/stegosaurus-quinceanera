@@ -159,6 +159,14 @@ func _ask_about(hall: FixUp, at: Vector2) -> void:
 		if get_viewport().gui_get_focus_owner() != game.stage:
 			game.stage.grab_focus()
 		await _settle_on(hall, at)
+		if Party.settings.taps:
+			if hall is RunDecorate and hall._holding_brush():
+				await _act(&"back") # Empty hands ask, full ones sew.
+			await _act(&"confirm")
+			if hall._held >= 0:
+				await _act(&"confirm")
+			await _pause(0.1)
+			return
 		await _lean(&"confirm", true)
 		await _pause(FixUp.HOLD + 0.2)
 		await _lean(&"confirm", false)

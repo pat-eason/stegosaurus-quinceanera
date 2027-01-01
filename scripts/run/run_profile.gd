@@ -44,8 +44,8 @@ func _greet() -> void:
 
 func _place() -> void:
 	var room := stage().size
-	var wide_by := 280.0 if Cloth.compact else 399.0
-	var top := 14.0 if Cloth.compact else 26.0
+	var wide_by := 322.0 if Cloth.compact else 399.0
+	var top := 10.0 if Cloth.compact else 26.0
 	var under := lerpf(16.0, 118.0, _short) if Cloth.compact else lerpf(26.0, 136.0, _short)
 	_phone.fit(Rect2(room.x * 0.5 - wide_by * 0.61, top, wide_by, room.y - top - under))
 

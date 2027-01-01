@@ -79,6 +79,11 @@ func take_pictures(wishes: Array) -> void:
 	var make := func(kind: String) -> Node3D:
 		return Balloons.create(StringName(kind)) if kind in ["dots", "stripes"] else Studio.make_thing(kind)
 	var aim := func(kind: String, camera: Camera3D) -> void:
+		if kind == "flower_column": # The flowers alone, as big as the faces beside them.
+			camera.rotation_degrees = Vector3(-14, 18, 0)
+			camera.position = Vector3(0, 0.95, 0) + camera.basis.z * 5.0
+			camera.size = 0.66
+			return
 		if kind not in ["dots", "stripes"]:
 			Studio.aim_at_thing(kind, camera)
 			return

@@ -433,7 +433,7 @@ func make_room() -> void:
 ## it is kept for the one marigold button.
 func floor_area() -> Rect2:
 	var edge := _margins()
-	var kept := maxf(186.0 if Cloth.compact else 238.0, _main.get_combined_minimum_size().x + 14.0)
+	var kept := maxf(186.0 if Cloth.compact else 238.0, _main.get_combined_minimum_size().x + (48.0 if Cloth.compact else 18.0))
 	if Controls.steers() and stage.activity is FixUp: # As much as its longest row of prompts, so nothing jumps.
 		kept = maxf(kept, _pills.get_combined_minimum_size().x + 14.0)
 		kept = maxf(kept, 384.0)

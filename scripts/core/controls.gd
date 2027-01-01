@@ -39,6 +39,7 @@ const DIRECTIONS := {
 	&"up": Vector2i.UP, &"down": Vector2i.DOWN, &"left": Vector2i.LEFT, &"right": Vector2i.RIGHT,
 }
 const STICK_ON := 0.55
+const FULL_PULL := 0.9
 const STICK_OFF := 0.35
 const FIRST_REPEAT := 0.38
 const NEXT_REPEAT := 0.13
@@ -205,11 +206,12 @@ func _tilt(event: InputEventJoypadMotion) -> void:
 		_press(pair[0] if now < 0 else pair[1], true)
 
 
-## A trigger counts as a button once it's most of the way in.
+## A trigger counts as a button only when pulled all the way, so nobody moves
+## on to the next part with a resting finger.
 func _pull(event: InputEventJoypadMotion) -> void:
 	var key := [event.device, event.axis]
 	var was: int = _stick.get(key, 0)
-	var now := 1 if event.axis_value >= STICK_ON else 0 if event.axis_value <= STICK_OFF else was
+	var now := 1 if event.axis_value >= FULL_PULL else 0 if event.axis_value <= STICK_OFF else was
 	if now == was:
 		return
 	_stick[key] = now

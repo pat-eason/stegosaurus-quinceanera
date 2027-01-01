@@ -30,8 +30,8 @@ func _ready() -> void:
 	_estela = Estela.new()
 	add_child(_estela)
 	Run.dress(_estela)
-	# On a phone her words take up the left side, so she stands on the right.
-	_estela.position = Vector3(2.5, 0, 1.2) if Cloth.compact else Vector3(-2.7, 0, 0.9)
+	# Her words are on the left, so she stands on the right.
+	_estela.position = Vector3(2.5, 0, 1.2)
 	_estela.rotation.y = PI
 	_estela.cheering = _feed.stars == 3
 	_estela.sorry = _feed.stars == 1
