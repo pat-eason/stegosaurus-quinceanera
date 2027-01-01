@@ -48,9 +48,14 @@ w.patch(body, q(330, 545, 20), (0.93, 0.36, 0.05), box(0.100, 0.108), CALICO, tu
 w.patch(body, q(455, 545, -10), (-0.98, 0.10, 0.16), box(0.082, 0.078), CHECK, turn=-0.2, depth=0.14, length=0.0150)
 
 # ---------------------------------------------------------------- head
-K_ = 0.0034; EYE = ((99, 455, 19.6), 19.2); AT = q(180, 235); w.belly = RED  # Red all the way round her mouth.
-w.kin_face(AT, K_, head_of(crown=((145, 461, 0), (48, 47, 50)), snout=((58, 500, 0), (50, 33, 56)), jaw=((80, 519, 0), (58, 34, 57)), cheek=((112, 500, 40), (32, 34, 24)), bridge=((92, 486, 0), (28, 22, 22)), eye=EYE, rim=6.0, cup=(-.90, -.20, .38)), EYE, [(12, 430), (16, 430), (20, 431.5), (25, 434), (30, 437.5), (34, 441)], BROW, girth=(4.4, 5.6, 6.0, 6.0, 5.7, 4.6), lids=LIDS, stretch=(1.0, 1.14, 1.0), stitches=False); w.belly = CREAM
-w.pegs([(0.050, 0.036), (0.049, 0.036), (0.046, 0.034), (0.042, 0.030), (0.037, 0.026)], spread=1.03, lift=4.0)
+K_ = 0.0034; EYE = ((104, 459, 19.7), 15.9); AT = q(180, 235)  # Measured on her sheet and her turnaround with tools/likeness.py.
+SKULL = head_of_balls([(-32, 10, 0, 38, 43, 50, 1), (-20, 46, 0, 52, 50, 63, 26), (52, 41, 0, 51, 37, 55, 18), (32, 62, 0, 60, 37, 58, 14)], EYE, rim=3.0)
+SMILE = [(0, 533), (30, 532), (55, 527), (72, 518)]
+w.kin_face(AT, K_, SKULL, EYE, [(10, 431), (15, 430), (20, 430.5), (25, 432.5), (30, 435.5), (34, 439)], BROW, girth=(3.8, 4.6, 5.0, 5.0, 4.6, 3.8), lids=LIDS, stitches=False, purse=(0.8, 0.0),
+           muzzle=dict(line=SMILE, nape=(184, 516), hub=(136, 503), nostril=(10, 492, 29, 4.6), droop=9.0, hinge=(80, 514), swing=0.58, oo=dict(heart=(36, 530), nose=510), brow=1.75, brow_back=7))
+FACE_ = next(p for p in w.parts if hasattr(p, "pattern")); IVORY = w.cloth(wool("f5e6c6"))
+small_teeth(w, FACE_, [(0.10 + 0.185 * i, 0.054 - 0.003 * i, 0.044 - 0.003 * i) for i in range(5)], [(0.07 + 0.145 * i, 0.041 - 0.0015 * i, 0.038 - 0.002 * i) for i in range(6)], IVORY, taper=0.12, in_=6.5, low_in=6.5)
+if os.environ.get("HEAD"): w.finish(); sys.exit()
 for s in (-1, 1):  # Round pink cheeks, and a place for her tears.
     on = lambda P: estela_face.head_form(np.stack([(P[:, 2] - AT[2]) / K_ + EYE[0][0], EYE[0][1] - (P[:, 1] - AT[1]) / (K_ * 1.14), P[:, 0] / K_], 1)) * K_ * 0.8
     c = lay(on, A(q(206, 300, 30 * s)), unit(A([0.90 * s, 0.02, -0.46])), far=0.3, many=90)[0]; n = unit(gradient(on, c[None]))[0]; x, y, _ = (v[0] for v in frame(n[None]))
@@ -61,18 +66,15 @@ for s in (-1, 1):  # Round pink cheeks, and a place for her tears.
 # ---------------------------------------------------------------- arms and legs
 for s in (-1, 1):
     flip = A(s, 1, 1); m = lambda f, s=s: (lambda P: f(P * A(s, 1, 1)))
-    arm = Chain(rows((292, 488, 112, 19), (264, 500, 131, 21), (230, 504, 128, 18.5), (202, 506, 110, 18)), belly=A(1, 0, 0), many=60)
-    fingers = [Chain(rows((202, 506, 110, 13), (x, y, z_, 11.5)), many=16) for x, y, z_ in ((184, 514, 102), (192, 520, 88))]
-    def arm_shape(P, arm=arm, fingers=fingers):
-        d = arm(P)
-        for f in fingers: d = smin(d, f(P), 0.014)
-        return d
-    a_ = w.part(m(arm_shape), q(150, 565, 55 * s), q(325, 450, 165 * s), 2200, w.run("arm%d_1" % s, "arm%d_2" % s, tip=A(*q(185, 515, 100)) * flip), RED, voxel=0.0038, soft=0.018)
+    # Short arms that end in round mittens. Two stubby felt fingers hang from each, as thick as they are at the root and round at the end.
+    arm = Chain(rows((296, 486, 92, 20), (272, 502, 114, 23), (238, 500, 118, 21), (206, 500, 104, 22)), belly=A(1, 0, 0), many=60); mitt = ball(q(194, 510, 98), R(25, 22, 25))
+    def arm_shape(P, arm=arm): return smin(arm(P), mitt(P), 0.020)
+    a_ = w.part(m(arm_shape), q(140, 565, 45 * s), q(335, 440, 175 * s), 2200, w.run("arm%d_1" % s, "arm%d_2" % s, tip=A(*q(185, 512, 95)) * flip), RED, voxel=0.0038, soft=0.018)
     u = np.linspace(0.03, arm.length[-1] - 0.02, 40); c, d = arm.ray(u, np.full(40, np.pi)); w.seam(a_, lay(m(arm_shape), c * flip, d * flip, far=0.15), slant=0.0, length=0.0150)
-    for (x0, y0, z0), (x1, y1, z1) in (((182, 515, 101), (172, 536, 95)), ((190, 521, 87), (183, 541, 80))):
-        claw = Chain(rows((x0, y0, z0, 11.5), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 10.5), (x1, y1, z1, 7)), many=20)
-        w.part(m(claw), q(150, 565, 60 * s), q(215, 495, 120 * s), 300, [(w.id("arm%d_2" % s), A(0, 0, 0), A(0, 0, 1))], CLAW, voxel=0.0034)
-    w.button(lay(m(arm_shape), A(q(272, 497, 129)) * flip, A([0.92 * s, 0.30, -0.25]))[0], (0.92 * s, 0.30, -0.25), 0.0270, "arm%d_1" % s, BUTTON, "e23a5c")
+    for (x0, y0, z0), (x1, y1, z1) in (((187, 518, 107), (181, 543, 109)), ((184, 518, 84), (177, 543, 82))):
+        finger = Chain(rows((x0, y0, z0, 12.5), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 13.0), (x1, y1, z1, 11.5)), many=20)
+        w.part(m(finger), q(145, 575, 60 * s), q(220, 490, 160 * s), 360, [(w.id("arm%d_2" % s), A(0, 0, 0), A(0, 0, 1))], CLAW, voxel=0.0034, lumps=0.0008)
+    w.button(lay(m(arm_shape), A(q(276, 501, 113)) * flip, A([0.92 * s, 0.30, -0.25]))[0], (0.92 * s, 0.30, -0.25), 0.0270, "arm%d_1" % s, BUTTON, "e23a5c")
 
     leg = Chain(rows((345, 628, 86, 62), (350, 690, 94, 60), (353, 750, 97, 51), (353, 800, 98, 50)), belly=A(1, 0, 0), many=80)
     def leg_shape(P, leg=leg, s=s):
