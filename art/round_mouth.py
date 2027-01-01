@@ -96,3 +96,16 @@ def keep_inside(face, tongue, form, q, px):
         new = np.column_stack(q(P[:, 0], P[:, 1] - up * share, P[:, 2])); part.targets["jaw"] = part.targets["jaw"] + (part.v - new if part is tongue else 0); part.v = new
         from workshop import mesh_normals
         part.n = mesh_normals(part.v, part.t)
+    # Where a feeling lifts her chin, such as a frown, the tongue goes up with it.
+    under = (c < -0.8) & (r > 7) & (r < 17); order = np.argsort(face.v[under, 2]); z = face.v[under, 2][order]
+    for key, d in face.targets.items():
+        if key in tongue.targets or key in ("round_o", "pucker"): continue
+        lift = np.interp(tongue.v[:, 2], z, np.convolve(np.pad(d[under, 1][order], 12, mode="edge"), np.ones(25) / 25, "valid")).clip(0)
+        if lift.max() > 1e-4: tongue.targets[key] = np.column_stack([0 * lift, lift * 1.15, 0 * lift])
+    # A narrow snout pinches in as it frowns, so the lining behind the corners draws in too.
+    pair = [k for k in ("frown_l", "frown_r") if k in face.targets]
+    if pair:
+        inner = smooth(r, 4.4, 3.4); now = np.stack(px(face.v + sum(face.targets[k] for k in pair)), 1); k_ = np.ones(len(now))
+        for _ in range(30): k_ = np.where((form(now * np.stack([0 * k_ + 1, 0 * k_ + 1, k_], 1)) > -7) & (r < 4.4), k_ - 0.025, k_)
+        x = (face.v + sum(face.targets[k] for k in pair))[:, 0]; pull = x * (k_ - 1) * inner
+        for k in pair: mine = (face.v[:, 0] < 0) if (np.abs(face.targets[k][face.v[:, 0] < 0]).sum() > np.abs(face.targets[k][face.v[:, 0] > 0]).sum()) else (face.v[:, 0] >= 0); face.targets[k] = face.targets[k] + np.column_stack([pull * mine, 0 * pull, 0 * pull])

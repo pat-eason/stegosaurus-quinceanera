@@ -6,3 +6,6 @@ export_credentials.cfg
 __pycache__/
 # Store tiles and icon previews: brand/build.py writes them again in seconds
 brand/export/
+# The two example dinosaurs: tools/make_character.py builds them in a few minutes
+models/sample/
+models/sample_four/

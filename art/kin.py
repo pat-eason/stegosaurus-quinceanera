@@ -1,5 +1,6 @@
 """Estela's family, built to her standard: her looped wool, and her sculpted
 face with the same shapes, lids and brows, so FaceRig works them too."""
+import json
 from guests import *
 import estela_face
 from estela_face import make_face, eyelids
@@ -56,7 +57,7 @@ class Kin(Relative):
     # ------------------------------------------------ face
     def kin_face(self, at, size, form, eye, brow, brow_cloth, mouth="531216", tongue="df767f", stitches=True, girth=(6.1, 7.2, 7.5, 7.2, 6.5, 5.2), lash="291e19", lids=None, stretch=(1, 1, 1), lips=None, gather=True, purse=(1.0, 0.0)):
         """at: the middle between her eyes. size: meters to a pixel of Estela's drawing. eye: its place and size in those pixels."""
-        K, (ex, ey, es), er = size, *eye; c = A(*at); self.K = K
+        K, (ex, ey, es), er = size, *eye; c = A(*at); self.K, self.eye_size = K, er * K
         X, Y, S = (K * v for v in stretch)  # stretch: along the snout, up, and across.
         q = lambda x, y, side=0.0: (c[0] + side * S, c[1] + (ey - y) * Y, c[2] + (x - ex) * X)
         px = lambda P: ((P[:, 2] - c[2]) / X + ex, ey - (P[:, 1] - c[1]) / Y, (P[:, 0] - c[0]) / S)
@@ -67,11 +68,15 @@ class Kin(Relative):
             h = 1.0 if er > 19 else er / 24.5  # Small eyes, small brows.
             self.bone("brow_" + n, "head", q(ex, ey - 45 * h, 36 * h * s)); self.bone("brow_in_" + n, "brow_" + n, q(ex - 4 * h, ey - 49 * h, 24 * h * s)); self.bone("brow_out_" + n, "brow_" + n, q(ex + 12 * h, ey - 37 * h, 52 * h * s))
         self.MOUTH, self.TONGUE = self.felted(mouth, 0.45), self.felted(tongue, 0.30)
-        self.morphs, self.blush, self.forehead = make_face(self, K, q, px, self.skin, self.belly, self.MOUTH, self.TONGUE, STITCH["color"] if stitches else None)
+        self.morphs, self.blush, self.forehead = make_face(self, K, q, px, self.skin, self.belly, self.MOUTH, self.TONGUE, STITCH["color"] if stitches is True else None)
         if gather: keep_inside(*[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px)
         if gather: round_mouth(self, *[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px, K, *purse)
         if os.environ.get("FACE"): show_face(self, K)
-        if stitches:  # Cream stitches from between the eyes up over the dome.
+        if stitches == "snout":  # One long seam, from behind her nostrils over the top of her head.
+            f = next(p for p in self.parts if hasattr(p, "pattern")); ridge, up = f.v[::112], f.n[::112]; i = np.arange(50, 72); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ridge[i], axis=0), axis=1))]); arc = np.linspace(-1, 1, 6)[:, None]
+            for u in np.arange(0, far[-1], 9.5 * K):
+                p, n = (A(*[np.interp(u, far, k[i, j]) for j in range(3)]) for k in (ridge, up)); n = unit(n); self.yarn(p + K * (arc * A(5.5, 0, 0) + (1.3 - 2.6 * arc ** 2) * n), np.full(6, 1.5 * K), STITCH["color"], "head", up=n, around=5)
+        elif stitches:  # Cream stitches from between the eyes up over the dome.
             y = np.array((452, 443, 434, 425, 416, 408), F); p = [self.forehead(0 * y + k, y) for k in (-5, 0, 5)]
             for l, c_, r in zip(*p): n = unit(np.cross(r - l, A(0, 0.8, 0.6))); self.yarn(np.stack([l - n * K * 0.6, c_ + n * K * 1.5, r - n * K * 0.6]), np.full(3, 1.45 * K), STITCH["color"], "head", up=n, around=5)
         if lips is not None:
@@ -122,7 +127,16 @@ class Kin(Relative):
         d = P - at; v = -(d @ up); k = np.clip(v / long, 0, 1); u = d @ x - s * size * (0.10 + 0.55 * k); w_ = size * (0.10 + 0.22 * k); end = v - long + 0.9 * np.abs(u)
         return smax(np.abs(d @ n - size * 0.10 * np.sin(k * 5 + s)) * 0.8 - 0.0045 - 0.01 * size, np.maximum(np.maximum(np.abs(u) - w_, -v), end) * 0.75, 0.004)
 
+    acts = None  # Filled in by dinosaur.py.
+
+    def notes(self):
+        """What the game has to know about her, beside her model: where her eyes are, and whatever her file says about moods and soft parts."""
+        eye, size = self.eyes[1] * self.grow, self.eye_size * self.grow
+        json.dump(dict(eyes=[round(float(v), 6) for v in eye], eye=round(float(size), 6), pupil=getattr(self, "pupil", 0.40), four_legs=any(b[0] == "arm1_1" for b in self.bones) and getattr(self, "on_fours", False), **(self.acts or {})),
+                  open(os.path.join(self.out, self.name + ".json"), "w"), indent="\t")
+
     def finish(self):
+        if not os.environ.get("SKETCH"): self.notes()
         # Necks and collars stay out of an open mouth.
         q = self.q; c = A(*q(62, 520)); room = ball(c, np.abs(A(*q(112, 520 - 27, 37)) - c)[[0, 1, 2]])
         for p in self.parts:

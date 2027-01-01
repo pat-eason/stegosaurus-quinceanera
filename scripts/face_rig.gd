@@ -49,6 +49,8 @@ var mood := &"rest"
 ## For lips that gather all the way round, from art/round_mouth.py. While they purse, a grin or a
 ## scowl lets go of the corners, and the jaw opens just as far as the shape was cut for.
 var gathers := false
+## How strongly a pouting lip is shaded. The shading was painted for Estela's lip, so new characters leave it off.
+var pout := 1.0
 ## Mixes a second mood in, from 0 to 1.
 var also := &"rest"
 var also_amount := 0.0
@@ -205,7 +207,7 @@ func _show() -> void:
 			if mat:
 				mat.set_shader_parameter(&"blush", value.call("blush"))
 				mat.set_shader_parameter(&"furrow", value.call("furrow"))
-				mat.set_shader_parameter(&"pout", value.call("chin"))
+				mat.set_shader_parameter(&"pout", value.call("chin") * pout)
 				var purse := clampf(value.call("round_o") + value.call("pucker"), 0.0, 1.0)
 				if gathers: # The gathered cloth takes over early, or the old lip shows through inside the mouth.
 					purse = smoothstep(0.08, 0.50, purse)

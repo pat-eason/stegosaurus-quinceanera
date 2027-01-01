@@ -217,7 +217,7 @@ class Workshop:
         z = unit(A(out[0], 0, out[2])); x = np.cross(A(0, 1, 0), z); s = 1 if down else -1
         v = v @ np.stack([x, A(0, 1, 0) * s, z * s], 1).T + c
         if ((v - v.mean(0)) * mesh_normals(v, t)).sum() < 0: t = t[:, ::-1]
-        self.parts.append(Solid(v, t, self.id(bone), fabric))
+        self.parts.append(Solid(v, t, self.id(bone), fabric)); self.parts[-1].lit = 0.85  # Shade is baked with the mouth shut, which would leave teeth gray.
 
     def teeth(self, shape, c, d, sizes, inset, bone, fabric, down, spread=1.1, far=0.2):
         """Two mirrored rows along a lip, from the middle outward."""
@@ -290,7 +290,7 @@ class Workshop:
             tint = lambda p: np.array([np.asarray(c.get("base", c.get("ground"))) for c in self.cloths])[p.fabrics(p.v, p.n)]
             at = np.cumsum([0] + [len(p.v) for p in parts]); TV, TN, TT, TC, TK = thread.mesh(); v = np.concatenate([p.v for p in parts] + [TV])
             np.savez(os.environ["SKETCH"], v=v, n=np.concatenate([p.n for p in parts] + [TN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1]]), c=np.concatenate([tint(p) for p in parts] + [TC]),
-                     k=np.concatenate([p.jaw(p.v) if p.jaw else np.where(p.j == self.id("jaw"), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV))]), n0=len(parts[0].v))
+                     k=np.concatenate([p.jaw(p.v) if p.jaw else np.where(p.j == self.id("jaw"), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV))]), n0=len(parts[0].v), **(dict(eye=np.mean(self.eyes, 0), head=230 * self.K) if hasattr(self, "K") else {}))
             say({i: len(p.t) for i, p in enumerate(parts)}); return
         # Bake an optional second pose into the same atlas. Its triangles
         # correspond one for one to the original part and are never exported.

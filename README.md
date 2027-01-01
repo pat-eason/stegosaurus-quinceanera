@@ -80,6 +80,7 @@ On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt
 | `scripts/props/` | The gown, set furniture and ingredients |
 | `scripts/puppet.gd`, `guest.gd`, `pace.gd` | Skeletons, moods, and moving smoothly or on twos |
 | `scripts/estela.gd`, `abuela.gd`, `tio.gd`, `cousin.gd`, `cake.gd` | One file per puppet |
+| `art/dinosaur.py`, `scripts/character.gd`, `tools/make_character.py` | The kit for new characters. See `docs/new-character.md` |
 | `scripts/felt.gd`, `play_set.gd`, `party_room.gd` | Felt materials, the toy room, and the room as the player decorated it |
 | `scripts/rehearsal_room.gd`, `hud.gd` | The first test build, kept for comparing visuals |
 
@@ -146,6 +147,8 @@ Brígida, Valentina and Renata are puppets on the same rig as the relatives (`sc
 - `godot --path . --fixed-fps 12 --script res://tools/girl_shots.gd -- <folder> [names]` renders each one from every side.
 
 ## Sculpted characters
+
+**To make a new one, follow [docs/new-character.md](docs/new-character.md).** One file in `art/`, one command, and she walks, talks and has feelings.
 
 Estela, her face and her gown are built by Python scripts in `art/`, which write the `.glb` and texture files in `models/`. They need Python with `bpy`, `numba`, `scikit-image`, `scipy`, `trimesh`, `embreex`, `xatlas` and `pillow`.
 
