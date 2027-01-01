@@ -13,7 +13,13 @@ const MANNERS := {
 	&"abuela": {"swing": 0.62, "legs": 0.35, "loose": 0.0, "raise": 0.25, "busy": true, "face": &"unimpressed"},
 	&"primo": {"swing": 1.15, "legs": 1.0, "loose": 0.55, "raise": 1.3, "busy": false, "face": &"startled"},
 	&"tia": {"swing": 0.9, "legs": 0.7, "loose": 0.3, "raise": 0.8, "busy": true, "face": &"affronted"},
+	&"papa": {"swing": 0.75, "legs": 0.6, "loose": 0.2, "raise": 0.7, "busy": true, "face": &"startled"},
+	&"madrina": {"swing": 0.8, "legs": 0.6, "loose": 0.25, "raise": 0.5, "busy": true, "face": &"wronged"},
+	&"tio": {"swing": 1.0, "legs": 1.0, "loose": 0.8, "raise": 0.0, "busy": false, "face": &"asleep"},
+	&"cousins": {"swing": 1.3, "legs": 1.0, "loose": 0.5, "raise": 1.0, "busy": false, "face": &"delighted"},
 }
+## How much everything in hand swings, guests and decorations alike. 1 is as designed.
+const SWING := 1.0
 const ANYBODY := {"swing": 1.0, "legs": 1.0, "loose": 0.5, "raise": 0.9, "busy": false, "face": &"startled"}
 const FALL := 0.22 # As long as placement.gd takes to put them down.
 
@@ -81,7 +87,7 @@ func carry(delta: float) -> Transform3D:
 			_touch_down()
 	var steps := ceili(delta / 0.008)
 	var step := delta / steps
-	var freely: float = ways.swing * Gait.BIG * (0.2 if Party.settings.calm else 1.0)
+	var freely: float = ways.swing * SWING * Gait.BIG * (0.2 if Party.settings.calm else 1.0)
 	for i in steps:
 		var before := _speed
 		if stage == HELD:
@@ -116,7 +122,7 @@ func _touch_down() -> void:
 	guest.boing(-1.2 if guest.kind == &"abuela" else -4.0)
 	var along := Vector3(_rate.x, 0, _rate.y) * 0.16
 	guest.shove(along + Vector3(0.5 if guest.kind == &"primo" else 0.0, 0, 0))
-	Sounds.play(&"deep_pat", {&"abuela": 0.85, &"primo": 1.15}.get(guest.kind, 1.0))
+	Sounds.play(&"deep_pat", {&"abuela": 0.85, &"primo": 1.15, &"tio": 0.7, &"cousins": 1.35}.get(guest.kind, 1.0))
 
 
 func _finish() -> void:
@@ -160,6 +166,10 @@ func _hang(nowhere: bool, mood: Puppet.Mood) -> void:
 		&"abuela": _stoic(pose)
 		&"primo": _panicky(pose, wild, nowhere, mood)
 		&"tia": _annoyed(pose, nowhere)
+		&"papa": _guarding(pose, nowhere)
+		&"madrina": _invoicing(pose, nowhere)
+		&"tio": _napping(pose, nowhere)
+		&"cousins": _having_fun(pose, wild, nowhere)
 		_:
 			if nowhere:
 				for side: int in [-1, 1]:
@@ -219,6 +229,70 @@ func _annoyed(pose: Dictionary, nowhere: bool) -> void:
 		guest.look(&"suspicious")
 
 
+## Nobody touches the slipper. He curls round it, knees up, and looks for a way down.
+func _guarding(pose: Dictionary, nowhere: bool) -> void:
+	var look := sin(_time * 2.6)
+	for side: int in [-1, 1]:
+		pose["foot%d_at" % side] += Vector3(-0.03 * side, 0.07 + 0.02 * sin(_time * 4.0 + side), -0.07)
+	if not nowhere:
+		return
+	pose["chest"] = Vector3(-0.22, 0, 0)
+	pose["neck"] = Vector3(-0.10, 0.35 * look, 0)
+	pose["head"] = Vector3(-0.15 + 0.10 * absf(look), 0.25 * look, 0)
+	pose["arm1_1"] = Vector3(0.85, 0, -0.10) # Over the top of it, like a lid.
+	pose["arm1_2"] = Vector3(0.75, 0, 0)
+	guest.look(&"teary" if fmod(_time, 3.2) > 2.0 else &"startled")
+
+
+## This was not in the agreement. She reads it again, and shows you the line.
+func _invoicing(pose: Dictionary, nowhere: bool) -> void:
+	pose["foot1_at"] += Vector3(-0.05, 0.01, -0.03)
+	if not nowhere:
+		return
+	var beat := fmod(_time, 3.0)
+	var point := smoothstep(1.6, 1.8, beat) * (1.0 - smoothstep(2.7, 2.9, beat))
+	pose["neck"] = Vector3(-0.15 + 0.35 * point, 0.05, 0.10)
+	pose["head"] = Vector3(-0.20 + 0.25 * point, 0, 0.12 * point)
+	pose["chest"] = Vector3(0.10 * point, 0, 0)
+	pose["arm1_1"] = Vector3(0.95 + 0.25 * point + 0.14 * point * sin(beat * 22.0), 0, 0.10)
+	pose["arm1_2"] = Vector3(0.9 - 0.6 * point, 0, 0)
+	guest.look(&"wronged" if point > 0.4 else &"expectant")
+
+
+## Nothing wakes him. Well, one eye, once.
+func _napping(pose: Dictionary, nowhere: bool) -> void:
+	var breath := sin(_time * 2.2)
+	if not nowhere:
+		return
+	pose["chest"] = Vector3(-0.10 + 0.05 * breath, 0, 0)
+	pose["neck"] = Vector3(-0.40 + 0.06 * breath, 0, 0.16)
+	pose["head"] = Vector3(-0.10, 0, 0.16)
+	guest.look(&"one_eye" if fmod(_time, 4.0) > 1.0 and fmod(_time, 4.0) < 1.7 else &"asleep")
+
+
+## Again! Again!
+func _having_fun(pose: Dictionary, wild: float, nowhere: bool) -> void:
+	guest.pedal(0.0 if Party.settings.calm else 0.4 + 0.7 * wild)
+	if not nowhere:
+		return
+	for side: int in [-1, 1]:
+		pose["arm%d_1" % side] = Vector3(0.3, 0, side * (2.2 + 0.35 * sin(_time * 11.0 + side)))
+	pose["neck"] = Vector3(0.12, 0, 0.18 * sin(_time * 5.0))
+	guest.look(&"laughing" if wild > 0.35 else &"delighted")
+
+
+## The cousins are picked up as a bunch: one is held, and the others hold on.
+func bunch(which: int) -> Transform3D:
+	if stage == LANDED or stage == OVER:
+		return Transform3D.IDENTITY
+	var much := smoothstep(0.0, 1.0, _near)
+	var side := which - 1
+	var late := Vector3(_rate.x, 0, _rate.y) * 0.035 * (1.0 if side else 0.3) * (0.2 if Party.settings.calm else 1.0)
+	late = _inside(late).limit_length(0.16)
+	var turn := Basis(Vector3.BACK, (0.34 * side + late.x * 2.2 + 0.08 * sin(_time * 4.0 + which * 2.0)) * much)
+	return Transform3D(turn, (Vector3(-0.07 * side, -0.12 * absf(side) + 0.08 * (1 - absi(side)), 0) - late) * much)
+
+
 func _dropping() -> Dictionary:
 	var much := float(ways.raise)
 	var pose := {"chest": Vector3(0.08, 0, 0) * much, "tail1": Vector3(0.5, 0, 0) * much}
@@ -263,6 +337,33 @@ func _land(nowhere: bool, mood: Puppet.Mood) -> void:
 				pose = {"hips_at": Vector3(0, -0.02, 0), "chest": Vector3(-0.12, 0.10 * wipe, 0), "neck": Vector3(-0.05, 0, 0), "head": Vector3(-0.05, 0.15, 0), "arm-1_1": Vector3(0.55 + 0.35 * wipe, 0, -0.15), "arm-1_2": Vector3(0.4, 0, 0)}
 			else: # Hmph.
 				pose = {"chest": Vector3(0.14, 0.15, 0), "neck": Vector3(0.22, 0.45, 0), "head": Vector3(0.18, 0.35, 0)}
+		&"papa": # Is it all right? It's all right.
+			if left < 0.18:
+				pose = {"hips_at": Vector3(0, -0.11, 0.02), "chest": Vector3(-0.35, 0, 0), "arm1_1": Vector3(0.9, 0, 0), "neck": Vector3(-0.15, 0, 0)}
+			elif left < 0.6:
+				pose = {"hips_at": Vector3(0, -0.03, 0), "chest": Vector3(-0.28, 0, 0), "neck": Vector3(-0.30, 0.12 * sin(left * 20.0), 0), "head": Vector3(-0.15, 0, 0), "arm1_1": Vector3(0.85, 0, -0.1)}
+				guest.look(&"startled" if nowhere or left < 0.35 else &"")
+			else:
+				pose = {"chest": Vector3(0.14, 0, 0), "neck": Vector3(0.10, 0, 0), "arm1_1": Vector3(0.4, 0, 0)}
+		&"madrina": # Straightens up, and adds it to the bill.
+			if left < 0.16:
+				pose = {"hips_at": Vector3(0, -0.09, 0.02), "chest": Vector3(-0.28, 0, 0), "arm-1_1": Vector3(0.2, 0, -1.0)}
+			else:
+				var scribble := sin(left * 34.0) * (1.0 if left < 0.75 else 0.0)
+				pose = {"chest": Vector3(-0.08, 0, 0), "neck": Vector3(-0.15, 0, 0.06), "arm1_1": Vector3(0.95, 0, 0), "arm-1_1": Vector3(1.05 + 0.10 * scribble, 0, 0.25 + 0.08 * scribble), "arm-1_2": Vector3(0.6, 0, 0)}
+		&"tio": # He sags, and sleeps on.
+			if left < 0.45:
+				var sag := 1.0 - left / 0.45
+				pose = {"hips_at": Vector3(0, -0.07 * sag, 0), "chest": Vector3(-0.16 * sag, 0, 0), "neck": Vector3(-0.45 * sag, 0, 0.14 * sag)}
+			elif left < 0.8:
+				guest.look(&"one_eye")
+		&"cousins": # A heap, and then three cousins again.
+			if left < 0.18:
+				pose = {"hips_at": Vector3(0, -0.07, 0.02), "chest": Vector3(-0.35, 0, 0), "arm1_1": Vector3(0.2, 0, 1.6), "arm-1_1": Vector3(0.2, 0, -1.6)}
+			elif left < 0.7:
+				var hop := absf(sin((left - 0.18) * 12.0)) * (0.75 - left)
+				pose = {"hips_at": Vector3(0, 0.16 * hop, 0), "arm1_1": Vector3(0.3, 0, 2.3), "arm-1_1": Vector3(0.3, 0, -2.3)}
+				guest.look(&"laughing" if nowhere or left < 0.4 else &"")
 		_:
 			if left < 0.17:
 				pose = {"hips_at": Vector3(0, -0.10, 0.03), "chest": Vector3(-0.30, 0, 0), "neck": Vector3(-0.2, 0, 0), "arm1_1": Vector3(0.2, 0, 0.9), "arm-1_1": Vector3(0.2, 0, -0.9)}

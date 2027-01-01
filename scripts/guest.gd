@@ -282,3 +282,7 @@ func _move_body(delta: float) -> void:
 				_parts[i].rotation.y = 0.0
 			rest.y = absf(sin(_clock * (9.0 if running else 3.0) + i * 1.3)) * (0.13 if running else 0.035)
 			_parts[i].position = rest
+			_parts[i].rotation.x = 0.0
+			_parts[i].rotation.z = 0.0
+			if up_in_the_air():
+				_parts[i].transform *= _dangle.bunch(i)
