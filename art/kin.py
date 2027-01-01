@@ -3,7 +3,7 @@ face with the same shapes, lids and brows, so FaceRig works them too."""
 from guests import *
 import estela_face
 from estela_face import make_face, eyelids
-from round_mouth import round_mouth, show_face
+from round_mouth import keep_inside, round_mouth, show_face
 
 HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatches/felt.jpg", 0.60)
 GOLD = tuple(hexa("f0b23c")); STITCH = dict(gap=0.0205, length=0.0150, thick=0.0023, color=tuple(hexa("e6d3a6")), slant=0.08)
@@ -47,7 +47,7 @@ class Kin(Relative):
     def part(self, shape, low, high, tris, skin, *more, **extra):
         """A leg held by its foot and the hips gets its thigh and knee too."""
         ids = [b[0] for b in skin]
-        for s in (-1, 1):
+        for s in (-1, 1) if any(b[0] == "knee1" for b in self.bones) else ():
             if self.id("foot%d" % s) in ids and self.id("hips") in ids:
                 hip, knee, foot = (self.at("%s%d" % (n, s)) for n in ("leg", "knee", "foot"))
                 skin = [b for b in skin if b[0] != self.id("hips")] + [(self.id("knee%d" % s), knee, foot), (self.id("leg%d" % s), hip, knee), (self.id("hips"), hip + A(0, 0.09, 0), hip + A(0, 0.02, 0))]
@@ -68,6 +68,7 @@ class Kin(Relative):
             self.bone("brow_" + n, "head", q(ex, ey - 45 * h, 36 * h * s)); self.bone("brow_in_" + n, "brow_" + n, q(ex - 4 * h, ey - 49 * h, 24 * h * s)); self.bone("brow_out_" + n, "brow_" + n, q(ex + 12 * h, ey - 37 * h, 52 * h * s))
         self.MOUTH, self.TONGUE = self.felted(mouth, 0.45), self.felted(tongue, 0.30)
         self.morphs, self.blush, self.forehead = make_face(self, K, q, px, self.skin, self.belly, self.MOUTH, self.TONGUE, STITCH["color"] if stitches else None)
+        if gather: keep_inside(*[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px)
         if gather: round_mouth(self, *[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px, K, *purse)
         if os.environ.get("FACE"): show_face(self, K)
         if stitches:  # Cream stitches from between the eyes up over the dome.

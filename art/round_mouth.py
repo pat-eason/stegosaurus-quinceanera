@@ -73,7 +73,7 @@ def round_mouth(w, face, tongue, form, q, px, K, size=1.0, drop=0.0, lip=0.36):
         if key == "round_o":
             shown = swing(posed, opening); rolled = face.second_pose; rolled.v = shown + [2, 0, 0]; rolled.pattern = np.column_stack([r, c, np.where(amount > 0.5, 0.8 * pit, face.pattern[:, 2])])
             # How many rings of lip make an even band round the hole, for lipstick.
-            band = np.clip(0.95 * R / front / np.maximum(theta1[:COUNT] - wide, 0.05), 0, 0.9) ** (1 / 1.15); order = np.argsort(c[:COUNT]); rolled.band = c[:COUNT][order], (6 + band * (L - 6))[order]
+            band = np.clip(0.33 * R / front / np.maximum(theta1[:COUNT] - wide, 0.05), 0, 0.9) ** (1 / 1.15); order = np.argsort(c[:COUNT]); rolled.band = c[:COUNT][order], (6 + band * (L - 6))[order]
             from workshop import mesh_normals
             rolled.n = mesh_normals(rolled.v, rolled.t)
     return face
@@ -85,3 +85,14 @@ def show_face(w, K):
     for n, p in (("face", face), ("tongue", tongue)):
         out.update({n + "_v": p.v, n + "_t": p.t, **{n + ":" + k: d for k, d in p.targets.items()}})
     np.savez(os.environ["FACE"], ring=face.pattern[:, 0], c=face.pattern[:, 1], jaw=face.w[:, 1], pivot=w.at("jaw"), eyes=w.eyes, K=K, **out); sys.exit()
+
+
+def keep_inside(face, tongue, form, q, px):
+    """Lifts the tongue and the lining out of a shallow chin they would poke through with the mouth shut. Open, the tongue lies as it did."""
+    r, c = face.pattern[:, 0], face.pattern[:, 1]
+    for part, share in ((face, smooth(r, 4.0, 3.2) * smooth(c, 0.15, -0.05)), (tongue, np.ones(len(tongue.v)))):
+        P = np.stack(px(part.v), 1); low = P.copy(); up = np.zeros(len(P))
+        for _ in range(45): up += np.where((form(low) > -5) & (low[:, 1] > 506), 1.0, 0.0); low[:, 1] = P[:, 1] - up
+        new = np.column_stack(q(P[:, 0], P[:, 1] - up * share, P[:, 2])); part.targets["jaw"] = part.targets["jaw"] + (part.v - new if part is tongue else 0); part.v = new
+        from workshop import mesh_normals
+        part.n = mesh_normals(part.v, part.t)
