@@ -455,7 +455,7 @@ def xv_medallion(w):
 def flower_hoop(w):
     a_, b_, dark, pale = dyes(w); oak = w.dye("d9a05c", WOOD); w.part(lambda P: np.hypot(np.hypot(P[:, 0], P[:, 1] - 0.01) - 0.310, P[:, 2] - 0.022) - 0.019, (-0.34, -0.33, -0.002), (0.34, 0.35, 0.046), oak, 1300, 0.0072, 0.0)
     heads, green = [], []
-    for i in range(9): t = -np.pi / 2 + (i - 4) * 0.36; d = A(np.cos(t), np.sin(t), 0); heads.append((d * 0.312 + A(0, 0.01, 0.030), (d[0] * 0.25, d[1] * 0.25, 1), (a_, pale, b_, w.dye(MILK))[i % 4], 0.088 if i % 2 else 0.078)); green += [(turn(z=np.degrees(t) - 90 + (0 if k > 0 else 180)) @ turn(x=8), d * (0.312 + 0.045 * k) + A(0, 0.01, 0.014), w.dye((LEAF, PEA)[(i + (k > 0)) % 2]), 0.80) for k in (-1, 1)]
+    for i in range(9): t = -np.pi / 2 + (i - 4) * 0.36; d = A(np.cos(t), np.sin(t), 0); heads.append((d * 0.312 + A(0, 0.01, 0.030), (d[0] * 0.25, d[1] * 0.25, 1), (a_, pale, b_, w.dye(MILK))[i % 4], 0.088 if i % 2 else 0.078)); green += [(turn(z=np.degrees(t) - 90 + (0 if k > 0 else 180)) @ turn(x=8), d * (0.312 + (0.040 if k > 0 else -0.004)) + A(0, 0.01, 0.014), w.dye((LEAF, PEA)[(i + (k > 0)) % 2]), 0.80) for k in (-1, 1)]
     for s in (-1, 1): t = -np.pi / 2 + s * 1.85; heads.append((A(np.cos(t) * 0.312, np.sin(t) * 0.312 + 0.01, 0.034), (0, 0, 1), (b_, a_)[s > 0], 0.052)); green.append((turn(z=np.degrees(t) - 90 + 90 * s), A(np.cos(t) * 0.312, np.sin(t) * 0.312 + 0.01, 0.018), w.dye(PEA), 0.9))
     blooms(w, heads, tris=560); leaves(w, green, 0.13, 0.036, 120); bow(w, (0, 0.318, 0.046), (0, 0, 1), 0.120, a_, b_)
 
