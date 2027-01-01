@@ -35,6 +35,7 @@ static func create(guest_kind: StringName) -> Guest:
 
 func _ready() -> void:
 	_body = Node3D.new()
+	_body.visible = false # Until the first pose. Before that they aren't even standing in the right place.
 	add_child(_body)
 	match kind:
 		&"cake":
@@ -187,6 +188,7 @@ func _process(delta: float) -> void:
 	else:
 		_move_body(Pace.delta)
 		_held = _body.global_transform
+		_body.visible = true
 
 
 func _move_body(delta: float) -> void:

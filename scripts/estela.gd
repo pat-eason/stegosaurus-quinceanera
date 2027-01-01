@@ -235,6 +235,7 @@ func _step(delta: float) -> void:
 		for leg: String in LEGS:
 			skeleton.set_bone_pose_position(skeleton.find_bone(leg), skeleton.get_bone_rest(skeleton.find_bone(leg)).origin)
 			turn(leg, hold.get(leg, Vector3.ZERO) + stance.get(leg, Vector3.ZERO))
+			turn(leg.replace("leg", "knee"), Vector3.ZERO)
 		return
 	var breath := Vector3(0, sin(clock * 2.2) * 0.006, 0)
 	_poses_at["hips"] = _follow("hips_at", tread.hips_at * Vector3(1.0, 1.1, 1.0) + breath + asked("hips_at")
@@ -250,11 +251,33 @@ func _step(delta: float) -> void:
 		var pair := tread.pair(side)
 		var at := into * (pair * Vector3(home.x, 0, home.z) + Vector3(0, tread.raised(side) * 0.9 + _hop_now, 0))
 		var joint := body * skeleton.get_bone_rest(id).origin
-		var way := (at - joint).normalized()
-		var tipped := Quaternion(Vector3.DOWN, way) * Quaternion(Vector3.UP, clampf(angle_difference(global_rotation.y, pair.basis.get_euler().y), -0.5, 0.5))
-		skeleton.set_bone_pose_rotation(id, body.basis.get_rotation_quaternion().inverse() * tipped)
-		# The top of the leg slides a little under her gown, so the foot is always where it should be.
-		skeleton.set_bone_pose_position(id, body.affine_inverse() * (joint + (at - joint - way * long).limit_length(0.16)))
+		var facing := Quaternion(Vector3.UP, clampf(angle_difference(global_rotation.y, pair.basis.get_euler().y), -0.5, 0.5))
+		var knee := skeleton.find_bone(leg.replace("leg", "knee"))
+		if knee < 0:
+			var way := (at - joint).normalized()
+			skeleton.set_bone_pose_rotation(id, body.basis.get_rotation_quaternion().inverse() * Quaternion(Vector3.DOWN, way) * facing)
+			# The top of the leg slides a little under her gown, so the foot is always where it should be.
+			skeleton.set_bone_pose_position(id, body.affine_inverse() * (joint + (at - joint - way * long).limit_length(0.16)))
+			continue
+		# Elbows point back and hind knees point forward, like anybody on four legs.
+		var upper := skeleton.get_bone_rest(knee).origin
+		var lower := Vector3(home.x, 0, home.z) - home - upper
+		# A straight leg gives a little first, so it never locks. Past its reach the hip slides.
+		var whole := upper.length() + lower.length() - 0.003
+		var far := at - joint
+		var slid := (far - far.normalized() * whole).limit_length(0.16) if far.length() > whole else Vector3.ZERO
+		far -= slid
+		var length := clampf(far.length(), absf(upper.length() - lower.length()) + 0.02, whole)
+		var line := far.normalized()
+		var along := (upper.length_squared() - lower.length_squared() + length * length) / (2.0 * length)
+		var out := facing * Vector3(signf(home.x) * 0.25, 0, 1.0 if leg.contains("_f") else -1.0)
+		out = (out - line * out.dot(line)).normalized()
+		var bent := line * along + out * sqrt(maxf(upper.length_squared() - along * along, 0.0))
+		var thigh := Quaternion(upper.normalized(), bent.normalized())
+		var shin := Quaternion(lower.normalized(), (line * length - bent).normalized()) * facing
+		skeleton.set_bone_pose_rotation(id, body.basis.get_rotation_quaternion().inverse() * thigh)
+		skeleton.set_bone_pose_position(id, body.affine_inverse() * (joint + slid))
+		skeleton.set_bone_pose_rotation(knee, thigh.inverse() * shin)
 
 
 ## Puts a mood on her face. It stays until she cheers, strikes or is sorry.
