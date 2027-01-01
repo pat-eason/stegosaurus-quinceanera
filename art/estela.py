@@ -2,7 +2,9 @@
 Run: python art/estela.py [atlas size]"""
 from workshop import *
 from scipy.interpolate import PchipInterpolator
+import estela_face
 from estela_face import make_face, eyelids
+from round_mouth import round_mouth, show_face
 
 K = 0.00155  # Her side view is measured in pixels, 866 at the floor, 392 between her legs.
 w = Workshop("estela", 3072 if len(sys.argv) < 2 or not sys.argv[1].isdigit() else None, grow=1.28)
@@ -26,6 +28,7 @@ HINGE = A(*q(134, 513))
 w.bone("hips", "", q(500, 600)); w.bone("chest", "hips", q(330, 600)); w.bone("neck1", "chest", q(238, 606)); w.bone("neck2", "neck1", q(188, 570)); w.bone("head", "neck2", q(152, 528)); w.bone("jaw", "head", HINGE)
 w.bone("tail1", "hips", q(575, 590)); w.bone("tail2", "tail1", q(632, 590)); w.bone("tail3", "tail2", q(688, 588)); w.bone("tail4", "tail3", q(732, 580))
 for n, parent, x, y, side in (("leg_fl", "chest", 272, 672, -72), ("leg_fr", "chest", 272, 672, 72), ("leg_bl", "hips", 512, 620, -80), ("leg_br", "hips", 512, 620, 80)): w.bone(n, parent, q(x, y, side))
+for n, x, y, side in (("fl", 266, 768, -88), ("fr", 266, 768, 88), ("bl", 520, 748, -84), ("br", 520, 748, 84)): w.bone("knee_" + n, "leg_" + n, q(x, y, side))
 EYE = [A(*q(104, 459, 40 * s)) for s in (-1, 1)]; EYE_R = 24.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
@@ -76,6 +79,8 @@ for s in (-1, 1):  # Dark spots grouped over her hips.
     w.patch(body, q(560, 535, 20 * s), (0.70 * s, 0.68, 0.18), oval(0.018, 0.036), SPOT, sew=False, depth=0.08)
 
 morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE, STITCH["color"])
+round_mouth(w, *[p for p in w.parts if hasattr(p, "pattern")][:2], estela_face.head_form, q, px, K, lip=0.55)
+if os.environ.get("FACE"): w.eyes = EYE; show_face(w, K)
 
 # ---------------------------------------------------------------- lids and brows
 LASH = w.cloth(plain("291e19"))
@@ -94,11 +99,11 @@ for s in (-1, 1):
     flip = A(s, 1, 1)
     for bone, spec, foot, size in (("leg_f", ((272, 668, 76, 33), (274, 700, 82, 40), (276, 750, 87, 41), (273, 805, 91, 41), (268, 838, 93, 42)), 262, 45),
                                    ("leg_b", ((510, 592, 72, 40), (512, 640, 79, 51), (522, 710, 84, 51), (531, 775, 86, 49), (530, 838, 87, 43)), 522, 45)):
-        bone += "l" if s < 0 else "r"; front = foot == 262
+        bone += "l" if s < 0 else "r"; front = foot == 262; knee = bone.replace("leg", "knee")
         tube = Chain(rows(*spec), many=90, belly=A(1, 0, 0), flat=0.96)
         def leg_shape(P, tube=tube, foot=foot, size=size, s=s):
             Q = P * A(s, 1, 1); d = smin(tube(Q), px_ball(foot, 846, 93, size + 7, 27, size + 1)(Q), 16 * K); return smax(d, 0.004 - P[:, 1], 0.014)
-        leg = w.part(leg_shape, q(foot - 80, 880, 20 * s), q(foot + 90, 530, 160 * s), 3300, [(w.id(bone), A(0, 0, 0), A(0, 0, 1))], GREEN, voxel=0.0046, lumps=0.0016)
+        leg = w.part(leg_shape, q(foot - 80, 880, 20 * s), q(foot + 90, 530, 160 * s), 3300, [(w.id(bone), A(*q(spec[0][0], spec[0][1], 84)) * flip, w.at(knee)), (w.id(knee), w.at(knee), A(*q(foot, 850, 92)) * flip)], GREEN, voxel=0.0046, lumps=0.0016)
         u = np.linspace(tube.length[-1] - 0.02, 0.0, 60); arch = np.linspace(0, np.pi, 44)
         c1, d1 = tube.ray(u, np.full(60, 0.50)); c2, d2 = tube.ray(u[::-1], np.full(60, np.pi - 0.40)); r_ = tube.r[0]
         arc = unit(np.stack([0.42 + 0.0 * arch, np.sin(arch) * 1.0, -np.cos(arch)], 1))
@@ -107,7 +112,7 @@ for s in (-1, 1):
         for a in (-0.66, 0.02, 0.70):
             out = A(np.sin(a), 0, -np.cos(a)); c = A(*q(foot, 851, 93)) + out * A(size - 4, 0, size + 3) * K
             nail = ball((0, 0, 0), (15 * K, 18.5 * K, 12 * K)); B = np.stack([A(np.cos(a), 0, np.sin(a)), unit(A(0, 1, 0) - 0.28 * out), -unit(out + A(0, 0.28, 0))], 1)
-            w.part((lambda P, nail=nail, c=c, B=B, s=s: smax(nail((P * A(s, 1, 1) - c) @ B), 0.003 - P[:, 1], 0.006)), c * flip - 0.045, c * flip + 0.045, 340, [(w.id(bone), A(0, 0, 0), A(0, 0, 1))], NAIL, voxel=0.0028, lumps=0.0006)
+            w.part((lambda P, nail=nail, c=c, B=B, s=s: smax(nail((P * A(s, 1, 1) - c) @ B), 0.003 - P[:, 1], 0.006)), c * flip - 0.045, c * flip + 0.045, 340, [(w.id(knee), A(0, 0, 0), A(0, 0, 1))], NAIL, voxel=0.0028, lumps=0.0006)
 
 # ---------------------------------------------------------------- plates and spikes
 def spade(wd, h):

@@ -2,7 +2,7 @@ extends SceneTree
 ## Films one relative's face moving through moods, then the whole figure turning
 ## and hopping, to see what joins in: mustaches, hairpins, shawls.
 ## A mood written "talk:happy" has them say a line while they feel it.
-## godot --path . --resolution 640x640 --fixed-fps 24 --script res://tools/react_reel.gd -- <class file> <folder> <turn> <mood,mood,...> [every nth frame]
+## godot --path . --resolution 640x640 --fixed-fps 24 --script res://tools/react_reel.gd -- <class file> <folder> <turn> <mood,mood,...> [every nth frame] [face, to stop before the turn]
 
 const BEAT := 34 ## Frames for each mood.
 
@@ -35,6 +35,9 @@ func _initialize() -> void:
 		who.face.mood = StringName(feeling)
 		for i in BEAT * (3 if talks else 1):
 			at = await _shoot(args[1], at, nth)
+	if args.size() > 5: # Faces only.
+		quit()
+		return
 	# Back off for the cloth: a turn each way, then two hops.
 	who.face.mood = &"delighted"
 	cam.fov = 17.0

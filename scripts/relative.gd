@@ -122,6 +122,8 @@ func wear(who: String, piece := "") -> MeshInstance3D:
 			var bone_name := source.skin.get_bind_name(i)
 			if bone_name == &"":
 				bone_name = from.get_bone_name(source.skin.get_bind_bone(i))
+			if piece and bone_name == &"leg_fl" and _rest.has("knee_fl"):
+				bone_name = &"knee_fl" # Her slipper, from before she had knees.
 			binds.add_named_bind(bone_name, Transform3D(Basis.IDENTITY, -_rest[String(bone_name)]))
 		for i in body.mesh.get_surface_count():
 			body.set_surface_override_material(i, _material(source.mesh.surface_get_material(i).resource_name, folder))

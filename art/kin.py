@@ -3,7 +3,7 @@ face with the same shapes, lids and brows, so FaceRig works them too."""
 from guests import *
 import estela_face
 from estela_face import make_face, eyelids
-from round_mouth import round_mouth
+from round_mouth import keep_inside, round_mouth, show_face
 
 HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatches/felt.jpg", 0.60)
 GOLD = tuple(hexa("f0b23c")); STITCH = dict(gap=0.0205, length=0.0150, thick=0.0023, color=tuple(hexa("e6d3a6")), slant=0.08)
@@ -47,7 +47,7 @@ class Kin(Relative):
     def part(self, shape, low, high, tris, skin, *more, **extra):
         """A leg held by its foot and the hips gets its thigh and knee too."""
         ids = [b[0] for b in skin]
-        for s in (-1, 1):
+        for s in (-1, 1) if any(b[0] == "knee1" for b in self.bones) else ():
             if self.id("foot%d" % s) in ids and self.id("hips") in ids:
                 hip, knee, foot = (self.at("%s%d" % (n, s)) for n in ("leg", "knee", "foot"))
                 skin = [b for b in skin if b[0] != self.id("hips")] + [(self.id("knee%d" % s), knee, foot), (self.id("leg%d" % s), hip, knee), (self.id("hips"), hip + A(0, 0.09, 0), hip + A(0, 0.02, 0))]
@@ -68,14 +68,17 @@ class Kin(Relative):
             self.bone("brow_" + n, "head", q(ex, ey - 45 * h, 36 * h * s)); self.bone("brow_in_" + n, "brow_" + n, q(ex - 4 * h, ey - 49 * h, 24 * h * s)); self.bone("brow_out_" + n, "brow_" + n, q(ex + 12 * h, ey - 37 * h, 52 * h * s))
         self.MOUTH, self.TONGUE = self.felted(mouth, 0.45), self.felted(tongue, 0.30)
         self.morphs, self.blush, self.forehead = make_face(self, K, q, px, self.skin, self.belly, self.MOUTH, self.TONGUE, STITCH["color"] if stitches else None)
+        if gather: keep_inside(*[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px)
         if gather: round_mouth(self, *[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px, K, *purse)
-        if os.environ.get("FACE"): self.show_face()
+        if os.environ.get("FACE"): show_face(self, K)
         if stitches:  # Cream stitches from between the eyes up over the dome.
             y = np.array((452, 443, 434, 425, 416, 408), F); p = [self.forehead(0 * y + k, y) for k in (-5, 0, 5)]
             for l, c_, r in zip(*p): n = unit(np.cross(r - l, A(0, 0.8, 0.6))); self.yarn(np.stack([l - n * K * 0.6, c_ + n * K * 1.5, r - n * K * 0.6]), np.full(3, 1.45 * K), STITCH["color"], "head", up=n, around=5)
         if lips is not None:
-            face = next(p for p in self.parts if hasattr(p, "pattern")); self.paint_lips(face, *lips)
-            if hasattr(face, "second_pose"): self.paint_lips(face.second_pose, lips[0], 0.995, 3.2, 0.0, 4.62)  # Her round mouths, lipstick all the way round.
+            face = next(p for p in self.parts if hasattr(p, "pattern")); flat = face.v.copy(); self.paint_lips(face, *lips)
+            if gather: # Plump lips are for a closed mouth. Gathered, they would fill the opening.
+                for key in ("round_o", "pucker"): face.targets[key] = face.targets[key] - (face.v - flat)
+            if hasattr(face, "second_pose"): self.paint_lips(face.second_pose, lips[0], 0.995, 2.2 if gather else 3.2, 0.0, 4.62)  # Her round mouths, lipstick all the way round.
         dark = self.cloth(plain(lash)); self.brows = []
         for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
             eyelids(self, self.eyes[i], ways[i], er * K, n, self.skin if lids is None else lids, dark)
@@ -84,17 +87,11 @@ class Kin(Relative):
             r = np.concatenate([on - A(0, 0, 0.38) * g[:, None], g[:, None]], 1); rib = Chain(r, many=50, belly=A(0, 0, -1)); self.brows.append(rib)
             self.part(rib, r[:, :3].min(0) - 0.02, r[:, :3].max(0) + 0.02, 1500, [(self.id("brow_in_" + n), r[0, :3], r[1, :3]), (self.id("brow_" + n), r[2, :3], r[3, :3]), (self.id("brow_out_" + n), r[4, :3], r[5, :3])], brow_cloth, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 99
 
-    def show_face(self):
-        """FACE=file.npz python art/<name>.py: just the face and its shapes, to look at with tools/mouths.py."""
-        face, tongue = [p for p in self.parts if hasattr(p, "pattern")][:2]; out = {}
-        for n, p in (("face", face), ("tongue", tongue)):
-            out.update({n + "_v": p.v, n + "_t": p.t, **{n + ":" + k: d for k, d in p.targets.items()}})
-        np.savez(os.environ["FACE"], ring=face.pattern[:, 0], c=face.pattern[:, 1], jaw=face.w[:, 1], pivot=self.at("jaw"), eyes=self.eyes, K=self.K, **out); sys.exit()
-
     def paint_lips(self, face, cloth, reach=0.52, full=4.7, plump=0.0085, lining=3.6):
         """Lipstick on the front of the mouth, and plumper lips under it. reach: how far round towards the corners."""
         ring, c = face.pattern[:, 0], face.pattern[:, 1]; old = face.paint
         edge = lambda c: lining + full * np.sqrt(np.clip(1 - (1 - np.clip(c, -1, 1) ** 2) / reach ** 2, 0, 1)) * (1 - 0.16 * np.exp(-(np.sqrt(1 - np.clip(c, -1, 1) ** 2) / 0.10) ** 2) * (c > 0))
+        if hasattr(face, 'band'): edge = lambda c: np.interp(c, *face.band)
         e = edge(c); k = np.clip((ring - lining + 1) / np.maximum(e - lining + 1, 0.1), 0, 1.25); face.v = face.v + face.n * (plump * np.clip((e - lining) / full, 0, 1) * np.sin(np.pi * k / 1.25) ** 0.8)[:, None]; face.n = mesh_normals(face.v, face.t)
         def paint(pattern, *rest, **more):
             out = old(pattern, *rest, **more); on = (pattern[:, 0] >= lining) & (pattern[:, 0] < edge(pattern[:, 1])); pose = rest[0] if rest else more.get("pose", face); pose.tint[on] = 1; return np.where(on, cloth, out)

@@ -1,9 +1,9 @@
-"""python tools/mouths.py <face.npz> <out.png> [turn]: every mouth shape and the steps between them, drawn plainly in seconds.
+"""python tools/mouths.py <face.npz> <out.png> [turn] [tip]: every mouth shape and the steps between them, drawn plainly in seconds.
 Make the npz with FACE=face.npz python art/<name>.py."""
 import sys, numpy as np
 from PIL import Image
 d = np.load(sys.argv[1]); N = 300; K = float(d["K"]); S = N / (230 * K); turn = np.radians(float(sys.argv[3]) if len(sys.argv) > 3 else 0)
-middle = d["eyes"].mean(0) + [0, -38 * K, -20 * K]; R = np.array([[np.cos(turn), 0, np.sin(turn)], [0, 1, 0], [-np.sin(turn), 0, np.cos(turn)]])
+middle = d["eyes"].mean(0) + [0, -38 * K, -20 * K]; R = np.array([[np.cos(turn), 0, np.sin(turn)], [0, 1, 0], [-np.sin(turn), 0, np.cos(turn)]]); tip = np.radians(float(sys.argv[4]) if len(sys.argv) > 4 else 0); R = np.array([[1, 0, 0], [0, np.cos(tip), np.sin(tip)], [0, -np.sin(tip), np.cos(tip)]]) @ R
 def pose(**now):
     got = []
     for n in ("face", "tongue"):
