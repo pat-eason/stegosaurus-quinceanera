@@ -522,17 +522,30 @@ func _catch_twirl(take: int) -> void:
 		_shoot("the_twirl", _estela.position + Vector3(0.6, 1.35, 3.1), _estela.position + Vector3(0, 0.62, 0), 38.0)
 
 
-## Swaps a column of flowers for a vase that knows how to be sneezed on.
+## Swaps the flowers he's beside for a vase that knows how to be sneezed on.
 func _borrow_flowers(cell: Vector2i) -> void:
 	var vase := FlowerVase.new()
 	add_child(vase)
 	vase.position = super_center(cell)
 	vase.rotation.y = PI
 	_nodes[&"flowers"] = vase
-	for node: Node3D in (room as HallRoom).hall.get_children():
-		if String(node.name).begins_with("flower_column") and node.position.distance_to(vase.position) < 0.4:
-			_borrowed = node
-			node.visible = false
+	var kind := ""
+	var best := 0.75
+	for one: Array in (room as HallRoom).hall.flowers:
+		var far := _flat(one[0].global_position).distance_to(_flat(vase.position))
+		if far < best:
+			best = far
+			_borrowed = one[0]
+			kind = one[1]
+	if not _borrowed:
+		return
+	_borrowed.visible = false
+	vase.position = _borrowed.global_position
+	if kind == "flower_column": # As high as the flowers were.
+		vase.position.y += 0.70
+		Felt.add(vase, Felt.tube(0.15, 0.17, 0.64), Felt.material(PlaySet.CREAM), Vector3(0, -0.36, 0))
+		Felt.add(vase, Felt.tube(0.22, 0.22, 0.05), Felt.material(PlaySet.CREAM), Vector3(0, -0.025, 0))
+		Felt.add(vase, Felt.tube(0.22, 0.24, 0.06), Felt.material(PlaySet.CREAM), Vector3(0, -0.67, 0))
 
 
 func super_center(cell: Vector2i) -> Vector3:
@@ -553,7 +566,7 @@ func _trouble(disaster: StringName, take: int) -> void:
 	if take != _take:
 		return
 	if disaster == &"sneeze":
-		var nose := _nodes[_found[0][1]].position + Vector3(0, 0.7, 0) as Vector3
+		var nose := _nodes[_found[0][1]].position + Vector3(0, 0.8, 0) as Vector3
 		await _shoot("primo_sneeze", nose + Vector3(0.4, 0.7, 3.2), nose, 36.0)
 	elif disaster == &"tripped":
 		var papa := _nodes[&"papa"].position + Vector3(0, 0.4, 0) as Vector3

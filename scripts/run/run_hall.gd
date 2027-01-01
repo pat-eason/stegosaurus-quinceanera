@@ -33,6 +33,8 @@ const FABRICS := [
 
 var floors: Array[int] = []
 var walls: Array[int] = []
+## Every [node, kind] somebody could sneeze on.
+var flowers: Array[Array] = []
 
 var _floor_parts: Array[MeshInstance3D] = []
 var _wall_parts: Array[MeshInstance3D] = []
@@ -87,6 +89,8 @@ static func open(saved: Dictionary, furnished := true) -> RunHall:
 			var node: Node3D = nodes[int(one[0])]
 			node.transform = Transform3D(Basis(Vector3.UP, turn * PI / 4), Vector3(one[4], one[5], one[6]))
 			under.add_child(node)
+			if one[2] in HallRules.FLOWERS:
+				hall.flowers.append([node, one[2]])
 	return hall
 
 

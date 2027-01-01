@@ -26,6 +26,10 @@ const WINS := [
 ## Where the camera's height sits on somebody's face.
 const FACE := Vector3(0, 0.82, 0)
 
+## The very top of a head of hair, or a hat, where a duck could sit.
+const TOPS := {&"papa": Vector3(0, 1.19, 0.03), &"abuela": Vector3(0.02, 1.11, 0), &"tia": Vector3(0, 1.165, 0.07),
+	&"madrina": Vector3(0, 1.13, -0.06), &"tio": Vector3(0, 0.63, -0.22)}
+
 ## Bits stuck to somebody, to be picked off afterwards.
 var _stuck: Array[Node] = []
 
@@ -111,6 +115,13 @@ func _close_up(who: Node3D, wanted: Vector3, far := Vector2(2.1, 1.7), lens := V
 	var eye := stage().film.stand(face, far.x, face.y + 0.12, wanted, [face], _in_the_way([who]), 1.6)
 	stage().film.shot(func(t: float) -> Vector3: return face + (eye - face) * lerpf(1.0, far.y / far.x, t),
 		func(_t: float) -> Vector3: return face, lens, seconds)
+
+
+## A wider one on a spot, from wherever everything in `see` can be seen.
+func _look_in(heart: Vector3, far: Vector2, see: Array, stars: Array, lens := Vector2(36, 33), seconds := 2.5) -> void:
+	var eye := stage().film.stand(heart, far.x, heart.y + 0.45, Vector3(0.2, 0, 1), see, _in_the_way(stars), 0.5)
+	stage().film.shot(func(t: float) -> Vector3: return heart + (eye - heart) * lerpf(1.0, far.y / far.x, t),
+		func(_t: float) -> Vector3: return heart, lens, seconds)
 
 
 ## Shows the final picture, with a thread from cause to victim, until the
@@ -504,6 +515,9 @@ func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) 
 	Sounds.hush()
 	film.shot(func(t: float) -> Vector3: return eye.lerp(middle, 0.08 * t), func(_t: float) -> Vector3: return middle, Vector2(27, 27), 1.7)
 	var primo := guest.puppet() as Primo
+	if not primo: # Nobody faints before they've noticed.
+		guest.feel(Puppet.Mood.MET)
+		guest.look(&"startled")
 	if primo:
 		primo.hanging = true
 		var sniff := _tween(primo)
@@ -519,6 +533,9 @@ func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) 
 			primo.blink()
 	if primo:
 		primo.hanging = false
+	else:
+		guest.feel(Puppet.Mood.LIMP)
+		guest.look(&"startled")
 	Sounds.play(&"whistle")
 	film.speed(0.6)
 	return true
@@ -541,6 +558,8 @@ func _duck() -> RubberDuck:
 ## The top of somebody's head, hat and all.
 func _crown_of(guest: Guest) -> Vector3:
 	var bones := guest.puppet().skeleton
+	if guest.kind in TOPS:
+		return bones.global_transform * bones.get_bone_global_pose(bones.find_bone("head")) * (TOPS[guest.kind] - guest.puppet()._rest["head"])
 	for bone_name: String in ["cap", "bun", "head"]:
 		var bone := bones.find_bone(bone_name)
 		if bone >= 0:
@@ -626,19 +645,27 @@ func _burst(balloons: Balloons, take: int) -> void:
 func _sneeze(who: StringName, take: int) -> void:
 	var guest: Guest = _nodes[who]
 	var vase: FlowerVase = _nodes[&"flowers"]
-	var points: Array[Vector3] = [guest.position, vase.position]
+	var points: Array[Vector3] = [guest.position + Vector3(0, 0.6, 0), vase.position + Vector3(0, 0.3, 0)]
 	_frame_on(points, 0.8, 2.6)
 	var primo := guest.puppet() as Primo
+	var filmed := stage().film.rolling
 	_watched = guest.position + Vector3(0, 0.9, 0)
 	vase.puff_toward(guest.position + Vector3(0, 0.85, 0.2))
 	if not await _beat(0.9, take):
 		return
+	if filmed: # Closer and closer to that nose.
+		_close_up(guest, guest.global_basis * Vector3(-0.35, 0, -1), Vector2(2.3, 1.35), Vector2(30, 26), 1.7, 0.95)
 	for swell: float in [0.5, 1.0]:
 		Sounds.play(&"ah", 0.8 + swell * 0.4)
 		_tween(primo).tween_property(primo, "sneeze", swell, _secs(0.4))
 		guest.boing(2.0)
 		if not await _beat(0.62, take):
 			return
+	if filmed:
+		if not await _beat(0.45, take): # Maybe it went away.
+			return
+		_frame_on(points, 0.8, 2.6)
+		stage().film.hit()
 	primo.sneeze = -1.0
 	Sounds.play(&"achoo")
 	Controls.buzz(1.0, 0.3)
@@ -654,7 +681,12 @@ func _sneeze(who: StringName, take: int) -> void:
 		_tween(blown).tween_property(blown, "position", blown.position + away * 0.85, _secs(0.4)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_tween(blown).tween_property(blown, "rotation:x", -0.35 * signf(away.z if absf(away.z) > 0.5 else 1.0), _secs(0.3))
 	var recoil := (guest.position - vase.position).normalized() * 0.4
-	_tween(guest).tween_property(guest, "position", guest.position + recoil, _secs(0.35)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if guest.position.y > 0.2: # Clean off his chair.
+		recoil *= 1.9
+		_tween(guest).tween_property(guest, "position:y", 0.0, _secs(0.5)).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	var back := _tween(guest).set_parallel()
+	for axis: String in ["x", "z"]:
+		back.tween_property(guest, "position:" + axis, guest.position[axis] + recoil[axis], _secs(0.35)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if not await _beat(1.1, take):
 		return
 	primo.sneeze = 0.0
@@ -677,6 +709,10 @@ func _climb(take: int) -> void:
 			return
 	_tween(blocker).tween_property(blocker, "rotation:z", 0.0, _secs(0.15))
 	var top := blocker.position + Vector3(0, 1.0 if blocker is Balloons else 0.88, 0.05)
+	var filmed := stage().film.rolling
+	if filmed: # Up she goes.
+		var both := blocker.position + Vector3(0, 1.0, 0)
+		_look_in(both, Vector2(3.9, 3.5), [both, top + FACE], [abuela, blocker], Vector2(38, 36), 1.3)
 	hop(abuela, top, _secs(0.55), 0.7)
 	Sounds.play(&"boing")
 	if not await _beat(0.58, take):
@@ -688,10 +724,12 @@ func _climb(take: int) -> void:
 		return
 	abuela.feel(Puppet.Mood.MET)
 	abuela.look(&"proud") # Finally. A good seat.
+	if filmed:
+		_close_up(abuela, Vector3(0.25, 0, 1), Vector2(3.3, 2.7), Vector2(30, 29), 2.0, 0.60)
 	abuela.dancing = true
 	_leave_mark(room.center(plan[&"abuela"]))
 	_loose_thread(room.center(plan[&"abuela"]), blocker.position)
-	if not await _beat(0.9, take):
+	if not await _beat(1.7 if filmed else 0.9, take):
 		return
 	_trouble(&"cannot_see", take)
 
@@ -769,6 +807,10 @@ func _trip(take: int) -> void:
 	closed.assign(_found[0][2])
 	var points: Array[Vector3] = [papa.position, _estela.position, papa.position + Vector3(0, 1.2, -0.6)]
 	_frame_on(points, 0.8, 1.8)
+	var filmed := stage().film.rolling
+	if filmed:
+		var heart := home + Vector3(0, 0.72, 0)
+		_look_in(heart, Vector2(3.5, 2.9), [heart, home + FACE], [papa], Vector2(36, 34), 2.4)
 	_watched = Vector3.INF
 	_flying = papa
 	closed.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - rules.mark).length() > (b - rules.mark).length())
@@ -803,9 +845,15 @@ func _trip(take: int) -> void:
 	_tween(papa).tween_property(papa, "rotation:x", -PI * 0.42, _secs(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	# One heel for every head in reach, the rest for the floor.
 	var landings: Array[Vector3] = []
+	var wearers: Array[Guest] = []
+	var shoes: Array[Node3D] = []
 	for piece: StringName in _nodes:
 		if _nodes[piece] != papa and _nodes[piece] is Guest:
-			landings.append(_nodes[piece].position + Vector3(0, 1.08, 0))
+			wearers.append(_nodes[piece])
+	wearers.sort_custom(func(a: Guest, b: Guest) -> bool: return a.position.distance_to(papa.position) < b.position.distance_to(papa.position))
+	for guest in wearers:
+		landings.append(_crown_of(guest))
+	var gap := 0.62 if filmed else 0.24
 	landings.append(_estela.position + Vector3(0, 1.22, 0.55))
 	for i in range(landings.size(), 4):
 		landings.append(home + Vector3(cos(i * 2.2) * 0.8, 0.0, 0.5 + sin(i * 2.2) * 0.4))
@@ -816,21 +864,33 @@ func _trip(take: int) -> void:
 	for i in 4:
 		var shoe := Node3D.new()
 		_leftovers.add_child(shoe)
+		shoes.append(shoe)
 		(papa.puppet() as Papa)._add_shoe(shoe, Vector3.ZERO, Vector3(0, 40 + i * 70, 0), 3.0)
 		var from := papa.position + Vector3(0, 0.6, 0)
 		var to := landings[i]
 		shoe.position = from
 		_tween(shoe).tween_method(func(t: float) -> void:
+			if shoe.get_parent() != _leftovers:
+				return
 			shoe.position = from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.5, 0)
-			shoe.rotation.x = t * TAU * 2.0, 0.0, 1.0, _secs(0.8 + i * 0.24))
-	if not await _beat(0.8, take):
+			shoe.rotation.x = t * TAU * 2.0, 0.0, 1.0, _secs(0.8 + i * gap))
+	if not await _beat(0.55 if filmed else 0.8, take):
 		return
 	for i in 4:
+		if filmed: # Who's next?
+			if i < wearers.size():
+				_close_up(wearers[i], Vector3(0.15, 0, 1), Vector2(2.5, 2.35), Vector2(30, 30), gap + 0.1, landings[i].y - wearers[i].position.y - 0.16)
+			if not await _beat(0.25, take):
+				return
 		Sounds.play(&"pat", 1.0 + i * 0.12)
-		for piece: StringName in _nodes:
-			if _nodes[piece].position.distance_to(landings[i] - Vector3(0, 1.08, 0)) < 0.2:
-				_nodes[piece].boing(-4.0)
-		if not await _beat(0.24, take):
+		if i < wearers.size(): # It's a hat now.
+			wearers[i].boing(-4.0)
+			wearers[i].look(&"startled")
+			var head := wearers[i].puppet().holder("head")
+			_stuck.append(head)
+			shoes[i].position = _crown_of(wearers[i])
+			shoes[i].reparent(head)
+		if not await _beat(gap - 0.25 if filmed else gap, take):
 			return
 	_estela.sorry = true
 	if not await _beat(0.8, take):
