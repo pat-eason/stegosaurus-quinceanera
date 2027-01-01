@@ -16,6 +16,7 @@ void fragment() {
 	run = along_cloth(VERTEX, NORMAL, UV);
 	float wide = UV2.x;
 	float warp = texture(fibers, vec2(UV.x * 1.5, UV.y * max(wide, 0.05) * 30.0)).r - 0.5;
+	warp *= wide > 0.0 ? smoothstep(0.02, 0.07, wide) : 1.0;
 	vec3 cloth = dye * (1.0 + 0.20 * warp);
 	if (wide > 0.0) {
 		float border = (0.5 - abs(UV.y - 0.5)) * wide;

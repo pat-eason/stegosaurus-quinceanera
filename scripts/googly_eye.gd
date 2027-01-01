@@ -95,4 +95,7 @@ func _process(frame_delta: float) -> void:
 	var spot := _offset * radius * 0.46
 	var depth := sqrt(maxf(1.0 - spot.length_squared() / (radius * radius), 0.0))
 	_pupil.position = Vector3(spot.x, spot.y, -depth * radius * (deep if deep < 1.0 else 0.90))
+	if deep >= 1.0: # Lie flat on a round eye.
+		_pupil.position = Vector3(spot.x, spot.y, -depth * radius) * 0.93
+		_pupil.basis = Basis(Quaternion(Vector3.FORWARD, _pupil.position.normalized()))
 	_pupil.scale = Vector3(squeeze, squeeze, 0.35 if deep < 1.0 else 0.22)

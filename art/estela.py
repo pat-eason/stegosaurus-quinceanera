@@ -9,7 +9,7 @@ def px(P): return (P[:, 2] / K + 392, 866 - P[:, 1] / K, P[:, 0] / K)  # And bac
 def rows(*r): return [(*q(x, y, side), radius * K) for x, y, side, radius in r]
 HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatches/felt.jpg", 0.60)
 def felted(tone, mottle=1.0): return w.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105))
-GREEN = felted("7d8259"); CREAM = felted("c6b88c", 0.55); JAW = felted("bdb285", 0.55); SPOT = felted("455a43", 0.8); NAIL = felted("dccdb0", 0.30); HORN = felted("c9b79c", 0.35)
+GREEN = felted("75775c"); CREAM = felted("c6b88c", 0.55); JAW = felted("bdb285", 0.55); SPOT = felted("455a43", 0.8); BROW = felted("56624a", 0.6); NAIL = felted("dccdb0", 0.30); HORN = felted("c9b79c", 0.35)
 MANGO = felted("e08a20", 0.75); CORAL = felted("dd6549", 0.55); MOUTH = felted("a5261d", 0.45); TONGUE = felted("dc7474", 0.30)
 STITCH = dict(gap=0.0285, length=0.0235, thick=0.0031, color=tuple(hexa("e6d3a6")), slant=0.10)
 
@@ -148,9 +148,9 @@ for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
             shell = np.maximum(np.abs(r - m) - t, -h); rim = np.hypot(np.linalg.norm(v - h[:, None] * n_, axis=1) - m, h) - t * 1.25
             return np.minimum(shell, rim)
         p = w.part(lid, c - EYE_R * 1.35, c + EYE_R * 1.35, 2400, [(w.id(bone + n), A(0, 0, 0), A(0, 0, 1))], GREEN, voxel=0.0028, lumps=0.0005); p.face = lambda P: P[:, 0] < 9; p.lit = 0.88
-    brow = A(*rows(*[(x, y, side * s, r) for x, y, side, r in ((95, 426, 18, 3.6), (94, 422, 24, 5.6), (95, 419, 33, 6.6), (100, 419, 43, 6.6), (107, 424, 53, 5.6), (113, 431, 59, 3.8))]))
+    brow = A(*rows(*[(x, y, side * s, r) for x, y, side, r in ((95, 428, 19, 2.4), (94, 425, 24, 4.0), (95, 422, 33, 5.0), (100, 422, 43, 5.0), (107, 427, 52, 4.0), (112, 433, 57, 2.6))]))
     rib = Chain(brow, many=50, belly=A(0, 0, -1))
-    w.part(rib, brow[:, :3].min(0) - 0.02, brow[:, :3].max(0) + 0.02, 1500, [(w.id("brow_in_" + n), brow[0, :3], brow[1, :3]), (w.id("brow_" + n), brow[2, :3], brow[3, :3]), (w.id("brow_out_" + n), brow[4, :3], brow[5, :3])], SPOT, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 9
+    w.part(rib, brow[:, :3].min(0) - 0.02, brow[:, :3].max(0) + 0.02, 1500, [(w.id("brow_in_" + n), brow[0, :3], brow[1, :3]), (w.id("brow_" + n), brow[2, :3], brow[3, :3]), (w.id("brow_out_" + n), brow[4, :3], brow[5, :3])], BROW, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 9
 
 # ---------------------------------------------------------------- legs
 for s in (-1, 1):

@@ -7,9 +7,9 @@ void fragment() {
 	float open = FRONT_FACING ? UV2.y : COLOR.a;
 	float gold = smoothstep(0.16, 0.34, COLOR.g - COLOR.b);
 	vec3 dye = mix(redye(COLOR.rgb, trim_dye, 0.74), COLOR.rgb, gold);
-	float curl = texture(fibers, UV * 5.5).r - 0.5;
-	float fine = texture(fibers, UV * 13.0 + 0.4).r - 0.5;
-	vec3 wool = dye * (1.0 + 0.75 * curl + 0.55 * fine);
+	float curl = texture(loops, UV * 2.2).r - 0.5;
+	float fine = texture(loops, UV * 4.1 + 0.4).r - 0.5;
+	vec3 wool = dye * (1.0 + 1.0 * curl + 0.45 * fine);
 	float rim = 1.0 - abs(dot(NORMAL, VIEW));
 	wool += (dye * 0.7 + 0.06) * rim * rim * rim * 0.45;
 	ALBEDO = wool * mix(vec3(0.60, 0.44, 0.42), vec3(1.0), open);

@@ -118,6 +118,7 @@ func _material(kind: String, folder: String) -> Material:
 		"net", "gauze", "sheer", "ribbon", "fleece", "sequin":
 			mat.shader = load("res://shaders/%s.gdshader" % kind)
 			mat.set_shader_parameter(&"fibers", Felt.fibers())
+			mat.set_shader_parameter(&"loops", load(folder + "_loops.png"))
 		"feathers":
 			mat.shader = preload("res://shaders/feather.gdshader")
 			mat.set_shader_parameter(&"fibers", Felt.fibers())

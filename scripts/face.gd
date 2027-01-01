@@ -128,7 +128,7 @@ func act(delta: float) -> void:
 		goal.raise += accent * 0.35
 	# Blink every few seconds, sometimes twice, and more while she talks.
 	_blink_in -= delta * (1.5 if is_talking() else 1.0)
-	if _blink_in <= 0.0:
+	if _blink_in <= 0.0 and not _owner.get("posing"): # No blinks in photos.
 		_blink = 0.20
 		_blink_in = 0.32 if _luck.randf() < 0.18 else _luck.randf_range(1.8, 4.6)
 	var shut := 0.0

@@ -1,6 +1,8 @@
 // Shared by the gown's cloths. COLOR is the dye and COLOR.a how open the back
 // is. UV runs along and down the cloth in meters. UV2.y is how open the front is.
 uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
+// Curly wool, scanned and made to repeat. One tile is 0.45 m.
+uniform sampler2D loops : repeat_enable, filter_linear_mipmap_anisotropic;
 
 // The dress-up room can dye gold cloth and pink trimmings another color.
 uniform bool dyed = false;
