@@ -232,6 +232,7 @@ def sculpt(f, low, high, voxel, triangles, focus=None):
     axes = [low[a] + np.arange(n[a]) * voxel for a in range(3)]
     grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
     d = np.concatenate([f(part) for part in np.array_split(grid, max(1, len(grid) // 2000000))])
+    if not d.min() < 0 < d.max(): raise ValueError(f"nothing to sculpt from {low} to {high}: {d.min():.4f} to {d.max():.4f}")
     v, t, _, _ = marching_cubes(d.reshape(n), 0.0, spacing=(voxel,) * 3)
     v = settle(f, v + low, 2)
     if len(t) > triangles:

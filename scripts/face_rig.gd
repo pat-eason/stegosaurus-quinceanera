@@ -41,6 +41,8 @@ const UNDER := deg_to_rad(76.0)
 ## How far open lids roll back behind the globe, so the whole round eye shows from the side.
 const TUCK := deg_to_rad(50.0)
 
+## The moods this face knows. A character can add their own.
+var moods: Dictionary = MOODS.duplicate()
 var mood := &"rest"
 ## Mixes a second mood in, from 0 to 1.
 var also := &"rest"
@@ -103,7 +105,7 @@ func _want(key: String) -> float:
 	var both := key.trim_suffix("_l").trim_suffix("_r")
 	var value := 0.0
 	for pair: Array in [[mood, 1.0 - also_amount], [also, also_amount]]:
-		var set_: Dictionary = MOODS[pair[0]]
+		var set_: Dictionary = moods[pair[0]]
 		value += float(set_.get(key, set_.get(both, 1.0 if key == "pupil" else 0.0))) * pair[1]
 	return value
 
@@ -157,7 +159,7 @@ func act(delta: float) -> void:
 		_dart_in = _luck.randf_range(0.7, 2.4)
 	for i in _eyes.size():
 		var eye := _eyes[i]
-		var way := Vector2(MOODS[mood].get("look", Vector2.ZERO)).lerp(MOODS[also].get("look", Vector2.ZERO), also_amount) + _dart
+		var way := Vector2(moods[mood].get("look", Vector2.ZERO)).lerp(moods[also].get("look", Vector2.ZERO), also_amount) + _dart
 		eye.gaze = way + Vector2(0.56 if i == 0 else -0.56, 0.0) if watching == Vector3.INF else Vector2.INF
 		if watching != Vector3.INF:
 			eye.target = watching
