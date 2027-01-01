@@ -126,6 +126,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     x -= 10*np.exp(-((r-10.8)/2.1)**2)*t**6
     y -= roundness*c*np.where(top,21,10)
     y += 2.8*np.exp(-((r-9)/2.3)**2)*t**6*smooth(r,6,9)
+    # Puff the cheeks out above and below the corner, so they never end in a point.
+    side *= 1 + .10*np.exp(-((t-.84)/.13)**2)*smooth(r,7.5,10)*smooth(r,16,13)
     # The bridge rises between the globes. The dome behind them stays broad.
     shelf = np.exp(-((r-12.7)/2.1)**2)*top*smooth(r,16,13)
     x += 16*shelf*np.sin(np.pi*t)**2
@@ -267,6 +269,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     cheek = np.exp(-((r-10)/2.9)**2) * t**5
     fold = np.exp(-((r-6)/3.5)**2)*t**5
     upper, lower = lip*top, lip*~top
+    droop = np.exp(-((r-6)/3.5)**2)*t**2.4
     # Roll the chin back under the muzzle. The floor turns up gradually
     # into the throat, with the most movement just behind the lip.
     drop = smooth(r, 0, 4)*smooth(r, 15.7, 9.3)*h*~top
@@ -290,7 +293,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                     "puff":move(-6*cheek, 0, 8*u*cheek),
                     "chin":move(-10*lower, -6*lower)}
     for name, push in [("smile", move(1*fold, -5*fold, 1*u*fold)),
-                       ("frown", move(-4*fold, 33*fold-9*lip, -5*u*fold)),
+                       ("frown", move(-4*fold, 30*droop-14*lip, -9*u*droop)),
                        ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
