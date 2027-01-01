@@ -43,11 +43,12 @@ class Kin(Relative):
             self.bone("foot%d" % s, "hips", A(*self.FOOT) * A(s, 1, 1))
 
     # ------------------------------------------------ face
-    def kin_face(self, at, size, form, eye, brow, brow_cloth, mouth="531216", tongue="df767f", stitches=True, girth=(6.1, 7.2, 7.5, 7.2, 6.5, 5.2), lash="291e19"):
+    def kin_face(self, at, size, form, eye, brow, brow_cloth, mouth="531216", tongue="df767f", stitches=True, girth=(6.1, 7.2, 7.5, 7.2, 6.5, 5.2), lash="291e19", lids=None, stretch=(1, 1, 1), lips=None):
         """at: the middle between her eyes. size: meters to a pixel of Estela's drawing. eye: its place and size in those pixels."""
         K, (ex, ey, es), er = size, *eye; c = A(*at); self.K = K
-        q = lambda x, y, side=0.0: (c[0] + side * K, c[1] + (ey - y) * K, c[2] + (x - ex) * K)
-        px = lambda P: ((P[:, 2] - c[2]) / K + ex, ey - (P[:, 1] - c[1]) / K, (P[:, 0] - c[0]) / K)
+        X, Y, S = (K * v for v in stretch)  # stretch: along the snout, up, and across.
+        q = lambda x, y, side=0.0: (c[0] + side * S, c[1] + (ey - y) * Y, c[2] + (x - ex) * X)
+        px = lambda P: ((P[:, 2] - c[2]) / X + ex, ey - (P[:, 1] - c[1]) / Y, (P[:, 0] - c[0]) / S)
         self.q = q; estela_face.head_form, estela_face.EYE_AT, estela_face.EYE_SIZE = form, eye[0], er
         self.bone("jaw", "head", q(134, 513)); self.eyes = [A(*q(ex, ey, es * s)) for s in (-1, 1)]; ways = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
         for s, n in ((-1, "l"), (1, "r")):
@@ -58,13 +59,50 @@ class Kin(Relative):
         if stitches:  # Cream stitches from between the eyes up over the dome.
             y = np.array((452, 443, 434, 425, 416, 408), F); p = [self.forehead(0 * y + k, y) for k in (-5, 0, 5)]
             for l, c_, r in zip(*p): n = unit(np.cross(r - l, A(0, 0.8, 0.6))); self.yarn(np.stack([l - n * K * 0.6, c_ + n * K * 1.5, r - n * K * 0.6]), np.full(3, 1.45 * K), STITCH["color"], "head", up=n, around=5)
+        if lips is not None:
+            face = next(p for p in self.parts if hasattr(p, "pattern")); self.paint_lips(face, *lips)
+            if hasattr(face, "second_pose"): self.paint_lips(face.second_pose, lips[0], 0.995, 3.2, 0.0, 4.62)  # Her round mouths, lipstick all the way round.
         dark = self.cloth(plain(lash)); self.brows = []
         for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
-            eyelids(self, self.eyes[i], ways[i], er * K, n, self.skin, dark)
+            eyelids(self, self.eyes[i], ways[i], er * K, n, self.skin if lids is None else lids, dark)
             way = np.array(brow, F); g = np.array(girth) * K; on = self.forehead(way[:, 0] * s, way[:, 1])
             on[:, 1] += K; on[:, 2] = np.polyval(np.polyfit(way[:, 0], on[:, 2], 2), way[:, 0]) - 3.0 * K
             r = np.concatenate([on - A(0, 0, 0.38) * g[:, None], g[:, None]], 1); rib = Chain(r, many=50, belly=A(0, 0, -1)); self.brows.append(rib)
             self.part(rib, r[:, :3].min(0) - 0.02, r[:, :3].max(0) + 0.02, 1500, [(self.id("brow_in_" + n), r[0, :3], r[1, :3]), (self.id("brow_" + n), r[2, :3], r[3, :3]), (self.id("brow_out_" + n), r[4, :3], r[5, :3])], brow_cloth, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 99
+
+    def paint_lips(self, face, cloth, reach=0.52, full=4.7, plump=0.0085, lining=3.6):
+        """Lipstick on the front of the mouth, and plumper lips under it. reach: how far round towards the corners."""
+        ring, c = face.pattern[:, 0], face.pattern[:, 1]; old = face.paint
+        edge = lambda c: lining + full * np.sqrt(np.clip(1 - (1 - np.clip(c, -1, 1) ** 2) / reach ** 2, 0, 1)) * (1 - 0.16 * np.exp(-(np.sqrt(1 - np.clip(c, -1, 1) ** 2) / 0.10) ** 2) * (c > 0))
+        e = edge(c); k = np.clip((ring - lining + 1) / np.maximum(e - lining + 1, 0.1), 0, 1.25); face.v = face.v + face.n * (plump * np.clip((e - lining) / full, 0, 1) * np.sin(np.pi * k / 1.25) ** 0.8)[:, None]; face.n = mesh_normals(face.v, face.t)
+        def paint(pattern, *rest, **more):
+            out = old(pattern, *rest, **more); on = (pattern[:, 0] >= lining) & (pattern[:, 0] < edge(pattern[:, 1])); pose = rest[0] if rest else more.get("pose", face); pose.tint[on] = 1; return np.where(on, cloth, out)
+        face.paint = paint
+
+    # ------------------------------------------------ skirts and bows
+    def gown(self, bone, rows, low, waves, deep, thick, fabric, tris, mid=lambda y: 0 * y, voxel=0.0046):
+        """A gathered skirt. rows: (height, radius) from the top down; low(angle): its hem. Returns it and a way onto its outside."""
+        y0, r0 = A(*[r[0] for r in rows])[::-1], A(*[r[1] for r in rows])[::-1]; top, base = rows[0][0], rows[-1][0]
+        polar = lambda P: (np.arctan2(P[:, 0], -(P[:, 2] - mid(P[:, 1]))), np.hypot(P[:, 0], P[:, 2] - mid(P[:, 1])))
+        def out(y, a): k = np.clip((top - y) / (top - base), 0, 1.1); return interp(y, y0, r0) + deep * k ** 1.2 * np.cos(waves * a + 0.9 * np.sin(2 * a + 1) + 0.6 * np.sin(3 * a))
+        def shape(P): a, r = polar(P); return smax(np.abs((r - out(P[:, 1], a)) * 0.82) - thick, np.maximum(P[:, 1] - top, low(a) - P[:, 1]), 0.006)
+        m = max(r0) + deep + 0.05; p = self.part(shape, (-m, base - 0.07, -m), (m, top + 0.02, m), tris, [(self.id(bone), A(0, top, 0), A(0, base, 0))], fabric, voxel=voxel, lumps=0.0006)
+        p.wrap = lambda P: np.stack([polar(P)[0] * max(r0), P[:, 1]], 1)
+        on = lambda a, y: np.stack([np.sin(a) * (out(y, a) + thick / 0.82), 0 * a + y, mid(0 * a + y) - np.cos(a) * (out(y, a) + thick / 0.82)], 1); return p, on
+
+    def bow(self, bone, at, n, size, fabric, tails=0.0, up=(0, 1, 0), fat=0.17):
+        """A ribbon bow: two puffed loops, a knot and, if asked, two tails that long."""
+        at, n = A(*at), unit(A(*n)); up = unit(A(*up) - n * (A(*up) @ n)); x = np.cross(up, n); B = np.stack([x, up, n], 1)
+        for s in (-1, 1):
+            o = [(0.05 * size * s, -0.13 * size), (0.45 * size * s, -0.34 * size), (0.95 * size * s, -0.38 * size), (1.02 * size * s, 0.06 * size), (0.90 * size * s, 0.42 * size), (0.45 * size * s, 0.32 * size), (0.05 * size * s, 0.13 * size)][::s]
+            f, _, _ = slab(at, up, n + 0.25 * s * x, [(-u, v) for u, v in o], 0.07 * size, fat * size); m = 1.25 * size; self.part(f, at - m, at + m, 700, [(self.id(bone), at, at + n * 0.01)], fabric, voxel=max(0.0026, size * 0.045), lumps=0.0004)
+            if tails: k = np.linspace(0, 1, 7); g = lambda P, s=s: self._tail(P, at, x, up, n, s, size, tails); m = tails + size * 0.4; self.part(g, at - m, at + m, 700, [(self.id(bone), at, at - up * tails)], fabric, voxel=max(0.0028, size * 0.045), lumps=0.0003)
+        self.lump(bone, at + n * 0.06 * size, (0.17 * size, 0.20 * size, 0.17 * size), fabric, 260, basis=B, voxel=max(0.0024, size * 0.04), lumps=0.0003)
+
+    @staticmethod
+    def _tail(P, at, x, up, n, s, size, long):
+        d = P - at; v = -(d @ up); k = np.clip(v / long, 0, 1); u = d @ x - s * size * (0.10 + 0.55 * k); w_ = size * (0.10 + 0.22 * k); end = v - long + 0.9 * np.abs(u)
+        return smax(np.abs(d @ n - size * 0.10 * np.sin(k * 5 + s)) * 0.8 - 0.0045 - 0.01 * size, np.maximum(np.maximum(np.abs(u) - w_, -v), end) * 0.75, 0.004)
 
     def finish(self): super().finish(morphs=self.morphs, blush=self.blush)
 
