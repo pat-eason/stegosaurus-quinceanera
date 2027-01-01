@@ -69,11 +69,16 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     # forehead sweep back from the eyes as the dome rises.
     x += 24*np.exp(-((r-13)/2.5)**2) * t**1.7 * h * top
     y += 11*np.exp(-((r-12)/2.5)**2) * np.sin(np.pi*t)**2 * top
-    y -= 10*np.exp(-((r-11)/2)**2) * t**6
+    y -= 6*np.exp(-((r-11)/2)**2) * t**6
     # Let the snout swell above the corners instead of flattening across them.
     y -= 6*np.exp(-((r-8.7)/1.9)**2)*h*top
     x += 10*np.exp(-((t-.86)/.12)**2-((r-8)/2.4)**2)*top
-    x -= 6*np.exp(-((r-10.6)/1.7)**2)*t**5
+    x -= 3*np.exp(-((r-10.6)/1.7)**2)*t**5
+    # Compress the ends of the smile into the plump outer cheek.
+    dimple = np.exp(-((r-5.7)/2.8)**2)*t**4
+    side -= 5*dimple*u
+    y += 3*dimple
+    x += 6*dimple
     y += 5*np.exp(-((r-9.6)/1.6)**2)*h*~top
     # Pinch two little nostrils into the nap.
     nostril = np.hypot((np.abs(side)-22)/6.2, (y-498)/7)
@@ -91,7 +96,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
 
     def paint(pattern):
         ring, height, lateral, level = pattern.T
-        jaw = (height < -.09 - .48*smooth(ring, 7, 13)) & (ring < 15)
+        jaw = (height < -.10 - .40*smooth(ring, 7, 12)) & (ring < 15)
         hole = ((abs(lateral)-22)/4.6)**2+((level-499)/5.)**2
         olive = np.where((ring<11) & (hole<1), nostril_felt, green)
         return np.where(ring < 4, mouth, np.where(jaw, cream, olive))
@@ -118,19 +123,26 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     opened = move(8*jaw*h*~top, -19*upper+44*jaw*h*~top)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -6*upper), "lip_down":move(0, 5*lower),
-                    "press":move(3*lip, -8*lip + 2*upper-2*lower),
-                    "bite":move(10*lower, -4*lower),
+                    "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
+                    "bite":move(14*lower, 2*lower-5*fold),
                     "wide":move(2*fold, -3*fold, 7*influence*u),
-                    "pucker":move(-14*influence, 12*fold, -42*influence*u),
                     "puff":move(-6*cheek, 0, 8*u*cheek),
                     "chin":move(-4*lower, -4*lower)}
+    # Gather the whole lip into a forward-facing circle. The lining opens
+    # out again behind the pursed lips. The outer cheek absorbs the gathers.
+    for key, aperture, distance, opening in (("round_o", 17, 17, .50), ("pucker", 9, 9, .24)):
+        radius = aperture + np.interp(r, [2,4,5,6,7,8,9,10,12], [5,0,0,2,7,14,24,37,62])
+        depth = distance + np.interp(r, [2,3,4,5,6,7,8,9,10,12], [44,23,10,4,0,1,5,12,20,40])
+        radial = xyz(depth + 3*t*t, 538-radius*c, radius*u)
+        gather = smooth(r, .8, 3.8)*smooth(r,12.6,7.2)
+        face.targets[key] = (radial-v-opening*opened)*gather[:,None] + move(2*cheek,2*cheek,-9*cheek*u)
     for name, push in [("smile", move(1*fold, -6*fold, 2*u*fold)),
-                       ("frown", move(-4*fold, 29*fold, -3*u*fold)),
+                       ("frown", move(-4*fold, 33*fold-9*lip, -5*u*fold)),
                        ("cheek", move(-5*cheek, -7*cheek, 4*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
     dome = np.exp(-((y-430)/19)**2 - (side/30)**2)*smooth(x,125,90)
-    face.targets["furrow"] = move(dome*(7*np.exp(-((np.abs(side)-7)/3.6)**2)-3))
+    face.targets["furrow"] = move(dome*(10*np.exp(-((np.abs(side)-7)/4.2)**2)-5), 4*dome)
     face.targets["raise"] = move(1.6*dome*np.cos(y*.36), -4*dome)
     face.targets["scrunch"] = move(0,-5*np.exp(-((r-9)/2.2)**2)*top*h)
     def blush(P):
@@ -144,9 +156,9 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     tx, ty, tz = np.sin(a), np.cos(a)*np.cos(b), np.cos(a)*np.sin(b)
     def tongue(opening):
         sx = 28*tx
-        along = 63+25*tz + 4*np.exp(-(sx/3.3)**2)
-        level = 539 + opening*(15-15*tz) - (4+opening*10)*ty
-        level += 7*np.exp(-(sx/3.3)**2)*(1-tx**2)
+        along = 63+25*tz + 3*np.exp(-(sx/3.3)**2)
+        level = 539 + opening*(11-12*tz) - (4+opening*10)*ty
+        level += 5*np.exp(-(sx/3.3)**2)*(1-tx**2)
         return xyz(along,level,sx)
     tip = Solid(tongue(0),rings(24,48),w.id("head"),pink)
     if np.mean(tip.n[:,0]*tx)<0:
@@ -188,7 +200,7 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             w.parts.append(p)
             return p
 
-        profile = [(angle,depth) for angle in np.linspace(-1.58,start-.14,12)]
+        profile = [(angle,depth) for angle in np.linspace(-2.15,start-.14,16)]
         profile += [(start-.08,depth+.016),(start-.03,depth+.012),
                     (start,depth-.014),(start+.015,depth-.05),(start-.01,.97)]
         shell(profile,felt)
@@ -196,7 +208,7 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             # A line of dark yarn follows the arc of the upper lid. Tuck it
             # beneath the rim while the eyes are open.
             arc = np.linspace(0,2*np.pi,8)
-            cord = shell([(start-.015+.043*np.sin(a),depth+.018+.043*np.cos(a)) for a in arc], dark)
+            cord = shell([(start-.015+.061*np.sin(a),depth+.017+.060*np.cos(a)) for a in arc], dark)
             offset = cord.v-center
             cord.targets = {"blink_"+name: offset*.12}
             cord.v -= offset*.12
