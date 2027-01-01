@@ -1,16 +1,14 @@
 # Estela is yours, Astra
 
-## Head: the expressions sheet decides (Pat, 2027-01-01)
+## Her design is approved: finish the expressions, then the gown (2027-01-01)
 
-`art/estela-expressions.png` decides head, face and eye shape, over every other drawing. The turnaround only guides her body.
-Current state beside the sheet: `now/expressions-sheet-vs-model.jpg` (model turned 24 degrees, bottom row front and 50 degrees).
-Keep: the dome height, the notches that show the whole round eye, lids that tuck away when open (`FaceRig.TUCK`), pupil 0.40, paired plates, the U-shaped grin.
-Work on, in this order:
-1. Snout and chin corners at three-quarter: puffier, no boxy edges, and no sharp tip where the far smile corner meets the outline.
-2. Sad: deep corners and a pushed-out lower lip. Embarrassed: wavy lip and raised round cheeks, with round blushes.
-3. Cheeks that lift into the eyes when she is delighted or laughing, and higher arcs for the closed lids.
-4. A soft felt fold above each eye, and a softer gray reflection in the pupil.
-5. Steeper brows when sad or apologetic.
+Pat: "We have the updated character design in place." Keep her body, head volumes (`head_form` in `art/estela_face.py`), stitching, toenails and pupil size 0.40 as they are.
+`art/estela-expressions.png` decides the face; current state beside it: `now/expressions-sheet-vs-model.jpg` (turned 24 degrees, bottom row front and 50 degrees).
+First, small expression fixes, in this order:
+1. Sad: the lower lip is a pale shelf. It should be a smaller, green-edged mouth with wrinkles under it.
+2. A thicker felt fold above each eye, most visible at rest and when apologetic. Higher arcs on the laughing lids, and cheeks that lift into the eyes.
+3. A round blush on both cheeks. A softer gray reflection in the pupil.
+Then spend most of the round on her gown, sash, bow, crown and slipper. The lists further down say what is wrong with them.
 Blender is installed on the Mac and may be used to inspect or sculpt, as long as the result comes back as shapes these scripts can build.
 Try shapes at `python art/estela.py 1024` first, then the full build, then `art/estela_dress.py bow0 bow1 bow2 crown0 crown1 crown2`.
 
