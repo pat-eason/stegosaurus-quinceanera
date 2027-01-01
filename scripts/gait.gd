@@ -5,6 +5,9 @@ extends RefCounted
 ## legs pass, hips one way and shoulders the other. And the top of the body is a
 ## weight on a spring, so it's late to leave, late to stop, and sways when shoved.
 
+## How big everybody's moves are at the party: crouches, leans, leaps and shoves.
+## 0.7 is well behaved, 1.3 is a cartoon.
+const BIG := 1.0
 const LIFT := 0.085
 ## Seconds from one footfall to the next: four poses on twos.
 const BEAT := 0.32
@@ -67,7 +70,7 @@ func act(delta: float) -> void:
 
 ## A push to the top of the body. The feet stay put.
 func shove(push: Vector3) -> void:
-	_rush += push
+	_rush += push * BIG
 
 
 func _top(here: Transform3D) -> Vector3:

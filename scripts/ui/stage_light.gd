@@ -78,6 +78,13 @@ func _init(backdrop := Color("8a5a3c")) -> void:
 	add_child(holder)
 
 
+## Shadows that start crisp and melt as they go cost a third of a busy frame.
+## Without that they are evenly soft.
+func melt(on: bool) -> void:
+	lamp.light_angular_distance = 1.5 if on else 0.0
+	lamp.shadow_blur = (1.0 if on else 2.2) if rich() else 2.4
+
+
 ## Keeps the whole shadow map on what the camera can see of the set.
 func reach(camera: Camera3D, at: Vector3, wide: float) -> void:
 	lamp.directional_shadow_max_distance = camera.global_position.distance_to(at) + wide
