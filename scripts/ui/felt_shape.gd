@@ -51,6 +51,48 @@ func _arc(center: Vector2, angle: float) -> Array[Vector2]:
 	return [center + out * radius, out]
 
 
+## The one soft patch that talking and choosing happen on: a long blob, a
+## little fuller on one side.
+static func blob(area: Vector2) -> PackedVector2Array:
+	var w := area.x
+	var h := area.y
+	var a := minf(h * 0.5, w * 0.3)
+	var bends := [
+		[Vector2(a * 0.75, h * 0.06), Vector2(w * 0.3, h * -0.035), Vector2(w * 0.7, h * -0.02), Vector2(w - a * 0.8, h * 0.07)],
+		[Vector2(w - a * 0.8, h * 0.07), Vector2(w + a * 0.06, h * 0.14), Vector2(w + a * 0.1, h * 0.84), Vector2(w - a * 0.7, h * 0.95)],
+		[Vector2(w - a * 0.7, h * 0.95), Vector2(w * 0.7, h * 1.03), Vector2(w * 0.3, h * 1.03), Vector2(a * 0.8, h * 0.95)],
+		[Vector2(a * 0.8, h * 0.95), Vector2(a * -0.1, h * 0.86), Vector2(a * -0.06, h * 0.13), Vector2(a * 0.75, h * 0.06)],
+	]
+	var points := PackedVector2Array()
+	for bend: Array in bends:
+		for i in 24:
+			points.append((bend[0] as Vector2).bezier_interpolate(bend[1], bend[2], bend[3], i / 24.0))
+	return points
+
+
+## Short loose fibers all the way around any shape, as pairs of points.
+static func fuzz_along(shape: PackedVector2Array, random_seed: int) -> PackedVector2Array:
+	var random := RandomNumberGenerator.new()
+	random.seed = random_seed + 99
+	var lines := PackedVector2Array()
+	var left := 0.0
+	for i in shape.size():
+		var from := shape[i]
+		var to := shape[(i + 1) % shape.size()]
+		var long := from.distance_to(to)
+		if long < 0.01:
+			continue
+		var along := (to - from) / long
+		var out := Vector2(along.y, -along.x)
+		while left < long:
+			var root := from + along * left - out * 2.0
+			lines.append(root)
+			lines.append(root + out * (2.8 + random.randf() * 1.7) + along * (random.randf() - 0.5) * 3.0)
+			left += 1.8 + random.randf() * 2.0
+		left -= long
+	return lines
+
+
 ## "cut" is a wobbly hand cut, "pinked" is zigzag, "scallop" is for party moments.
 func outline(edge: StringName, random_seed: int) -> PackedVector2Array:
 	var random := RandomNumberGenerator.new()

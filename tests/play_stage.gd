@@ -5,7 +5,7 @@ extends Node
 
 const PADS := {"xbox": Controls.Family.XBOX, "playstation": Controls.Family.PLAYSTATION, "nintendo": Controls.Family.NINTENDO}
 const KEYS := {&"up": KEY_UP, &"down": KEY_DOWN, &"left": KEY_LEFT, &"right": KEY_RIGHT, &"confirm": KEY_ENTER, &"back": KEY_ESCAPE,
-	&"undo": KEY_Z, &"hint": KEY_H, &"prev": KEY_Q, &"next": KEY_E, &"main": KEY_R, &"reset": KEY_X, &"settings": KEY_TAB}
+	&"undo": KEY_Z, &"hint": KEY_H, &"prev": KEY_Q, &"next": KEY_E, &"main": KEY_R, &"side": KEY_X, &"look": KEY_TAB, &"tool": KEY_T, &"menu": KEY_ESCAPE}
 
 var game: Game
 var device := "mouse"
@@ -72,6 +72,11 @@ func _act(action: StringName) -> void:
 			var event := InputEventKey.new()
 			event.physical_keycode = KEYS[action]
 			event.pressed = down
+			Input.parse_input_event(event)
+		elif Controls.TRIGGERS.values().has(action):
+			var event := InputEventJoypadMotion.new()
+			event.axis = Controls.TRIGGERS.find_key(action)
+			event.axis_value = 1.0 if down else 0.0
 			Input.parse_input_event(event)
 		else:
 			var event := InputEventJoypadButton.new()
@@ -142,7 +147,7 @@ func _on_stage(point: Vector3) -> Vector2:
 
 
 func _press_main() -> void:
-	if not await _until(func() -> bool: return not game._main.disabled, "the main button in %s" % game.part):
+	if not await _until(func() -> bool: return game._main.visible and not game._main.disabled, "the main button in %s" % game.part):
 		return
 	if _points():
 		await _tap(game._main.get_global_rect().get_center())
@@ -154,7 +159,49 @@ func _press_side() -> void:
 	if _points():
 		await _tap(game._side.get_global_rect().get_center())
 	else:
-		await _act(&"reset")
+		await _act(&"side")
+
+
+## Lets whoever is talking finish early, the way people do.
+func _hush() -> void:
+	if not game.talking() or (not _points() and game.stage.activity.hands_full()):
+		return
+	await _pause(0.5)
+	if _points():
+		await _tap(game._talk.get_global_rect().get_center())
+	else:
+		await _act(&"confirm")
+	_check(not game.talking(), "a press should let them stop talking")
+
+
+## Undoes the last thing, with whichever button offers it here.
+func _take_back() -> void:
+	if not _points():
+		await _act(&"undo")
+		return
+	if game._undo.is_visible_in_tree():
+		await _tap(game._undo.get_global_rect().get_center())
+		return
+	var hall := game.stage.activity as FixUp
+	if hall:
+		await _hush()
+		await _pause(0.1)
+		await _tap(hall._shelf._buttons[&"undo"].get_global_rect().get_center())
+	else:
+		await _from_menu(game.stage.activity.undo_words())
+
+
+func _from_menu(words: String) -> void:
+	if _points():
+		_check(game._menu.is_visible_in_tree(), "the menu button should be there")
+		await _tap(game._menu.get_global_rect().get_center())
+	else:
+		await _act(&"menu")
+	await _pause(0.2)
+	_check(game._modal != null, "the menu should open")
+	if game._modal:
+		await _choose(words, game._modal)
+	await _pause(0.2)
 
 
 ## Finds a button in the tray by its words and presses it.
@@ -464,7 +511,7 @@ func _settings() -> void:
 	if _points():
 		await _tap(game._settings.get_global_rect().get_center())
 	else:
-		await _act(&"settings")
+		await _act(&"menu")
 	await _pause(0.3)
 	_check(game._modal != null, "settings should open")
 	if not _points():

@@ -3,7 +3,7 @@ extends Node
 ## godot --path . --resolution 1280x720 res://tools/shots.tscn -- --no-save --out=<folder> --open=dress [steps...]
 ## Each step is an action name to press (such as confirm), "shot:name", "plan:piece=column,row;…",
 ## "sweep:x,y,x,y", "put:decoration=x,y", "clean", or
-## "wait:seconds". --pad=xbox, playstation or nintendo shows that pad's prompts.
+## "wait:seconds". --pad=xbox, playstation, ps4 or nintendo shows that pad's prompts.
 ## --puzzle=3 opens that puzzle. --set=calm flips a setting.
 
 var _game: Game
@@ -33,8 +33,10 @@ func _ready() -> void:
 			out = argument.trim_prefix("--out=")
 		elif argument.begins_with("--pad="):
 			var family: Controls.Family = {"xbox": Controls.Family.XBOX, "playstation": Controls.Family.PLAYSTATION,
-				"nintendo": Controls.Family.NINTENDO, "keys": Controls.Family.KEYS}[argument.trim_prefix("--pad=")]
+				"ps4": Controls.Family.PLAYSTATION, "nintendo": Controls.Family.NINTENDO, "keys": Controls.Family.KEYS}[argument.trim_prefix("--pad=")]
 			Controls.family = family
+			Controls.classic = argument.ends_with("ps4")
+			Controls.set_process_input(false) # A bump of the real mouse would change it back.
 			if family != Controls.Family.KEYS:
 				Party.settings.prompts = family
 		elif argument.begins_with("--set="): # --set=calm or --set=tilt flips a setting.
@@ -55,8 +57,19 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, step.trim_prefix("shot:")])
 		elif step.begins_with("pair:"): # pair:name, the same moment with all its UI and with none
 			await _pair("%s/%s" % [out, step.trim_prefix("pair:")])
+		elif step.begins_with("wish:"): # Somebody floats what they want.
+			_game.stage.activity._think(StringName(step.trim_prefix("wish:")), 30.0)
+		elif step == "hand": # The hand rests in the middle of the room.
+			_game.stage.activity._hand = _game.stage.size * Vector2(0.5, 0.5)
+		elif step == "quiet":
+			_game.quiet()
+		elif step.begins_with("fabric:"): # Takes one in hand, over a spot in the room.
+			_game.stage.activity._unpack(step)
+			_game.stage.activity._hand = _game.stage.to_screen(Vector3(-1.5, 0, 2.5))
+			_game.stage.activity.changed.emit()
 		elif step.begins_with("drawer:"): # drawer:1, the second drawer while decorating
 			_game.stage.activity._box_of().open_tab(int(step.trim_prefix("drawer:")))
+			_game.stage.activity.changed.emit()
 		elif step.begins_with("go:"): # go:run_plan, with everything made so far
 			_game.go(StringName(step.trim_prefix("go:")))
 		elif step.begins_with("wait:"):
@@ -111,16 +124,11 @@ func _pair(path: String) -> void:
 			if child is CanvasItem and child != _game.stage and child != _game._quilt:
 				faded[child] = child.modulate
 				child.modulate = Color.TRANSPARENT
-	var bubbles := _game.stage.world.find_children("*", "Thought", true, false).filter(func(bubble: Node3D) -> bool: return bubble.visible)
-	for bubble: Node3D in bubbles:
-		bubble.visible = false
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path + "-bare.png")
 	for child: CanvasItem in faded:
 		child.modulate = faded[child]
-	for bubble: Node3D in bubbles:
-		bubble.visible = true
 	get_tree().paused = false
 
 

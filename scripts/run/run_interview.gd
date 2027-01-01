@@ -21,7 +21,9 @@ var _at := 0
 var _who: Node3D
 var _estela: Estela
 var _props := Node3D.new()
-var _card := FeltPatch.new(&"milk")
+var _line := Talk.new()
+var _answers := FeltPatch.soft(&"milk", &"blob")
+var _since := 0.0
 var _choices: Array[FeltButton] = []
 var _wide_in := 0.0 # Until the camera backs away from her face.
 var _talking := 0.0
@@ -42,8 +44,12 @@ func _init() -> void:
 func _ready() -> void:
 	add_child(RunHall.open(Run.made().get("decor", {})))
 	add_child(_props)
-	stage().add_child(_card)
-	tree_exiting.connect(_card.queue_free)
+	for over: Control in [_line, _answers]:
+		stage().add_child(over)
+		tree_exiting.connect(over.queue_free)
+	_answers.mouse_filter = Control.MOUSE_FILTER_STOP
+	_answers.visible = false
+	_line.pressed.connect(_carry_on)
 	shelf = 118.0 if Cloth.compact else 176.0
 	var cast := Run.text("estela_cast")
 	for i in ASKED.size():
@@ -179,38 +185,44 @@ func _welcome(who: StringName) -> void:
 
 
 func _write(step: Dictionary, asking: bool) -> void:
-	var names := {&"estela": "Estela"}
-	names.merge(Placement.NAMES)
-	var column := Cloth.column(4 if Cloth.compact else 8)
-	var top := Cloth.row(12)
-	top.add_child(Cloth.label(_facts(step.who).get("name", names[step.who]) if step.who != &"primo" else "Primo Chuy", &"heading", Cloth.color(&"rosa")))
-	column.add_child(top)
-	var words := Cloth.words(step.words, &"body" if Cloth.compact else &"speech")
-	column.add_child(words)
+	var named: String = "Estela" if step.who == &"estela" else "Primo Chuy" if step.who == &"primo" else _facts(step.who).get("name", Placement.NAMES[step.who])
+	_since = 0.0
+	_line.more = not asking and _at < _steps.size() - 1
+	_line.tell(named, step.words, step.who == &"estela")
+	_answers.visible = asking
 	if asking:
-		var row := Cloth.row(16)
+		var column := Cloth.column(0)
 		var of: Array = ASKED[step.ask]
-		var order := [2, 3] if step.ask % 2 else [3, 2]
-		for i: int in order:
-			var button := FeltButton.make(of[i][1], &"sky", "", &"", &"label")
+		for i: int in ([2, 3] if step.ask % 2 else [3, 2]):
+			var button := FeltButton.line(of[i][1], &"longer")
 			button.pressed.connect(_choose.bind(of[1], of[i][0], i == 2))
-			row.add_child(button)
+			column.add_child(button)
 			_choices.append(button)
-		column.add_child(row)
-	_card.padding = Vector4(18, 10, 18, 12) if Cloth.compact else Vector4(28, 16, 28, 20)
-	_card.fill(column)
-	_card.refresh()
+		FeltButton.gather(_choices.duplicate())
+		_answers.padding = Vector4(22, 10, 34, 12) if Cloth.compact else Vector4(28, 14, 44, 16)
+		_answers.fill(column)
+		_answers.refresh()
 	if Controls.steers() and asking:
 		_choices[0].grab_focus.call_deferred()
 	elif Controls.steers():
 		stage().grab_focus.call_deferred()
+	_lay_out()
+
+
+## What is said lies low in the middle, and the answers just over its right end.
+func _lay_out() -> void:
+	var hushed := game.talking()
+	_line.visible = not hushed
+	_answers.visible = not hushed and not _choices.is_empty()
+	game.seat(_line)
+	_answers.size = _answers.get_combined_minimum_size()
+	_answers.position = Vector2(_line.position.x + _line.size.x - _answers.size.x * 0.66, _line.position.y - _answers.size.y + (2.0 if Cloth.compact else 6.0)).round()
+	_answers.position.x = minf(_answers.position.x, stage().size.x - _answers.size.x - 20.0)
 
 
 func _process(delta: float) -> void:
-	var area := game.floor_area()
-	var wide_by := minf(area.size.x, 860.0)
-	_card.size = Vector2(wide_by, _card.get_combined_minimum_size().y)
-	_card.position = Vector2(area.position.x, area.end.y - _card.size.y)
+	_since += delta
+	_lay_out()
 	var eye := stage().camera.global_position
 	if _wide_in > 0.0:
 		_wide_in -= delta
@@ -254,13 +266,17 @@ func _go_on() -> void:
 
 
 func main_button() -> Array:
-	if _steps.is_empty() or _steps[_at].has("ask"):
-		return ["", "", false]
-	return ["Decorate" if _at == _steps.size() - 1 else "Go on", "decorations" if _at == _steps.size() - 1 else "done", true]
+	return ["Decorate", "decorations", true] if not _steps.is_empty() and _at == _steps.size() - 1 else ["", "", false]
 
 
 func main() -> void:
-	if not _steps[_at].has("ask"):
+	if _choices.is_empty():
+		_go_on()
+
+
+## A tap anywhere, or the button, once there was time to see who it is.
+func _carry_on() -> void:
+	if _choices.is_empty() and _since > 0.25 and _at < _steps.size() - 1:
 		_go_on()
 
 
@@ -272,14 +288,20 @@ func can_undo() -> bool:
 	return _at > 0
 
 
+func undo_words() -> String:
+	return "Hear the last one again"
+
+
 func undo() -> void:
 	_at -= 1
 	_show()
 
 
 func confirm() -> void:
-	if _choices.is_empty():
+	if _at == _steps.size() - 1:
 		main()
+	else:
+		_carry_on()
 
 
 func move(_way: Vector2i) -> bool:
@@ -292,19 +314,15 @@ func next_to(from: Control, way: Vector2i) -> Control:
 	if from == stage():
 		return _choices[0]
 	var here := _choices.find(from)
-	if here >= 0 and way.x != 0 and here + way.x in [0, 1]:
-		return _choices[here + way.x]
-	return null
+	return _choices[clampi(here + way.y, 0, _choices.size() - 1)] if here >= 0 else null
 
 
 func prompts() -> Array:
-	return [[&"confirm", "Go on"]] if _choices.is_empty() else []
+	return [[&"confirm", "Choose" if not _choices.is_empty() else "Decorate" if _at == _steps.size() - 1 else "Go on"]]
 
 
 func press(_point: Vector2) -> void:
-	if _who is Guest:
-		_who.boing(4.0)
-		Sounds.play(&"boing", 1.3)
+	_carry_on()
 
 
 func hint() -> String:

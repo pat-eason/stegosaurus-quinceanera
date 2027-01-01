@@ -187,11 +187,10 @@ func ray(point: Vector2) -> Array:
 
 ## Hangs a small felt label over a point in the world.
 func tag(text: String, at: Vector3, cloth := &"milk") -> FeltPatch:
-	var patch := FeltPatch.new(cloth)
-	patch.lift = 2.0
-	patch.corner = 11.0
-	patch.padding = Vector4(11, 4, 11, 5)
-	patch.fill(Cloth.label(text, &"label" if not Cloth.compact else &"small", Cloth.on(cloth)))
+	var patch := FeltPatch.soft(cloth)
+	patch.lift = 1.0
+	patch.padding = Vector4(14, 3, 14, 5) if Cloth.compact else Vector4(18, 5, 18, 7)
+	patch.fill(Cloth.label(text, &"small", Cloth.on(cloth)))
 	add_child(patch)
 	_tags[patch] = at
 	return patch
@@ -217,9 +216,14 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		if event.pressed:
+			activity.game.carry_on()
 			activity.press(event.position)
 		else:
 			activity.release(event.position)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		accept_event()
+		activity.game.carry_on()
+		activity.ask_about(event.position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		accept_event()
 		activity.wheel(1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0)

@@ -26,7 +26,7 @@ func _ready() -> void:
 		guest.rotation.y = PI
 		guest.dancing = Party.made.partied or spec[0] == &"cousins"
 		guest.look_at_point(_estela.position + Vector3(0, 0.9, 0))
-	_sign = Cloth.picture(preload("res://assets/brand/logo.png"), Vector2(1757, 677) * (0.21 if Cloth.compact else 0.31))
+	_sign = Cloth.picture(preload("res://assets/brand/logo.png"), Vector2(1757, 677) * (0.187 if Cloth.compact else 0.296))
 	_sign.size = _sign.custom_minimum_size
 	stage().add_child(_sign)
 	tree_exiting.connect(_sign.queue_free)
@@ -34,7 +34,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_sign.position = Vector2((stage().size.x - _sign.size.x) / 2.0, stage().size.y * 0.04)
+	_sign.position = Vector2((stage().size.x - _sign.size.x) / 2.0, stage().size.y * 0.03)
 	if not Party.settings.calm:
 		_sign.pivot_offset = _sign.size / 2.0
 		_sign.rotation = sin(_clock * 1.4) * 0.012

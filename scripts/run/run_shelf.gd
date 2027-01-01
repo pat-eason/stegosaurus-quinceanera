@@ -13,44 +13,61 @@ const TABS := [
 	["Hanging", "lamp", ["papel_picado", "fairy_lights", "paper_lanterns", "xv_medallion", "ribbon_swag", "paper_fans", "photo_string", "dino_banner", "wall_quilt", "sun_mirror"]],
 	["Fun", "music", ["pinata_star", "pinata_dino", "pinata_heart", "balloons", "jukebox", "plush_dino", "last_doll", "guitar", "music_box", "tiara_cushion", "heels_box", "photo_frame", "candles", "jar_lights", "lantern_stand", "candle_stand", "gift_big", "gift_pile", "lamp", "trunk", "mirror"]],
 ]
-const BRUSHES := ["One patch", "Whole row", "Everywhere"]
+const BRUSHES := ["", ", whole row", ", everywhere"]
 
 var tab := 0
 var brush := -1 # The fabric in hand.
 var size_of_brush := 0
 
-var _tabs := Cloth.row(6)
+var _tabs := FeltPatch.soft(&"milk")
 var _tab_buttons: Array[FeltButton] = []
+var _size := SizeIcon.new()
 
 
 func _init() -> void:
 	super()
-	for extra: Array in [[&"redo", "Redo", "turn"], [&"brush", BRUSHES[0], "broom"], [&"match", "Copy a patch", "copy"]]:
-		var button := FeltButton.make("" if Cloth.compact and extra[0] != &"brush" else extra[1], &"milk", extra[2], &"", &"small")
-		button.padding = Vector4(13, 7, 13, 9)
-		button.custom_minimum_size = Vector2(48, 48)
-		button.accessibility_name = extra[1]
-		button.tooltip_text = extra[1]
-		button.pressed.connect(func() -> void: tool_used.emit(extra[0]))
-		_buttons[extra[0]] = button
-		_tools.add_child(button)
 	add_child(_tabs)
-	_tabs.mouse_filter = MOUSE_FILTER_IGNORE
+	move_child(_tabs, 0) # Behind the strip, like dividers in a box.
+	_tabs.corner = 26.0
+	_tabs.padding = Vector4(14, 0, 14, 0)
+	_tabs.mouse_filter = MOUSE_FILTER_STOP
+	var row := Cloth.row(0)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in TABS.size():
-		var button := FeltButton.new(&"sky")
-		button.padding = Vector4(9, 6, 9, 8)
-		button.custom_minimum_size = Vector2(48, 48)
-		button.accessibility_name = TABS[i][0]
+		var held := CenterContainer.new()
+		held.mouse_filter = MOUSE_FILTER_IGNORE
+		var room := _tab_room()
+		held.custom_minimum_size = Vector2(room.x, room.y - 20.0)
+		held.add_child(Cloth.icon(TABS[i][1], 27.0))
+		var button := FeltButton.item(held, TABS[i][0], room, &"tab")
+		held.size_flags_vertical = SIZE_SHRINK_BEGIN
 		button.tooltip_text = TABS[i][0]
+		button.focus_mode = FOCUS_NONE # The shoulder buttons go through them.
 		button.pressed.connect(open_tab.bind(i))
 		_tab_buttons.append(button)
-		_tabs.add_child(button)
+		row.add_child(button)
+	_tabs.fill(row)
+	var button := FeltButton.disc(_size, "How much to sew", 48.0 if Cloth.compact else 44.0)
+	button.tooltip_text = "How much to sew"
+	button.focus_mode = FOCUS_NONE
+	button.pressed.connect(func() -> void: tool_used.emit(&"brush"))
+	_buttons[&"brush"] = button
+	add_child(button)
+
+
+func _tab_room() -> Vector2:
+	return Vector2(50, 54) if Cloth.compact else Vector2(53, 58)
+
+
+func _wide() -> float:
+	return 462.0 if Cloth.compact else 690.0
 
 
 func open_tab(which: int) -> void:
 	tab = posmod(which, TABS.size())
 	page = 0
 	brush = -1
+	_in_hand = ""
 	var list := []
 	if tab == 0:
 		for i in range(2, RunHall.FABRICS.size()):
@@ -59,65 +76,71 @@ func open_tab(which: int) -> void:
 	else:
 		list = TABS[tab][2]
 	for i in TABS.size():
-		var here := i == tab
-		_tab_buttons[i].wear(&"marigold" if here else &"sky", 5.0)
-		_tab_buttons[i].write(TABS[i][0] if here and not Cloth.compact else "", TABS[i][1], &"small")
+		var icon: Control = _tab_buttons[i].find_children("*", "TextureRect", true, false)[0]
+		icon.material = null if i == tab else _gray()
+		icon.scale = Vector2.ONE * (1.0 if i == tab else 0.86)
+		icon.pivot_offset = icon.custom_minimum_size / 2.0
+	_buttons[&"brush"].visible = tab == 0 and not Controls.steers()
 	fill(list)
 	Sounds.play(&"paper")
 	turned_to.emit(tab)
 
 
-func show_tools(on: bool, snapping: bool) -> void:
-	super(on, snapping)
-	for tool: Array in TOOLS.slice(0, 4): # Pictures only, so the tabs keep their room.
-		_buttons[tool[0]].write("", tool[2], &"small")
-	var painting := tab == 0
-	_buttons[&"snap"].visible = not painting
-	_buttons[&"redo"].visible = true
-	_buttons[&"brush"].visible = painting
-	_buttons[&"match"].visible = painting
-	_buttons[&"brush"].write(BRUSHES[size_of_brush], "" if Cloth.compact else "broom", &"small")
-	_place()
+static var _put_aside: ShaderMaterial
+
+static func _gray() -> ShaderMaterial:
+	if not _put_aside:
+		_put_aside = ShaderMaterial.new()
+		_put_aside.shader = preload("res://shaders/gray.gdshader")
+	return _put_aside
 
 
-func can_redo(on: bool) -> void:
-	_buttons[&"redo"].disabled = not on
+func can_undo(on: bool, again := false) -> void:
+	super(on, again)
+	_buttons[&"brush"].visible = tab == 0 and not Controls.steers()
 
 
-func matching(on: bool) -> void:
-	_buttons[&"match"].chosen = on
+## One patch, then a whole row, then everywhere.
+func next_size() -> void:
+	size_of_brush = (size_of_brush + 1) % 3
+	_size.covers = size_of_brush
+	_size.queue_redraw()
 
 
 func pick_up(fabric: int) -> void:
 	brush = fabric
-	_show()
+	if fabric >= 0: # Turn to where it lies, after copying one off the floor.
+		var at := kinds.find("fabric:%d" % fabric) / _per_page()
+		if at != page:
+			page = at
+			_show()
+	hold("fabric:%d" % fabric if fabric >= 0 else "")
 
 
 func _choice(kind: String) -> FeltButton:
 	if not kind.begins_with("fabric:"):
 		return super(kind)
 	var which := int(kind.trim_prefix("fabric:"))
-	var button := FeltButton.new(&"petal")
-	button.padding = Vector4.ONE * 5.0
-	button.custom_minimum_size = Vector2.ONE * _side()
-	button.accessibility_name = RunHall.FABRICS[which][0]
-	button.tooltip_text = RunHall.FABRICS[which][0]
-	button.fill(Swatch.new(which, _side() - 14.0))
-	button.chosen = brush == which
-	button.set_meta(&"kind", kind)
-	button.pressed.connect(func() -> void: wanted.emit(kind))
-	return button
+	return _lay(kind, Swatch.new(which, _side() - 8.0), RunHall.FABRICS[which][0])
+
+
+func _beside() -> float:
+	return _size.custom_minimum_size.x + 22.0 if _buttons[&"brush"].visible else 0.0
 
 
 func _place() -> void:
 	super()
-	_tabs.size = _tabs.get_combined_minimum_size()
-	_tabs.position = Vector2(_tray.size.x - _tabs.size.x, _tools.position.y)
+	var button: FeltButton = _buttons[&"brush"]
+	button.size = button.custom_minimum_size
+	button.position = Vector2(_tray.position.x + _tray.size.x + 10.0, _tray.position.y + (tall() - button.size.y) / 2.0)
+	_tabs.size = Vector2(_tab_room().x * TABS.size() + 30.0, _tab_room().y)
+	_tabs.position = Vector2(_tray.position.x + (_tray.size.x - _tabs.size.x) / 2.0, _tray.position.y - (32.0 if Cloth.compact else 35.0)).round()
+	_shoulders(Rect2(_tabs.position, Vector2(_tabs.size.x, 36.0)), true)
 
 
-func _process(_delta: float) -> void:
-	if not is_equal_approx(_tray.position.y + _tray.size.y, size.y) or _tray.size != _tray.get_combined_minimum_size():
-		_place()
+## How far up the box reaches, tabs and all.
+func top() -> float:
+	return global_position.y + _tabs.position.y
 
 
 func pictured() -> Array:
@@ -125,6 +148,20 @@ func pictured() -> Array:
 	for group: Array in TABS:
 		all.append_array(group[2])
 	return all
+
+
+## Nine little patches, with the ones a tap will cover filled in.
+class SizeIcon extends Control:
+	var covers := 0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(25, 25)
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		for i in 9:
+			var on := i == 4 if covers == 0 else i / 3 == 1 if covers == 1 else true
+			draw_rect(Rect2(i % 3 * 8.8, i / 3 * 8.8, 7.4, 7.4), Cloth.color(&"rosa") if on else Color("e3cfae"))
 
 
 ## A square of printed cotton, drawn flat.

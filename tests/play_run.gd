@@ -129,6 +129,7 @@ func _touch_post(phone: Phone, which: int) -> void:
 		_check(spot.size.y > 8, "post %d should be in sight" % which)
 		await _tap(spot.get_center())
 	else:
+		await _hush()
 		await _act(&"confirm")
 	await _pause(0.2)
 
@@ -143,19 +144,21 @@ func _listen() -> void:
 		if step.has("ask"):
 			await _pause(3.4 if film else 0.3)
 			var wanted: String = RunInterview.ASKED[step.ask][2][1] # What her tail says.
-			await _choose(wanted, talk._card)
+			await _choose(wanted, talk._answers)
 			await _pause(0.9 if film else 0.1)
 			if not film and i == 2: # Somebody always changes their mind.
-				if _points():
-					await _tap(game._undo.get_global_rect().get_center())
-				else:
-					await _act(&"undo")
+				await _take_back()
 				await _pause(0.2)
 				_check(talk._at == 2, "back should ask again")
-				await _choose(wanted, talk._card)
+				await _choose(wanted, talk._answers)
 		else:
-			await _pause(clampf(String(step.words).length() * 0.045, 1.8, 4.6) if film else 0.15)
-			await _press_main()
+			await _pause(clampf(String(step.words).length() * 0.045, 1.8, 4.6) if film else 0.4)
+			if i == steps - 1:
+				await _press_main()
+			elif _points(): # Anywhere will do, on the words or off them.
+				await _tap(talk._line.get_global_rect().get_center() if i % 2 else game.stage.size * Vector2(0.3, 0.3))
+			else:
+				await _act(&"confirm")
 			await _pause(0.3 if film else 0.1)
 	for pair: Array in [["dress", "gown"], ["music", "records"], ["flowers", "marigolds"], ["tail", "ribbon"]]:
 		_check(Run.pick(pair[0]) == pair[1], "%s should be %s" % pair)
@@ -172,6 +175,8 @@ func _tab_of(kind: String) -> int:
 
 func _open_tab(hall: RunDecorate, which: int) -> void:
 	var box := hall._box_of()
+	await _hush()
+	await _pause(0.1)
 	if box.tab == which:
 		return
 	if _points():
@@ -194,8 +199,8 @@ func _button_for(hall: RunDecorate, kind: String) -> FeltButton:
 		box.page = page
 		box._show()
 		await _pause(0.4 if film else 0.1)
-	for button: FeltButton in box._tray.find_children("*", "FeltButton", true, false):
-		if button.get_meta(&"kind", "") == kind and not button.is_queued_for_deletion():
+	for button: FeltButton in box.choices():
+		if button.get_meta(&"kind") == kind:
 			return button
 	_check(false, "no %s in the box" % kind)
 	return null
@@ -243,10 +248,10 @@ func _paint(hall: RunDecorate, on_wall: bool, fabric: int, through: Array) -> vo
 		await _point_at(stops[-1], false)
 	else:
 		await _glide_to_patch(hall, on_wall, through[0][0], through[0][1])
-		await _act(&"confirm")
+		await _lean(&"confirm", true) # Held down, it sews all the way along.
 		for stop: Vector2 in stops.slice(1):
 			await _glide_to(hall, stop)
-		await _act(&"confirm")
+		await _lean(&"confirm", false)
 	await _pause(0.3 if film else 0.1)
 	var y: int = through[0][1]
 	var x: int = through[0][0]
@@ -275,27 +280,20 @@ func _bring(hall: RunDecorate, kind: String, to: Vector3) -> void:
 	_check(hall._held < 0, "%s should be let go" % kind)
 
 
-func _use_tool(hall: RunDecorate, tool: StringName) -> void:
-	var button: FeltButton = hall._shelf._buttons[tool]
-	if _points():
-		await _tap(button.get_global_rect().get_center())
-	else:
-		button.grab_focus()
-		await _act(&"confirm")
-	await _pause(0.3 if film else 0.1)
-
-
 func _ask_abuela() -> void:
 	if _points():
-		await _tap(game._hint.get_global_rect().get_center())
+		await _hush()
+		await _from_menu("Ask Abuela")
 	else:
-		await _act(&"hint")
+		if Controls.uses_pad():
+			(game.stage.activity as RunDecorate).back() # Hands empty, or it turns what they hold.
+		await _act(&"tool" if device != "keys" else &"hint")
 	await _pause(0.15)
 
 
 func _furnish(hall: RunDecorate) -> void:
 	await _pause(3.0 if film else 1.2)
-	_check(game._main.disabled, "nobody comes to an empty hall")
+	_check(not game._main.visible, "nobody comes to an empty hall")
 	if _by_hand:
 		for of: Array in PAINT:
 			await _paint(hall, of[0], of[1], of[2])
@@ -303,23 +301,16 @@ func _furnish(hall: RunDecorate) -> void:
 		await _paint(hall, false, 6, [[1, 3], [5, 3]])
 		await _paint(hall, true, 9, [[2, 0], [5, 0]])
 		var was := hall._floor().walls.duplicate()
-		if _points():
-			await _tap(game._undo.get_global_rect().get_center())
-		else:
-			await _act(&"undo")
+		await _take_back()
 		await _pause(0.1)
 		_check(hall._floor().walls != was, "undo should unpick the wall")
-		await _use_tool(hall, &"redo")
-		_check(hall._floor().walls == was, "redo should sew it back")
-		await _use_tool(hall, &"match") # Copy the lilac from the floor.
 		if _points():
-			await _tap(_patch(false, 1, 3))
-		else:
-			game.stage.grab_focus()
-			await _glide_to_patch(hall, false, 1, 3)
-			await _act(&"confirm")
-		await _pause(0.1)
-		_check(hall._box_of().brush == 6, "should have picked up lilac dots, not %d" % hall._box_of().brush)
+			await _tap(hall._shelf._buttons[&"redo"].get_global_rect().get_center())
+			await _pause(0.1)
+			_check(hall._floor().walls == was, "redo should sew it back")
+		await _copy_cloth(hall)
+		await _sew_a_row(hall)
+		await _read_list(hall)
 	for of: Array in FURNITURE if _by_hand else FURNITURE.slice(0, 5):
 		await _bring(hall, of[0], of[1])
 	if _by_hand:
@@ -334,6 +325,56 @@ func _furnish(hall: RunDecorate) -> void:
 			await _ask_abuela()
 	_check(hall.ready_for_guests(), "still missing %s" % [hall.needs().filter(func(n: Array) -> bool: return n[2] < n[3])])
 	await _pause(2.0 if film else 0.2)
+
+
+## Holds on the lilac floor to copy it, with something else in hand.
+func _copy_cloth(hall: RunDecorate) -> void:
+	_check(hall._box_of().brush == 9, "night floral should still be in hand")
+	await _ask_about(hall, _patch(false, 1, 3))
+	_check(hall._bubble.visible and hall._about == [false, 25], "the bubble should be about the lilac patch, not %s" % [hall._about])
+	_check(hall._floor().floors[25] == 6, "holding still shouldn't sew anything")
+	await _use_bubble(hall, &"copy")
+	_check(hall._box_of().brush == 6, "should have picked up lilac dots, not %d" % hall._box_of().brush)
+
+
+## Row by row matters here, so a near miss isn't good enough.
+func _settle_on(hall: FixUp, at: Vector2) -> void:
+	var patch: Array = (hall as RunDecorate)._patch_at(at) if hall is RunDecorate else []
+	for i in 8:
+		if patch.is_empty() or patch[0]:
+			await super(hall, at)
+		else:
+			await _glide_to_patch(hall, false, patch[1] % 8, patch[1] / 8)
+		await _pause(0.3)
+		if patch.is_empty() or hall._patch_at(hall._cursor) == patch:
+			return
+
+
+func _sew_a_row(hall: RunDecorate) -> void:
+	if _points():
+		await _tap(hall._shelf._buttons[&"brush"].get_global_rect().get_center())
+	else:
+		await _act(&"tool")
+	_check(hall._box_of().size_of_brush == 1, "one tap should cover a whole row")
+	if _points():
+		await _tap(_patch(false, 2, 5))
+	else:
+		await _settle_on(hall, _patch(false, 2, 5))
+		await _act(&"confirm")
+	await _pause(0.2)
+	_check(hall._floor().floors.slice(40, 48).all(func(f: int) -> bool: return f == 6), "the whole front row should be lilac: %s" % [hall._floor().floors.slice(40, 48)])
+	hall._box_of().next_size()
+	hall._box_of().next_size()
+
+
+func _read_list(hall: RunDecorate) -> void:
+	for open: bool in [true, false]:
+		if _points():
+			await _tap(hall._count.get_global_rect().get_center())
+		else:
+			await _act(&"look")
+		await _pause(0.2)
+		_check(hall._list.visible == open and hall._shelf.visible != open, "the list should %s" % ["close", "open"][int(open)])
 
 
 func _invite() -> void:

@@ -1,6 +1,6 @@
 class_name Phone
 extends Control
-## A felt phone with one long page on it. The page is dragged, turned with the
+## A plain felt phone with one long page on it. The page is dragged, turned with the
 ## wheel, or stepped through post by post with a stick or keys.
 
 signal passed(card: int)
@@ -12,7 +12,7 @@ var cards: Array[Control] = []
 ## The post nearest the middle, which the confirm button acts on.
 var current := 0
 
-var _case := FeltPatch.new(&"grape")
+var _case := FeltPatch.soft(&"ink")
 var _glass := Panel.new()
 var _list := Cloth.column(0)
 var _bar := PanelContainer.new()
@@ -30,11 +30,11 @@ var _hoop := Panel.new()
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_case)
-	_case.corner = 44.0
-	_case.lift = 9.0
+	_case.corner = 40.0
+	_case.lift = 3.0
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = Color.WHITE
-	glass.set_corner_radius_all(26)
+	glass.set_corner_radius_all(30)
 	_glass.add_theme_stylebox_override("panel", glass)
 	_glass.clip_children = CLIP_CHILDREN_AND_DRAW
 	_glass.mouse_filter = MOUSE_FILTER_IGNORE
@@ -58,8 +58,8 @@ func fit(area: Rect2) -> void:
 	size = area.size
 	_case.position = Vector2.ZERO
 	_case.size = size
-	_glass.position = Vector2(16, 16)
-	_glass.size = size - Vector2(32, 34)
+	_glass.position = Vector2(10, 10)
+	_glass.size = size - Vector2(20, 20)
 	_bar.size = Vector2(_glass.size.x, BAR)
 	_list.position.x = 0
 	_list.size.x = _glass.size.x
@@ -87,7 +87,7 @@ func wear(app: String) -> void:
 	_app = app
 	var page := StyleBoxFlat.new()
 	page.bg_color = Apps.color(app, "page")
-	page.set_corner_radius_all(26)
+	page.set_corner_radius_all(30)
 	_glass.add_theme_stylebox_override("panel", page)
 	var strip := StyleBoxFlat.new()
 	strip.bg_color = Apps.color(app, "page")
@@ -382,6 +382,23 @@ static func _on_facebones(of: Dictionary, wide: float) -> Control:
 		column.add_child(_inset(_button(APP, of.badge, of.get("pinned", false)), side))
 	var card := _panel(_box(Apps.color(APP, "quiet"), 18, 0, 14, 14), column)
 	return _panel(_box(Apps.color(APP, "page"), 0, 8, 5, 5), card)
+
+
+## Everything that isn't a post: what the guests said, and what's being talked about.
+static func reviews(title: String, list: Array, tags: Array) -> Control:
+	const APP := "facebones"
+	var column := Cloth.column(12)
+	column.add_child(Apps.label(APP, title, &"name"))
+	for review: Dictionary in list:
+		var row := Cloth.row(10)
+		var face := Portraits.Face.new(review.by, 36.0, APP)
+		face.size_flags_vertical = SIZE_SHRINK_BEGIN
+		row.add_child(face)
+		row.add_child(said(APP, "", review.text))
+		column.add_child(row)
+	if not tags.is_empty():
+		column.add_child(said(APP, "", " ".join(tags), &"body", "soft"))
+	return _panel(_box(Apps.color(APP, "page"), 0, 8, 5, 5), _panel(_box(Apps.color(APP, "quiet"), 18, 16, 16, 18), column))
 
 
 ## The top of somebody's Extinctagram: who they are and how they're counted.

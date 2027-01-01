@@ -34,16 +34,22 @@ The parts below came before it. They still work, but the title no longer leads t
 The prompts on screen follow whatever was used last. **Settings > Button prompts** can force one kind.
 
 | | Mouse or touch | Keyboard | Xbox | PlayStation | Nintendo |
-| --- | --- | --- | --- | --- | --- |
-| Move the highlight | point | arrows or WASD | stick or D-pad | stick or D-pad | stick or D-pad |
-| Pick up, press | tap or drag | Enter or Space | A | Cross | A |
-| Back | back button | Esc | B | Circle | B |
-| Undo | undo button | Z | X | Square | Y |
-| Ask Abuela | glasses button | H | Y | Triangle | X |
-| Turn, change shape | tap the piece | Q and E | LB and RB | L1 and R1 | L and R |
-| Second button | the smaller button | X | right stick click | R3 | right stick click |
-| Main button | the big button | R | Menu | Options | + |
-| Settings | button button | Tab | View | Create or Share | - |
+|---|---|---|---|---|---|
+| Move | point, drag | arrows or WASD | left stick or D-pad | left stick or D-pad | left stick or D-pad |
+| Yes, pick up, sew | click or tap | Enter or Space | A | Cross | A |
+| Copy, put away, turn | hold, or right-click | hold Enter | hold A | hold Cross | hold A |
+| Back | tap elsewhere | Esc | B | Circle | B |
+| Undo | arrow button | Z | X | Square | Y |
+| What's in hand: turn, whole row | size button, bubble | T | Y | Triangle | X |
+| Ask Abuela | in the menu | H | Y with empty hands | Triangle with empty hands | X with empty hands |
+| Drawers and tools | click or tap | Q, E | LB, RB | L1, R1 | L, R |
+| Main button | the marigold button | R | RT | R2 | ZR |
+| Second button | the cream button | X | LT | L2 | ZL |
+| The list while decorating | the "9 of 15" patch | Tab | View | touch pad | - |
+| Menu: help, sound, settings | the button at the top right | Esc | Menu | Options | + |
+
+PlayStation pads from before the PS5 show colored symbols, and newer or unknown ones show one color.
+**Settings > Holding a button** swaps every hold for a press.
 
 ## Run it on an iPhone
 

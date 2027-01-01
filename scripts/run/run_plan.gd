@@ -90,15 +90,30 @@ func _says(piece: StringName) -> String:
 	return RunInterview.clue(piece, wish)
 
 
-func _think(piece: StringName, seconds := 2.0) -> void:
-	var wishes := rules.wishes(piece)
-	if wishes.is_empty():
-		return
+func _broken(piece: StringName) -> String:
 	var bothers := rules._bothers(plan, piece)
-	_thinker = piece
-	_thinking = seconds
-	_thought.show_wish(bothers[0][2] if not bothers.is_empty() else wishes[0], _moods[piece][0] != Puppet.Mood.UNMET)
-	_nodes[piece].boing(2.5)
+	return bothers[_asked.get(piece, 0) % bothers.size()][2] if not bothers.is_empty() else ""
+
+
+func _places_of(wish: String) -> Array[Vector3]:
+	var hall := _hall()
+	var cells: Array = []
+	var high := 0.45
+	match wish:
+		"seat": cells = hall.chairs.keys()
+		"near:food": cells = hall.food.keys()
+		"near:cake", "cake": cells = [hall.cake]
+		"near:balloons": cells = hall.balloons.keys()
+		"far:music": cells = hall.music.keys()
+		"far:garland":
+			cells = hall.flowers.keys()
+			high = 0.8
+		"see", "walk": cells = [rules.mark]
+	var found: Array[Vector3] = []
+	for cell: Vector2i in cells:
+		if cell.x >= 0:
+			found.append(Vector3(room.center(cell).x, 0.05 if cell == rules.mark else high, room.center(cell).z))
+	return found
 
 
 func main_button() -> Array:
@@ -226,7 +241,7 @@ func _perform() -> void:
 	film.roll(room.bounds().position.y)
 	_filming = film.rolling
 	game.watching = film.rolling
-	_thought.visible = not film.rolling
+	_thought.allow(not film.rolling)
 	rebuild.emit()
 	if film.rolling and not await _opening(take):
 		return

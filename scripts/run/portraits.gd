@@ -62,6 +62,8 @@ class Face extends Control:
 	## Inside an app there's no felt rim, and the letters are the app's.
 	var app := ""
 	var egg := false
+	## How much of the picture shows, for circles small enough to need the face alone.
+	var close := 0.5
 
 	func _init(of: String, side: float, on := "", as_egg := false) -> void:
 		who = of
@@ -88,7 +90,7 @@ class Face extends Control:
 			for i in 40:
 				var way := Vector2.from_angle(TAU * i / 40.0)
 				ring.append(middle + way * r)
-				grain.append(Vector2(0.5, 0.5) + way * 0.5)
+				grain.append(Vector2(0.5, 0.5 - (0.5 - close) * 0.35) + way * close)
 			draw_colored_polygon(ring, Color.WHITE, grain, texture)
 			return
 		var cloths: Array[Color] = [Color("8fd0e6"), Color("ffcf73"), Color("a9d68f"), Color("d3bdf0"), Color("ffc3a0"), Color("9fdccf")]

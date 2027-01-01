@@ -58,7 +58,7 @@ func _perform() -> void:
 		return
 	stage().film.roll(room.bounds().position.y)
 	game.watching = stage().film.rolling
-	_thought.visible = not stage().film.rolling
+	_thought.allow(not stage().film.rolling)
 	if stage().film.rolling and _nodes.has(&"flowers"): # No pollen across the lens.
 		var none: Array[Vector3] = []
 		(_nodes[&"flowers"] as FlowerVase).puffing = none
@@ -84,7 +84,7 @@ func _caught(_moment: StringName) -> void:
 
 
 func _wrap() -> void:
-	_thought.visible = true
+	_thought.allow(true)
 	stage().film.finish()
 	game.watching = false
 	stage().frame(0.0)

@@ -7,6 +7,7 @@ var _phone := Phone.new()
 var _estela: Estela
 var _posts: Array = []
 var _steering := false
+var _short := 1.0 # The phone makes room at the bottom while somebody talks.
 
 
 func _init() -> void:
@@ -38,19 +39,20 @@ func heading() -> String:
 
 func _greet() -> void:
 	await wait(0.8)
-	say("Abuela", "My granddaughter turns fifteen. Look at her pictures. Read what she says, then look at the tail.", &"plain", 4.0 if Cloth.compact else 9.0)
+	say("Abuela", "My granddaughter turns fifteen. Look at her pictures. Read what she says, then look at the tail.", &"plain", 6.0 if Cloth.compact else 9.0)
 
 
 func _place() -> void:
 	var room := stage().size
-	var wide_by := clampf(room.y * 0.60, 280.0, 470.0)
-	var top := 6.0 if Cloth.compact else 14.0
-	# Room under it for whoever is talking.
-	var under := 14.0 if Cloth.compact else 112.0
-	_phone.fit(Rect2(maxf(room.x * 0.5 - wide_by * 0.7, 380.0 if not Cloth.compact else 200.0), top, wide_by, room.y - top - under))
+	var wide_by := 280.0 if Cloth.compact else 399.0
+	var top := 14.0 if Cloth.compact else 26.0
+	var under := lerpf(16.0, 118.0, _short) if Cloth.compact else lerpf(26.0, 136.0, _short)
+	_phone.fit(Rect2(room.x * 0.5 - wide_by * 0.61, top, wide_by, room.y - top - under))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var goal := 1.0 if game.talking() else 0.0
+	_short = goal if Party.settings.calm else lerpf(_short, goal, 1.0 - exp(-9.0 * delta))
 	_place()
 	_estela.look_at_point(stage().camera.global_position)
 
@@ -119,6 +121,10 @@ func hint() -> String:
 	return "" if Cloth.compact else "Pin anything that looks important. Her mouth is polite. Her tail is honest."
 
 
+func silent_hint() -> bool:
+	return Cloth.compact
+
+
 func progress() -> String:
 	return "%d posts pinned" % Run.made().get("pins", []).size()
 
@@ -128,7 +134,7 @@ func job() -> String:
 
 
 func prompts() -> Array:
-	return [[[&"up", &"down"], "Scroll"], [&"confirm", "Pin"]]
+	return [[&"move", "Scroll"], [&"confirm", "Pin"]]
 
 
 func watch(steering: bool) -> void:

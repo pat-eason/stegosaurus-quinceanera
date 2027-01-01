@@ -23,9 +23,11 @@ var shown := {} # Which of the list was done at the last look.
 
 var _future: Array = []
 var _painting := false
-var _matching := false
-var _was_painted := Vector2.INF
-var _list := FeltPatch.new(&"milk")
+var _about := [] # The patch of cloth the bubble is about, as [on the wall, which].
+var _about_to := false # Down on a patch, but not sewing until it moves or lets go.
+var _list := FeltPatch.soft(&"milk")
+var _count := FeltButton.disc(Control.new(), "What's left", 48.0)
+var _counted := ""
 var _hers := 0
 var _warned := ""
 
@@ -75,13 +77,18 @@ func _furnish(saved: Array) -> void:
 
 func _ready() -> void:
 	super()
-	stage().add_child(_list)
-	tree_exiting.connect(_list.queue_free)
-	_box_of().turned_to.connect(func(_tab: int) -> void:
-		_matching = false
-		_box_of().matching(false)
-		_choose(-1)
-		_box_of().can_redo(not _future.is_empty()))
+	for extra: Control in [_list, _count]:
+		stage().add_child(extra)
+		tree_exiting.connect(extra.queue_free)
+	_list.visible = false
+	_list.corner = 56.0
+	_list.mouse_filter = Control.MOUSE_FILTER_STOP
+	_list.padding = Vector4(26, 16, 26, 18) if Cloth.compact else Vector4(34, 26, 34, 30)
+	_count.visible = false
+	_count.focus_mode = Control.FOCUS_NONE # The view button opens it.
+	_count.padding = Vector4(20, 7, 20, 9) if Cloth.compact else Vector4(24, 8, 24, 10)
+	_count.pressed.connect(open_list)
+	_box_of().turned_to.connect(func(_tab: int) -> void: _choose(-1))
 	changed.connect(_tick)
 
 
@@ -90,8 +97,6 @@ func _open() -> void:
 	_told["decorate"] = true
 	switch_to(Job.DECORATE)
 	_box_of().open_tab(0)
-	_shelf.show_tools(false, _snapping)
-	_box_of().can_redo(false)
 	_tick()
 	await wait(1.0)
 	_tick() # The pictures are ready by now.
@@ -170,36 +175,83 @@ func _tick() -> void:
 		shown[i] = done
 		if not done:
 			left.append(all[i])
-	var column := Cloth.column(4 if Cloth.compact else 6)
-	column.add_child(Cloth.label("%d of %d" % [all.size() - left.size(), all.size()] if not left.is_empty() else "Ready for guests!", &"label", Cloth.color(&"rosa")))
-	for need: Array in left.slice(0, 1 if Cloth.compact else 5):
-		var row := Cloth.row(8)
-		var side := 34.0 if Cloth.compact else 46.0
-		if String(need[0]).begins_with("fabric:"):
-			var swatch := RunShelf.Swatch.new(int(need[0].trim_prefix("fabric:")), side - 6.0)
-			swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(swatch)
-		elif DecorBox._pictures.has(need[0]):
-			row.add_child(Cloth.picture(DecorBox._pictures[need[0]], Vector2.ONE * side))
-		var words := Cloth.label(need[1], &"small")
-		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(words)
+	_counted = "%d of %d" % [all.size() - left.size(), all.size()]
+	_write_count()
+	if _list.visible:
+		_write_list(left)
+
+
+func _write_count() -> void:
+	var row := Cloth.row(8)
+	if Controls.steers():
+		row.add_child(Glyph.new(&"look", 29))
+	row.add_child(Cloth.label(_counted, &"big", Cloth.color(&"words")))
+	_count.accessibility_name = _counted + " on the list"
+	_count.fill(row)
+	_count.refresh()
+
+
+## Only what is left, in a few words each.
+func _write_list(left: Array) -> void:
+	var fits := 7 if Cloth.compact else 11
+	var column := Cloth.column(2 if Cloth.compact else 7)
+	for need: Array in left.slice(0, fits if left.size() <= fits else fits - 1):
+		var row := Cloth.row(28)
+		row.add_child(Cloth.label(need[1], &"big", Cloth.color(&"words")))
 		if need[3] > 1:
-			var count := Cloth.label("%d/%d" % [need[2], need[3]], &"small", Cloth.color(&"rosa"))
-			count.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-			count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(count)
+			var many := Cloth.label("%d of %d" % [need[2], need[3]], &"big", Cloth.color(&"key"))
+			many.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+			row.add_child(many)
 		column.add_child(row)
-	_list.padding = Vector4(18, 9, 18, 13) if Cloth.compact else Vector4(22, 14, 22, 18)
+	if left.size() > fits:
+		column.add_child(Cloth.label("and %d more" % (left.size() - fits + 1), &"big", Color(Cloth.color(&"words"), 0.75)))
 	_list.fill(column)
 	_list.refresh()
 
 
+func open_list() -> void:
+	if _list.visible or ready_for_guests():
+		close_list()
+		return
+	_let_go()
+	_choose(-1)
+	_list.visible = true
+	_tick()
+	Sounds.play(&"paper")
+	changed.emit()
+
+
+func close_list() -> void:
+	if _list.visible:
+		_list.visible = false
+		Sounds.play(&"pat", 0.8)
+		changed.emit()
+
+
+func look() -> bool:
+	open_list()
+	return true
+
+
+func _reading() -> bool:
+	return _list.visible
+
+
 func _process(delta: float) -> void:
 	super(delta)
+	_count.visible = _counted != "" and not ready_for_guests() and not _leaving and not game.talking()
+	_count.size = _count.get_combined_minimum_size()
+	_count.position = game.corner_for(_count)
 	_list.size = _list.get_combined_minimum_size()
-	_list.position = Vector2(22, 84 if Cloth.compact else 92)
-	_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_list.position = game.corner_for(_list) - Vector2(0, _count.size.y + 14.0)
+	_sew_or_wait()
+	_border_the_cloth()
+
+
+func watch(steering: bool) -> void:
+	super(steering)
+	_about_to = false
+	_write_count()
 
 
 func ready_for_guests() -> bool:
@@ -221,8 +273,9 @@ func main() -> void:
 		_warned = trouble
 		say("Abuela", trouble + " Or press on. They’ll live.", &"fix", 12.0)
 		return
-	_shelf.visible = false
+	_leaving = true
 	_list.visible = false
+	_sewn.clear()
 	game.quiet()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -334,30 +387,50 @@ func _paint(at: Vector2) -> void:
 	var patch := _patch_at(at)
 	if patch.is_empty():
 		return
-	if _matching:
-		_matching = false
-		_box_of().matching(false)
-		_painting = false
-		_box_of().pick_up((_floor().walls if patch[0] else _floor().floors)[patch[1]])
-		Sounds.play(&"pop", 1.3)
-		return
-	var many := RunHall.WALLS if patch[0] else RunHall.FLOOR
 	var sewn := false
-	for i in many:
-		var wanted := i == int(patch[1])
-		if _box_of().size_of_brush == 1:
-			wanted = i / 8 == int(patch[1]) / 8
-		elif _box_of().size_of_brush == 2:
-			wanted = not patch[0] or i / 8 == int(patch[1]) / 8 # All the floor, or all of one height of wall.
-		if wanted:
-			sewn = _floor().sew(patch[0], i, _box_of().brush) or sewn
+	for i in _covered(patch):
+		sewn = _floor().sew(patch[0], i, _box_of().brush) or sewn
 	if sewn:
 		Sounds.play(&"stitch", randf_range(0.9, 1.15))
 
 
+## Every patch one tap would sew: one, its row, or all the floor or one height of wall.
+func _covered(patch: Array) -> Array:
+	var many := RunHall.WALLS if patch[0] else RunHall.FLOOR
+	return range(many).filter(func(i: int) -> bool:
+		match _box_of().size_of_brush:
+			0: return i == int(patch[1])
+			1: return i / 8 == int(patch[1]) / 8
+		return not patch[0] or i / 8 == int(patch[1]) / 8)
+
+
+## Marigold stitches around the cloth a tap would change, or that the bubble is about.
+func _border_the_cloth() -> void:
+	var around := []
+	var patch := _about
+	if not _about.is_empty():
+		around = [int(_about[1])]
+	elif _holding_brush() and _shelf.visible and _hand != Vector2.INF and (_steering or _hand.y < _box_of().top()) and (_steering or _painting or _about_to or Controls.family == Controls.Family.MOUSE):
+		patch = _patch_at(_hand)
+		if not patch.is_empty():
+			around = _covered(patch)
+	if around.is_empty():
+		_sewn.border(PackedVector3Array())
+		return
+	var from := Vector2(around.front() % 8, around.front() / 8)
+	var to := Vector2(around.back() % 8, around.back() / 8) + Vector2.ONE
+	if patch[0]:
+		var low: bool = around.front() >= 8
+		var top := 0.6 if low else Hall.TALL
+		var bottom := 0.02 if low else 0.64
+		_sewn.border(PackedVector3Array([Vector3(from.x - 4, top, Hall.WALL), Vector3(to.x - 4, top, Hall.WALL), Vector3(to.x - 4, bottom, Hall.WALL), Vector3(from.x - 4, bottom, Hall.WALL)]))
+	else:
+		_sewn.border(PackedVector3Array([Vector3(from.x - 4, 0, from.y - 3), Vector3(to.x - 4, 0, from.y - 3), Vector3(to.x - 4, 0, to.y - 3), Vector3(from.x - 4, 0, to.y - 3)]))
+
+
 func _start_painting(at: Vector2) -> void:
-	if not _matching:
-		_remember()
+	_remember()
+	_about_to = false
 	_painting = true
 	_paint(at)
 
@@ -373,28 +446,119 @@ func _stop_painting() -> void:
 
 
 func _holding_brush() -> bool:
-	return _box_of().tab == 0 and (_box_of().brush >= 0 or _matching)
+	return _box_of().tab == 0 and _box_of().brush >= 0
 
 
 func press(at: Vector2) -> void:
-	if _holding_brush():
-		_start_painting(at)
-	else:
+	_hand = at
+	if _list.visible:
+		close_list()
+		_asked = true
+	elif _bubble.visible or not _holding_brush():
 		super(at)
+		_waiting = 0.0 if _held < 0 and not _asked else _waiting
+	else:
+		_asked = false
+		_pressed = at
+		_about_to = true
+		_waiting = 0.0
 
 
 func drag(at: Vector2) -> void:
-	if _painting and not _steering:
+	_hand = at
+	if _steering:
+		return
+	if _about_to and at.distance_to(_pressed) > 7.0:
+		_start_painting(_pressed)
+	if _waiting > 0.0 and at.distance_to(_pressed) > 7.0:
+		_waiting = -1.0
+	if _painting:
 		_paint(at)
-	elif not _painting:
+	else:
 		super(at)
 
 
 func release(at: Vector2) -> void:
+	if _steering:
+		return
+	if _about_to:
+		_start_painting(at)
 	if _painting:
+		_waiting = -1.0
 		_stop_painting()
 	else:
 		super(at)
+
+
+## With a button held instead of a finger: let go and it's one patch, move and
+## it's a line of them.
+func _sew_or_wait() -> void:
+	if not _steering or not (_about_to or _painting):
+		return
+	if _about_to and (Party.settings.taps or _cursor.distance_to(_pressed) > 7.0 or not Controls.down.has(&"confirm")):
+		_waiting = -1.0
+		_start_painting(_pressed)
+	if _painting and not Party.settings.taps and not Controls.down.has(&"confirm"):
+		_stop_painting()
+		changed.emit()
+
+
+func _wait_for_hold(delta: float) -> void:
+	var was := _waiting
+	super(delta)
+	if was < 0.0 or _waiting >= 0.0 or _asked or _painting or _bubble.visible or (_steering and not Controls.down.has(&"confirm")):
+		return
+	_about_to = false
+	if _held < 0:
+		_asked = not _steering
+		_ask_at(_pressed)
+
+
+func ask_about(at: Vector2) -> void:
+	if _list.visible:
+		close_list()
+		return
+	_let_go()
+	_choose(-1)
+	_ask_at(at)
+
+
+## A thing if there is one there, or else the cloth under it.
+func _ask_at(at: Vector2) -> void:
+	var id := _thing_under(at)
+	if id >= 0:
+		_open_bubble(id)
+		return
+	var patch := _patch_at(at)
+	if patch.is_empty():
+		return
+	_about = patch
+	Sounds.play(&"pop")
+	_fill_bubble([&"copy", &"away"])
+
+
+func _bubble_spot() -> Array:
+	if _about.is_empty():
+		return super()
+	var middle := Vector3(_about[1] % 8 - 3.5, 0, _about[1] / 8 - 2.5)
+	if _about[0]:
+		middle = Vector3(_about[1] % 8 - 3.5, 0.3 if _about[1] >= 8 else 1.55, Hall.WALL)
+	return [stage().to_screen(middle + (Vector3(0, 0.3, 0) if _about[0] else Vector3(0, 0, -0.4))), stage().to_screen(middle)]
+
+
+func _choose(id: int) -> void:
+	_about = []
+	super(id)
+
+
+func _in_hand() -> Array:
+	if doing != Job.DECORATE or not _holding_brush() or _bubble.visible or not _shelf.visible:
+		return super()
+	var words: String = RunHall.FABRICS[_box_of().brush][0] + RunShelf.BRUSHES[_box_of().size_of_brush]
+	var over := _hand != Vector2.INF and _hand.y < _box_of().top()
+	if over and (_steering or Controls.family == Controls.Family.MOUSE or _painting):
+		return [words, _hand - Vector2(0, 14)]
+	return [words, Vector2(_shelf._tray.global_position.x + _shelf._tray.size.x / 2.0, _box_of().top() - 4.0)]
 
 
 func _unpack(kind: String) -> void:
@@ -411,12 +575,27 @@ func _unpack(kind: String) -> void:
 func _use(tool: StringName) -> void:
 	match tool:
 		&"brush":
-			_box_of().size_of_brush = (_box_of().size_of_brush + 1) % 3
-			_shelf.show_tools(false, _snapping)
-		&"match":
-			_matching = not _matching
-			_box_of().matching(_matching)
+			_box_of().next_size()
+			Sounds.play(&"pop", 1.0 + 0.15 * _box_of().size_of_brush)
+			changed.emit()
 		&"redo": redo()
+		&"copy" when not _about.is_empty():
+			var fabric: int = (_floor().walls if _about[0] else _floor().floors)[_about[1]]
+			_choose(-1)
+			if _box_of().tab != 0:
+				_box_of().open_tab(0)
+			_box_of().pick_up(fabric)
+			Sounds.play(&"pop", 1.3)
+			changed.emit()
+		&"away" when not _about.is_empty(): # Back to plain.
+			var patch := _about
+			_choose(-1)
+			_remember()
+			if _floor().sew(patch[0], patch[1], RunHall.PLAIN_LOW if patch[0] and patch[1] >= 8 else RunHall.PLAIN):
+				_after()
+			else:
+				_history.pop_back()
+				Sounds.play(&"pat", 0.8)
 		_: super(tool)
 
 
@@ -437,7 +616,6 @@ func _restore(before: Array) -> void:
 func _remember() -> void:
 	super()
 	_future.clear()
-	_box_of().can_redo(false)
 
 
 func undo() -> void:
@@ -446,7 +624,10 @@ func undo() -> void:
 		return
 	_future.append(_snapshot())
 	super()
-	_box_of().can_redo(true)
+
+
+func can_redo() -> bool:
+	return not _future.is_empty()
 
 
 func redo() -> void:
@@ -455,7 +636,6 @@ func redo() -> void:
 	_let_go()
 	_history.append(_snapshot())
 	_restore(_future.pop_back())
-	_box_of().can_redo(not _future.is_empty())
 	_choose(-1)
 	_after()
 
@@ -504,13 +684,33 @@ func _carry(at: Vector2) -> void:
 	_ring(_held)
 
 
+## The shoulder buttons look in the next part of the box.
 func turn(way: int) -> void:
+	if _list.visible or game.talking():
+		return
+	_let_go()
+	_choose(-1)
+	_box_of().open_tab(_box_of().tab + way)
+	changed.emit()
+
+
+func tool() -> bool:
+	if _holding_brush() and not _bubble.visible:
+		_use(&"brush")
+		return true
+	return super()
+
+
+## Things that fill whole squares turn by quarters, and need room for it.
+func _turn_it(way: int) -> void:
 	var id := _held if _held >= 0 else _chosen
-	if id < 0 or _holding_brush(): # Nothing in hand, so look in the next part of the box.
-		_box_of().open_tab(_box_of().tab + way)
+	if id < 0 and _steering:
+		id = _thing_under(_cursor)
+	if id < 0:
+		Sounds.play(&"no")
 		return
 	var room := Run.squares(_find(id).kind)
-	super(way * 2 if room != Vector2i.ZERO else way)
+	_turn_thing(id, way * 2 if room != Vector2i.ZERO else way)
 	if room.x == room.y or _held >= 0:
 		return
 	var thing: Dictionary = _find(id).duplicate()
@@ -531,41 +731,51 @@ func _ring_at_cursor() -> void:
 		return
 	if _painting and _speed != Vector2.ZERO:
 		_paint(_cursor)
-	_hoop.visible = true
-	var patch := _patch_at(_cursor)
-	if patch.is_empty():
-		_hoop.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.5), stage().to_table(_cursor) + Vector3(0, 0.03, 0))
-	elif patch[0]:
-		var low: bool = patch[1] >= 8
-		_hoop.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(patch[1] % 8 - 3.5, 0.3 if low else 1.55, Hall.WALL + 0.06))
-	else:
-		_hoop.transform = Transform3D(Basis.IDENTITY, Vector3(patch[1] % 8 - 3.5, 0.05, patch[1] / 8 - 2.5))
+	_hoop.visible = _patch_at(_cursor).is_empty() # Over cloth, the stitches around it do.
+	_hoop.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.5), stage().to_table(_cursor) + Vector3(0, 0.03, 0))
 
 
 func confirm() -> void:
-	if not _holding_brush():
-		super()
-	elif _painting:
+	if _list.visible:
+		close_list()
+	elif _painting: # Only when presses stand in for holding: this one ends the line.
 		_stop_painting()
+	elif _holding_brush():
+		_about_to = true
+		_waiting = 0.0
+		_asked = false
+		_pressed = _cursor
 	else:
-		_start_painting(_cursor)
+		_asked = false
+		super()
+		if _held < 0: # Nothing there but cloth.
+			_waiting = 0.0
+			_pressed = _cursor
+			if Party.settings.taps:
+				_waiting = -1.0
+				_ask_at(_cursor)
 
 
 func back() -> bool:
-	if _painting:
-		_stop_painting()
+	if _list.visible:
+		close_list()
 		return true
-	if _holding_brush():
-		_matching = false
-		_box_of().matching(false)
-		_box_of().pick_up(-1)
-		return true
-	return super()
+	if _bubble.visible or not _holding_brush():
+		return super()
+	_about_to = false
+	_box_of().pick_up(-1)
+	Sounds.play(&"pat", 0.8)
+	changed.emit()
+	return true
+
+
+func hands_full() -> bool:
+	return super() or _holding_brush()
 
 
 func prompts() -> Array:
-	if _holding_brush():
-		return [[&"confirm", "Stop" if _painting else "Paint"], [[&"prev", &"next"], "Other things"], [&"back", "Put it back"]]
-	if _held < 0:
-		return [[&"confirm", "Pick up"], [[&"prev", &"next"], "Next box"], [&"down", "Open the box"]]
-	return super()
+	if _list.visible:
+		return [[&"back", "Close"]]
+	if _bubble.visible or not _holding_brush():
+		return super()
+	return ([[&"undo", "Undo"]] if can_undo() else []) + [[&"tool", ["Whole row", "Everywhere", "One patch"][_box_of().size_of_brush]]] + [[&"confirm", "Stop" if _painting and Party.settings.taps else "Sew"]]
