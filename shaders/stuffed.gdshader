@@ -11,6 +11,8 @@ uniform float halo = 0.34;
 uniform float grain = 0.8;
 // Pink on her cheeks. The places are painted in the vertices.
 uniform float blush = 0.0;
+// Ambient shadow inside the two felt folds between the brows.
+uniform float furrow = 0.0;
 
 void fragment() {
 	vec3 orm = texture(orm_map, UV).rgb;
@@ -22,6 +24,8 @@ void fragment() {
 	base *= max(0.0, 1.0 + grain * orm.b * hair);
 
 	base = mix(base, base * vec3(1.6, 0.55, 0.62) + vec3(0.30, 0.03, 0.05), smoothstep(0.05, 0.75, COLOR.r) * blush * 0.9);
+
+	base *= 1.0 - furrow * 0.55 * smoothstep(0.04, 0.86, COLOR.g);
 
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	base += (base * 0.65 + 0.075) * rim * rim * rim * halo * orm.b;

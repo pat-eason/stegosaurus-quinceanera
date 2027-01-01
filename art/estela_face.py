@@ -36,8 +36,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         [515, 546, 513,  21,  34,  84, 73],
         [499, 551, 512,  26,  44,  81, 78],
         [484, 554, 510,  39,  57,  80, 84],
-        [473, 555, 507,  50,  73,  85, 88],
-        [463, 555, 504,  68,  89,  96, 90],
+        [473, 554, 507,  50,  73,  85, 88],
+        [463, 554, 504,  68,  89,  96, 90],
         [456, 553, 500,  84, 103, 109, 89],
         [441, 547, 494,  90, 118, 123, 84],
         [424, 541, 486,  94, 134, 136, 79],
@@ -73,8 +73,9 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     y -= 6*np.exp(-((r-11)/2)**2) * t**6
     # Let the snout swell above the corners instead of flattening across them.
     y -= 6*np.exp(-((r-8.7)/1.9)**2)*h*top
-    x += 9*np.exp(-((t-.83)/.12)**2-((r-8.7)/2.4)**2)*h*top
-    y -= 5*np.exp(-((r-10.6)/2.2)**2)*np.sin(np.pi*t)**2*top
+    x += 14*np.exp(-((t-.82)/.11)**2-((r-8.7)/2.4)**2)*h*top
+    # Leave a cradle below each eye. Keep the bridge high in the middle.
+    y += 7*np.exp(-((r-11.4)/2.25)**2)*np.sin(np.pi*t)**2*top
     x -= 3*np.exp(-((r-10.6)/1.7)**2)*t**5
     # Compress the ends of the smile into the plump outer cheek.
     dimple = np.exp(-((r-5.7)/2.8)**2)*t**4
@@ -83,11 +84,14 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     x += 2*dimple
     # The cheeks frame the dimple on three sides.
     pad = np.exp(-((r-10.7)/1.7)**2) * t**9
-    x += 1*pad
-    side += 1*pad*u
-    y -= 3*pad
+    x += pad
+    side += pad*u
+    y -= 2*pad
+    # Round the outer cushion down past the end of the smile.
+    y += 8*pad*smooth(-c, -.05, .42)
+    x -= 7*pad*smooth(-c, 0, .42)
     x += 5*np.exp(-((r-12.8)/1.9)**2)*top*np.sin(np.pi*t)**2
-    y += 5*np.exp(-((r-9.6)/1.6)**2)*h*~top
+    y += 1.8*np.exp(-((r-9.6)/1.3)**2)*h*~top
     # Pinch two little nostrils into the nap.
     nostril = np.hypot((np.abs(side)-22)/6.2, (y-498)/7)
     y += 3*np.exp(-nostril**2)*smooth(x, 55, 32)
@@ -138,7 +142,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     cheek = np.exp(-((r-10)/2.9)**2) * t**5
     fold = np.exp(-((r-6)/3.5)**2)*t**5
     upper, lower = lip*top, lip*~top
-    opened = move(8*jaw*h*~top, (-16*upper+44*jaw*h*~top)*(1-.65*t**4),
+    opened = move(8*jaw*h*~top, (-19*upper+44*jaw*h*~top)*(1-.65*t**4),
                   -13*influence*u)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -6*upper), "lip_down":move(0, 5*lower),
@@ -166,7 +170,10 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     face.targets["scrunch"] = move(0,-5*np.exp(-((r-9)/2.2)**2)*top*h)
     def blush(P):
         along, down, across = px(P)
-        return np.exp(-((along-85)/22)**2-((down-498)/16)**2-((np.abs(across)-81)/18)**2)
+        rose = np.exp(-((along-85)/19)**2-((down-498)/17)**2-((np.abs(across)-81)/18)**2)
+        # The same two pinches as the furrow shape, shaded only as they close.
+        folds = np.exp(-((down-427)/16)**2-((np.abs(across)-8)/3.9)**2)*smooth(along,125,90)
+        return np.column_stack([rose, folds, rose*0, rose*0+1])
 
     # The tongue rides up the floor of the mouth. Keep it behind the lip
     # when closed. A central valley divides the two padded halves.
@@ -176,8 +183,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     def tongue(opening):
         sx = 27*tx
         along = 65+20*tz + 3*np.exp(-(sx/3.3)**2)
-        level = 539 + opening*(15-10*tz) - (4+opening*12)*ty
-        level += 5*np.exp(-(sx/3.6)**2)*(1-tx**2)
+        level = 539 + opening*(12-11*tz) - (4+opening*15)*ty
+        level += 4*np.exp(-(sx/3.6)**2)*(1-tx**2)
         return xyz(along,level,sx)
     tip = Solid(tongue(0),rings(24,48),w.id("head"),pink)
     if np.mean(tip.n[:,0]*tx)<0:
@@ -191,8 +198,11 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     def tuck(back, drop):
         return np.tile([0.,-drop*K,back*K], (len(tip.v),1))
     tip.targets = {"jaw":tongue(1)-tip.v, "press":tuck(6,-6),
-                   "bite":tuck(12,0), "round_o":tuck(6,9), "pucker":tuck(8,11),
+                   "bite":tuck(12,4), "round_o":tuck(4,10)*(1+.55*ty-.45*tz)[:,None],
+                   "pucker":tuck(5,9)*(1+.45*ty-.55*tz)[:,None],
                    "chin":tuck(5,-3)}
+    tip.targets["small"] = tuck(10, 5)
+    face.targets["small"] = move(0, -5*lip+7*fold)
     w.parts.append(tip)
 
     # The jaw joint carries the chin. Remove its swing from the sculpted

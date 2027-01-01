@@ -13,14 +13,14 @@ extends Node
 const MOODS := {
 	&"rest": {"smile": 0.5, "cheek": 0.15, "lid": 0.28},
 	&"happy": {"smile": 0.85, "cheek": 0.55, "under": 0.18, "up": 0.25},
-	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.95, "outer": -0.45, "furrow": 0.45, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
+	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.85, "outer": -0.45, "furrow": 0.65, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
 	&"embarrassed": {"smile_r": 0.55, "frown_l": 0.22, "press": 0.6, "cheek": 0.55, "blush": 1.0, "inner": 0.8, "outer": -0.35, "raise": 0.30, "lid": 0.22, "under": 0.25, "look": Vector2(0.85, -0.25)},
 	&"hopeful": {"smile": 0.75, "cheek": 0.35, "jaw": 0.16, "inner": 0.65, "up": 0.75, "raise": 0.45, "lid": -0.1, "pupil": 1.12, "look": Vector2(0.15, 0.80)},
 	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.22, "jaw": 0.84, "up": 0.95, "raise": 0.35, "under": 0.15, "pupil": 1.12},
 	&"startled": {"round_o": 1.0, "jaw": 0.49, "up": 1.3, "raise": 1.0, "lid": -0.3, "pupil": 0.55},
 	&"sad": {"frown": 0.85, "lip_down": 0.10, "chin": 0.9, "inner": 1.1, "outer": -0.65, "furrow": 0.6, "raise": 0.45, "lid": 0.38, "look": Vector2(0.0, -0.45)},
 	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.28, "jaw": 0.95, "lid": 0.71, "under": 1.32, "up": 0.7, "scrunch": 0.6},
-	&"cross": {"frown": 0.5, "press": 0.55, "up": -0.55, "inner": -0.75, "outer": 0.25, "furrow": 1.0, "scrunch": 0.4, "lid": 0.30, "under": 0.25},
+	&"cross": {"frown": 0.5, "press": 0.55, "up": -0.66, "inner": -1.10, "outer": 0.42, "furrow": 1.0, "scrunch": 0.4, "lid": 0.30, "under": 0.25},
 }
 ## What her mouth does for each sound. The mood shows through underneath.
 const SOUNDS := {
@@ -30,7 +30,7 @@ const SOUNDS := {
 	"a": {"jaw": 0.72, "lip_up": 0.2},
 	"o": {"round_o": 1.0, "jaw": 0.50},
 	"u": {"pucker": 1.0, "jaw": 0.24},
-	"s": {"wide": 0.15, "jaw": 0.09, "lip_up": 0.08, "lip_down": 0.12},
+	"s": {"small": 1.0, "jaw": 0.11, "lip_up": 0.08, "lip_down": 0.12},
 	" ": {"jaw": 0.02},
 }
 const LETTERS := {"b": "m", "m": "m", "p": "m", "f": "f", "v": "f", "e": "e", "i": "e", "y": "e", "a": "a", "h": "a", "o": "o", "u": "u", "w": "u", "q": "u"}
@@ -109,7 +109,7 @@ func _want(key: String) -> float:
 func act(delta: float) -> void:
 	_clock += delta
 	var goal := {}
-	for key: String in ["smile_l", "smile_r", "frown_l", "frown_r", "cheek_l", "cheek_r", "wide", "round_o", "pucker", "lip_up", "lip_down", "press", "bite", "furrow", "raise", "scrunch", "chin", "puff",
+	for key: String in ["smile_l", "smile_r", "frown_l", "frown_r", "cheek_l", "cheek_r", "wide", "small", "round_o", "pucker", "lip_up", "lip_down", "press", "bite", "furrow", "raise", "scrunch", "chin", "puff",
 			"jaw", "lid_l", "lid_r", "under_l", "under_r", "up_l", "up_r", "inner_l", "inner_r", "outer_l", "outer_r", "blush", "pupil"]:
 		goal[key] = _want(key)
 	var accent := 0.0
@@ -117,7 +117,7 @@ func act(delta: float) -> void:
 		var at := int(_spoken * _voice)
 		var sound: Dictionary = SOUNDS[_speech[at]]
 		_spoken += delta
-		for key: String in ["wide", "round_o", "pucker", "press", "bite", "lip_up", "lip_down", "chin"]:
+		for key: String in ["wide", "small", "round_o", "pucker", "press", "bite", "lip_up", "lip_down", "chin"]:
 			goal[key] = sound.get(key, 0.0)
 		for key: String in ["smile_l", "smile_r", "frown_l", "frown_r"]:
 			goal[key] *= 1.0 - 0.45 * clampf(sound.get("pucker", 0.0) + sound.get("round_o", 0.0) + sound.get("press", 0.0) * 0.4, 0.0, 1.0)
@@ -145,7 +145,7 @@ func act(delta: float) -> void:
 		goal["lid" + side] = maxf(goal["lid" + side], shut * 1.02)
 		goal["under" + side] = maxf(goal["under" + side], shut * 0.94)
 	for key: String in goal:
-		var quick := 30.0 if key.begins_with("lid") or key.begins_with("under") else 24.0 if is_talking() and key in ["jaw", "wide", "round_o", "pucker", "press", "bite", "lip_up", "lip_down"] else 11.0
+		var quick := 30.0 if key.begins_with("lid") or key.begins_with("under") else 24.0 if is_talking() and key in ["jaw", "wide", "small", "round_o", "pucker", "press", "bite", "lip_up", "lip_down"] else 11.0
 		_now[key] = lerpf(_now.get(key, goal[key]), goal[key], 1.0 - exp(-quick * delta))
 	_show()
 	# Eyes dart to a new spot now and then, and never drift.
@@ -167,7 +167,7 @@ func _show() -> void:
 	var value := func(key: String) -> float: return _now[key] + float(hold.get(key, hold.get(key.trim_suffix("_l").trim_suffix("_r"), 0.0)))
 	for side: String in ["_l", "_r"]:
 		var cover: float = LID * value.call("lid" + side) + UNDER * value.call("under" + side)
-		_now["blink" + side] = smoothstep(2.38, 2.70, cover)
+		_now["blink" + side] = smoothstep(2.46, 2.61, cover)
 	for mesh in _mesh:
 		for i in mesh.get_blend_shape_count():
 			var key := String(mesh.mesh.get_blend_shape_name(i))
@@ -177,6 +177,7 @@ func _show() -> void:
 			var mat := mesh.get_surface_override_material(i) as ShaderMaterial
 			if mat:
 				mat.set_shader_parameter(&"blush", value.call("blush"))
+				mat.set_shader_parameter(&"furrow", value.call("furrow"))
 	var bones := _owner.skeleton
 	_owner.turn("jaw", Vector3(-JAW * value.call("jaw"), 0, 0))
 	for i in 2:

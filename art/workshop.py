@@ -374,7 +374,10 @@ class Workshop:
         TCOL = np.concatenate([TC * (0.45 + 0.55 * dim)[:, None], np.ones((len(TV), 1))], 1)
         part_of = {id(p): i for i, p in enumerate(parts)}; TID = np.array([-1 if isinstance(k, str) else part_of[id(k)] for k in TK])
         flagged = lambda P, own: np.array(sum((np.where(own == i, p.face(P), False).astype(int) for i, p in enumerate(parts) if p.face), np.zeros(len(P), int)), bool)
-        VF, TF = flagged(V, ID), flagged(TV, TID); red = blush(V) if blush else np.zeros(len(V))
+        VF, TF = flagged(V, ID), flagged(TV, TID); face_color = blush(V) if blush else None
+        if blush and face_color.ndim == 1:
+            red = face_color
+            face_color = np.stack([red, red * 0, red * 0, red * 0 + 1], 1)
         if shut:
             jaw, a = self.id(shut[0]), shut[1]; c, s_ = np.cos(a), np.sin(a); R = np.array([[1, 0, 0], [0, c, -s_], [0, s_, c]]); h = self.at(shut[0])
             for P_, dirs, j_, w_ in ((V, (N, TAN), J, W), (TV, (TN,), TJ, TW)):
@@ -403,7 +406,7 @@ class Workshop:
                 if mesh == "Face" and morphs: part["morphs"] = shapes(part["v"], part["n"], part["j"], part["w"], own[keep], back[pick], source[keep] if source is not None else None)
                 done.append(dict(name=name, mesh=mesh, t=back[pick], **part))
             return done
-        surfaces = pieces("cloth", T, VF, source=keep, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **({"c": np.stack([red, red * 0, red * 0, red * 0 + 1], 1)} if blush else {}))
+        surfaces = pieces("cloth", T, VF, source=keep, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **({"c": face_color} if blush else {}))
         surfaces += pieces("thread", TT, TF, own=TID, v=TV, n=TN, j=TJ, w=TW, c=TCOL)
         surfaces.sort(key=lambda s: s["mesh"])
         if self.plume_count:

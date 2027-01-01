@@ -19,11 +19,11 @@ HINGE = A(*q(139, 513))
 w.bone("hips", "", q(500, 600)); w.bone("chest", "hips", q(330, 600)); w.bone("neck1", "chest", q(238, 606)); w.bone("neck2", "neck1", q(188, 570)); w.bone("head", "neck2", q(152, 528)); w.bone("jaw", "head", HINGE)
 w.bone("tail1", "hips", q(575, 590)); w.bone("tail2", "tail1", q(632, 590)); w.bone("tail3", "tail2", q(688, 588)); w.bone("tail4", "tail3", q(732, 580))
 for n, parent, x, y, side in (("leg_fl", "chest", 272, 672, -72), ("leg_fr", "chest", 272, 672, 72), ("leg_bl", "hips", 512, 620, -80), ("leg_br", "hips", 512, 620, 80)): w.bone(n, parent, q(x, y, side))
-EYE = [A(*q(96, 463, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
+EYE = [A(*q(94, 460, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
-    w.bone("brow_" + n, "head", q(96, 414, 36 * s)); w.bone("brow_in_" + n, "brow_" + n, q(95, 412, 24 * s)); w.bone("brow_out_" + n, "brow_" + n, q(104, 422, 51 * s))
+    w.bone("brow_" + n, "head", q(98, 414, 36 * s)); w.bone("brow_in_" + n, "brow_" + n, q(95, 412, 24 * s)); w.bone("brow_out_" + n, "brow_" + n, q(104, 422, 51 * s))
 
 
 # ---------------------------------------------------------------- body
@@ -78,6 +78,8 @@ def shape(P):
     x, y, side = px(P)
     Q = P.copy()
     Q[:, 1] += K * 11 * np.exp(-((x-126)/28)**2-((y-607)/50)**2-(side/43)**2)
+    # Tuck the upper neck under the nape. The lower cross-section stays put.
+    Q[:, 2] += K * 10 * np.exp(-((x-179)/27)**2-((y-497)/20)**2)
     return loaf(Q)
 
 
