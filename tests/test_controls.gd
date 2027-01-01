@@ -25,9 +25,15 @@ func _init() -> void:
 		if Pads.identify(one[0], one[1]) != one[2]:
 			failed += 1
 			printerr("FAILED: %s %s" % [one[0], one[1]])
+	for one: Array in [["DualSense Wireless Controller", {}, false], ["PS4 Controller", {}, true], ["Wireless Controller", {"vendor_id": 0x054c, "product_id": 0x09cc}, true],
+			["Wireless Controller", {"vendor_id": 0x054c, "product_id": 0x0ce6}, false], ["Sony Interactive Entertainment", {}, false]]:
+		if Pads.is_classic(one[0], one[1]) != one[2]:
+			failed += 1
+			printerr("FAILED: the colors of %s %s" % [one[0], one[1]])
 	# Godot names buttons by position: A is the bottom one, B the right one.
 	for spot: Array in [[JOY_BUTTON_A, Pads.Family.XBOX, &"confirm"], [JOY_BUTTON_A, Pads.Family.PLAYSTATION, &"confirm"],
-			[JOY_BUTTON_B, Pads.Family.NINTENDO, &"confirm"], [JOY_BUTTON_A, Pads.Family.NINTENDO, &"back"]]:
+			[JOY_BUTTON_B, Pads.Family.NINTENDO, &"confirm"], [JOY_BUTTON_A, Pads.Family.NINTENDO, &"back"],
+			[JOY_BUTTON_BACK, Pads.Family.PLAYSTATION, &""], [JOY_BUTTON_TOUCHPAD, Pads.Family.PLAYSTATION, &"look"], [JOY_BUTTON_BACK, Pads.Family.XBOX, &"look"]]:
 		if Pads.action_of(spot[0], spot[1]) != spot[2]:
 			failed += 1
 			printerr("FAILED: button %s on %s" % [spot[0], spot[1]])

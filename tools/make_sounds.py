@@ -183,3 +183,7 @@ def motor(seconds):
 
 
 save("motor", motor(0.5), 0.4)
+
+# A fingertip over cloth, and over flowers and paper.
+save("brush", [v * math.sin(math.pi * min(1, i / (0.26 * RATE))) ** 2 * (0.8 + 0.2 * math.sin(i / 90)) for i, v in enumerate(noise(0.26, 0.13))], 0.4)
+save("rustle", mix(*[([v * math.sin(math.pi * min(1, i / (0.09 * RATE))) ** 2 for i, v in enumerate(noise(0.09, 0.34))], k * 0.05 + random.uniform(0, .02), 0.9 - 0.2 * k) for k in range(4)]), 0.34)

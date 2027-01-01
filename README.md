@@ -34,16 +34,24 @@ The parts below came before it. They still work, but the title no longer leads t
 The prompts on screen follow whatever was used last. **Settings > Button prompts** can force one kind.
 
 | | Mouse or touch | Keyboard | Xbox | PlayStation | Nintendo |
-| --- | --- | --- | --- | --- | --- |
-| Move the highlight | point | arrows or WASD | stick or D-pad | stick or D-pad | stick or D-pad |
-| Pick up, press | tap or drag | Enter or Space | A | Cross | A |
-| Back | back button | Esc | B | Circle | B |
-| Undo | undo button | Z | X | Square | Y |
-| Ask Abuela | glasses button | H | Y | Triangle | X |
-| Turn, change shape | tap the piece | Q and E | LB and RB | L1 and R1 | L and R |
-| Second button | the smaller button | X | right stick click | R3 | right stick click |
-| Main button | the big button | R | Menu | Options | + |
-| Settings | button button | Tab | View | Create or Share | - |
+|---|---|---|---|---|---|
+| Move | point, drag | arrows or WASD | left stick or D-pad | left stick or D-pad | left stick or D-pad |
+| Come closer, turn | wheel, right-drag; on touch pinch, twist | + and -, comma and period | right stick | right stick | right stick |
+| See the whole room | the button under the menu | 0 | right stick click | right stick click | right stick click |
+| Yes, pick up, sew | click or tap | Enter or Space | A | Cross | A |
+| Copy, put away, turn | hold, or right-click | hold Enter | hold A | hold Cross | hold A |
+| Back | tap elsewhere | Esc | B | Circle | B |
+| Undo | arrow button | Z | X | Square | Y |
+| What's in hand: turn, whole row | size button, bubble | T | Y | Triangle | X |
+| Ask Abuela | in the menu | H | Y with empty hands | Triangle with empty hands | X with empty hands |
+| Drawers and tools | click or tap | Q, E | LB, RB | L1, R1 | L, R |
+| Main button | the marigold button | R | RT | R2 | ZR |
+| Second button | the cream button | X | LT | L2 | ZL |
+| The list while decorating | the "9 of 15" patch | Tab | View | touch pad | - |
+| Menu: help, sound, settings | the button at the top right | Esc | Menu | Options | + |
+
+PlayStation pads from before the PS5 show colored symbols, and newer or unknown ones show one color.
+**Settings > Holding a button** swaps every hold for a press.
 
 ## Run it on an iPhone
 
@@ -96,6 +104,7 @@ godot --headless --path . res://tests/play_placement.tscn -- --no-save --with=mo
 
 # Sweeps, decorates and throws the party in the hall. Takes the same devices.
 godot --headless --path . res://tests/play_hall.tscn -- --no-save --with=mouse
+godot --headless --path . res://tests/play_look.tscn -- --no-save --with=mouse
 
 # Checks the listed answers and disasters of all 16 placement puzzles.
 godot --headless --path . --script res://tests/test_placement.gd
@@ -143,7 +152,15 @@ Estela, her face and her gown are built by Python scripts in `art/`, which write
 - `python art/estela.py` sculpts her, paints her with scanned wool and writes her face shapes. It takes about ten minutes. `python art/estela.py 1024` makes a quick, coarse one.
 - `python art/estela_dress.py [bell slim bow0 crown0 …]` hangs the gown's ruffles in Blender's cloth simulation and sews on the sequins, flowers and bows. Run it after her body.
 
-`scripts/face_rig.gd` works her face: set `estela.face.mood` to one of `FaceRig.MOODS`, blend a second one with `also` and `also_amount`, and call `estela.face.say("a line")` to make her talk. It blinks and looks around by itself. `scripts/skirt.gd` swings the gown.
+The props are sewn in Blender by `art/props/make.py`, with the kit in `art/props/sewing.py`. The designs are in `furniture.py`, `party.py`, `tools.py` and `decorations.py` beside it. To put an older version back, take the prop's name out of `models/props/dyes.json`. Each prop names its shapes, seams and patches, and comes out as one mesh, one picture of its folds, and a list of dyes, so the same prop can be any color. `scripts/props/plush.gd` uses a sewn prop wherever there is one, and the older version built from parts where there isn't yet.
+
+```sh
+/Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 -P art/props/make.py -- armchair vacuum
+# The old one beside the new one.
+godot --path . --script res://tools/prop_pair.gd -- <folder> armchair vacuum
+```
+
+`scripts/face_rig.gd` works her face: set `estela.face.mood` to one of `FaceRig.MOODS`, blend a second one with `also` and `also_amount`, and call `estela.face.say("a line")` to make her talk. In scenes, use `estela.feel(mood)`, `estela.flash(mood)` for a quick one, and `estela.speak(line, mood)`. It blinks and looks around by itself. `scripts/skirt.gd` swings the gown.
 
 To look at her:
 

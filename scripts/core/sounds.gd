@@ -34,7 +34,7 @@ func _ready() -> void:
 	refresh()
 
 
-func play(sound: StringName, pitch := 1.0) -> void:
+func play(sound: StringName, pitch := 1.0, loud := -8.0) -> void:
 	if not Party.settings.sound:
 		return
 	if not _loaded.has(sound):
@@ -43,7 +43,7 @@ func play(sound: StringName, pitch := 1.0) -> void:
 	_next = (_next + 1) % _voices.size()
 	voice.stream = _loaded[sound]
 	voice.pitch_scale = pitch * _bend * randf_range(0.95, 1.05)
-	voice.volume_db = -8.0
+	voice.volume_db = loud
 	voice.play()
 
 

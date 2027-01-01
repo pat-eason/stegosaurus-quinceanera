@@ -98,12 +98,14 @@ static func material(color: Color, fuzzy := true, body_pattern := false, fuzz_le
 static func clear() -> void:
 	_materials.clear()
 	_plain.clear()
+	Plush.clear()
 
 
 static func set_fuzz(layers: int) -> void:
 	_fuzz_layers = layers
 	for mat in _materials:
 		_apply_fuzz(mat)
+	Plush.set_fuzz(layers)
 
 
 static func _apply_fuzz(mat: ShaderMaterial) -> void:

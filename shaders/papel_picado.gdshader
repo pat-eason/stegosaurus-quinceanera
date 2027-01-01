@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+#include "res://shaders/touch.gdshaderinc"
 
 uniform vec3 color : source_color = vec3(1.0, 0.4, 0.5);
 uniform bool hearts = false;
@@ -9,6 +10,7 @@ void vertex() {
 	float phase = dot(VERTEX.xz, vec2(3.0)) + TIME * 1.6;
 	float pleat = abs(UV.x - 0.5) * 0.06 - 0.015;
 	VERTEX += NORMAL * UV.y * (pleat + sin(phase) * 0.015);
+	VERTEX = touched(VERTEX, NORMAL, MODEL_MATRIX);
 }
 
 void fragment() {

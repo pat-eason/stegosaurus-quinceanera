@@ -6,6 +6,7 @@ extends Chore
 const SCRAPS := 150
 const LINE := 7 # The ones that will not go in.
 const WIDE := 0.46
+const PATIENCE := 5
 const COLORS := [Color("e2557c"), PlaySet.GOLD, PlaySet.TEAL, PlaySet.LILAC, PlaySet.CREAM]
 
 var _at := PackedVector3Array()
@@ -23,7 +24,8 @@ var _swing := 0.0
 var _swish := 0.0
 var _tries := 0
 var _ending := false
-var _caught := 0
+var _caught := 0 # With this one stroke.
+var _idle := 0 # Strokes in a row that caught nothing.
 
 
 func _init() -> void:
@@ -183,6 +185,12 @@ func lift() -> void:
 	if SCRAPS - _in <= LINE:
 		_try_again()
 		return
+	_idle = 0 if _caught > 0 else _idle + 1
+	_caught = 0
+	if _idle >= PATIENCE:
+		_idle = 0
+		_help()
+		return
 	# With enough of a pile, the dustpan hurries over and gets in front of it.
 	var pile := 0
 	for at in _at:
@@ -190,6 +198,27 @@ func lift() -> void:
 			pile += 1
 	if pile >= mini(12, SCRAPS - _in - LINE):
 		_fetch_pan(_inside(_broom.position + _way * 0.95, 0.35))
+
+
+## Some scraps lie where no broom gets at them. The nearest few jump in by themselves.
+func _help() -> void:
+	var near: Array[int] = []
+	for i in _at.size():
+		if _at[i].x < 90.0:
+			near.append(i)
+	near.sort_custom(func(a: int, b: int) -> bool: return _at[a].distance_to(_broom.position) < _at[b].distance_to(_broom.position))
+	near.resize(mini(near.size(), mini(5, SCRAPS - _in - LINE)))
+	Sounds.play(&"boing", 1.6)
+	for i in near:
+		var from := _at[i]
+		var hop := create_tween()
+		hop.tween_method(func(t: float) -> void:
+			if _at[i].x < 90.0:
+				_at[i] = from.lerp(_pan.position, t) + Vector3(0, sin(t * PI) * 0.5, 0)
+				_draw_one(i), 0.0, 1.0, 0.35)
+		hop.tween_callback(func() -> void:
+			if _at[i].x < 90.0:
+				_catch(i))
 
 
 func _fetch_pan(to: Vector3) -> void:

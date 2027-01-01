@@ -12,7 +12,20 @@ const ASKED := [
 	["Music", "music", ["records", "Abuelo’s records"], ["dj", "A DJ"]],
 	["Flowers", "flowers", ["marigolds", "Marigolds"], ["none", "No flowers"]],
 	["Her tail", "tail", ["ribbon", "A ribbon"], ["coat", "A little coat"]],
+	["The food", "food", ["pan_dulce", "Pan dulce"], ["cupcakes", "Cupcakes"], ["candy_jar", "A jar of candy"]],
 ]
+## Her face for each question: brave, too bright, letting it go, ashamed.
+const FACES: Array[StringName] = [&"apologetic", &"happy", &"sad", &"embarrassed"]
+## And the family's, for those with a face that can show it.
+const FEELINGS := {
+	&"abuela": {"opener": &"sly", "seat": &"unimpressed", "see": &"sad", "ask": &"embarrassed", "right": &"proud"},
+	&"papa": {"opener": &"startled", "walk": &"teary", "near:food": &"embarrassed"},
+}
+const CARD := 4 # Abuela's question, off a card she put her coffee on.
+const CARD_SAYS := "Beside the cake:\n\n1. It’s sweet, but\n    it’s bread\n2. A shell on top\n3. "
+const CARD_ASKS := "I wrote down what goes beside the cake. Then I put my coffee on it. You have young eyes. What does it say?"
+const CARD_WRONG := "No. Look at the third one. What do you think I was doing with the coffee?"
+const CARD_RIGHT := "Pan dulce. That’s it. One for everybody, and two for whoever wrote the card."
 const FAMILY: Array[StringName] = [&"abuela", &"papa", &"tia", &"primo", &"cousins", &"madrina", &"tio"]
 const COLORS := {&"abuela": &"petal", &"papa": &"sky", &"tia": &"petal", &"primo": &"sky", &"cousins": &"marigold", &"madrina": &"petal", &"tio": &"sky"}
 
@@ -21,12 +34,18 @@ var _at := 0
 var _who: Node3D
 var _estela: Estela
 var _props := Node3D.new()
-var _card := FeltPatch.new(&"milk")
+var _line := Talk.new()
+var _answers := FeltPatch.soft(&"milk", &"blob")
+var _since := 0.0
 var _choices: Array[FeltButton] = []
 var _wide_in := 0.0 # Until the camera backs away from her face.
 var _talking := 0.0
 var _clock := 0.0
 var _true_side := 0
+var _was_reading := false
+var _relieved := false # She just got what her tail wanted.
+var _stain: Node3D
+var _under: Label3D
 
 
 func _init() -> void:
@@ -42,17 +61,24 @@ func _init() -> void:
 func _ready() -> void:
 	add_child(RunHall.open(Run.made().get("decor", {})))
 	add_child(_props)
-	stage().add_child(_card)
-	tree_exiting.connect(_card.queue_free)
+	for over: Control in [_line, _answers]:
+		stage().add_child(over)
+		tree_exiting.connect(over.queue_free)
+	_answers.mouse_filter = Control.MOUSE_FILTER_STOP
+	_answers.visible = false
+	_line.pressed.connect(_carry_on)
 	shelf = 118.0 if Cloth.compact else 176.0
 	var cast := Run.text("estela_cast")
-	for i in ASKED.size():
+	for i in CARD:
 		_steps.append({"who": &"estela", "ask": i, "words": cast.estela.wants[i][1]})
 	for guest in FAMILY:
 		var facts := _facts(guest)
-		_steps.append({"who": guest, "words": facts.opener})
+		_steps.append({"who": guest, "words": facts.opener, "wish": "opener"})
 		for wish: String in HallRules.WISHES[String(guest)]:
 			_steps.append({"who": guest, "words": clue(guest, wish), "wish": wish})
+		if guest == &"abuela":
+			_steps.append({"who": guest, "ask": CARD, "words": CARD_ASKS, "wish": "ask"})
+			_steps.append({"who": guest, "words": CARD_RIGHT, "wish": "right"})
 	_steps.append({"who": &"estela", "words": cast.estela.lines[2]})
 	_at = clampi(int(Run.made().get("asked", 0)), 0, _steps.size() - 1)
 	_show.call_deferred()
@@ -101,20 +127,38 @@ func _show() -> void:
 	var new_face: bool = _at == 0 or not _who or _who.get_meta(&"who") != step.who
 	if new_face:
 		_welcome(step.who)
-	if new_face or step.who == &"estela":
+	var reading: bool = step.get("ask", -1) == CARD
+	if reading:
+		_wide_in = 0.0
+		depth = 0.6
+		middle = Vector3(-0.35, 0.72, 0.1)
+		reach = Vector2(3.0, 1.75)
+		pitch = -6.0
+		turned = 0.0
+		stage().frame(0.7)
+	elif new_face or step.who == &"estela" or _was_reading:
 		_look_closer(step.who)
+	_was_reading = reading
 	_talking = float(String(step.words).length()) / 30.0
+	if _who is Guest and _who.speak(step.words, FEELINGS.get(step.who, {}).get(step.get("wish", ""), &"")):
+		_talking = 0.0
 	for old in _props.get_children():
 		old.queue_free()
 	_choices.clear()
 	_true_side = 0
 	var asking := step.has("ask")
-	if asking:
+	if reading:
+		_read_card()
+	elif asking:
 		_offer(ASKED[step.ask])
 	elif _who is Guest:
 		_who.boing(3.0)
 	if _estela:
-		_estela.cheering = not asking
+		_estela.cheering = false
+		_estela.speak(step.words, FACES[step.ask] if asking else &"happy")
+		if _relieved:
+			_estela.flash(&"delighted", 1.2)
+	_relieved = false
 	Sounds.play(&"pop", 1.1)
 	_write(step, asking)
 	Run.made()["asked"] = _at
@@ -131,8 +175,8 @@ func _look_closer(who: StringName) -> void:
 	if who == &"estela":
 		_wide_in = 0.0 if Party.settings.calm else 2.3
 		if _wide_in > 0.0:
-			middle = Vector3(0, 0.92, 0.3)
-			reach = Vector2(2.3, 1.25)
+			middle = Vector3(0, 0.74, 0.3)
+			reach = Vector2(1.7, 0.92)
 			pitch = -5.0
 			turned = -7.0
 		else:
@@ -140,7 +184,7 @@ func _look_closer(who: StringName) -> void:
 			return
 	else:
 		_wide_in = 0.0
-		middle = Vector3(0, 0.5 if small else 0.88, 0)
+		middle = Vector3(0, 0.5 if small else 0.74 if who == &"abuela" else 0.88, 0)
 		reach = Vector2(1.5, 0.78) if small else Vector2(1.25, 0.78)
 		pitch = -5.0
 		turned = -8.0 if hash(who) % 2 else 8.0 # Nobody is filmed square on.
@@ -179,38 +223,44 @@ func _welcome(who: StringName) -> void:
 
 
 func _write(step: Dictionary, asking: bool) -> void:
-	var names := {&"estela": "Estela"}
-	names.merge(Placement.NAMES)
-	var column := Cloth.column(4 if Cloth.compact else 8)
-	var top := Cloth.row(12)
-	top.add_child(Cloth.label(_facts(step.who).get("name", names[step.who]) if step.who != &"primo" else "Primo Chuy", &"heading", Cloth.color(&"rosa")))
-	column.add_child(top)
-	var words := Cloth.words(step.words, &"body" if Cloth.compact else &"speech")
-	column.add_child(words)
+	var named: String = "Estela" if step.who == &"estela" else "Primo Chuy" if step.who == &"primo" else _facts(step.who).get("name", Placement.NAMES[step.who])
+	_since = 0.0
+	_line.more = not asking and _at < _steps.size() - 1
+	_line.tell(named, step.words, step.who == &"estela")
+	_answers.visible = asking
 	if asking:
-		var row := Cloth.row(16)
+		var column := Cloth.column(0)
 		var of: Array = ASKED[step.ask]
-		var order := [2, 3] if step.ask % 2 else [3, 2]
-		for i: int in order:
-			var button := FeltButton.make(of[i][1], &"sky", "", &"", &"label")
+		for i: int in ([3, 2, 4] if step.ask == CARD else [2, 3] if step.ask % 2 else [3, 2]):
+			var button := FeltButton.line(of[i][1], &"longer")
 			button.pressed.connect(_choose.bind(of[1], of[i][0], i == 2))
-			row.add_child(button)
+			column.add_child(button)
 			_choices.append(button)
-		column.add_child(row)
-	_card.padding = Vector4(18, 10, 18, 12) if Cloth.compact else Vector4(28, 16, 28, 20)
-	_card.fill(column)
-	_card.refresh()
+		FeltButton.gather(_choices.duplicate())
+		_answers.padding = Vector4(22, 10, 34, 12) if Cloth.compact else Vector4(28, 14, 44, 16)
+		_answers.fill(column)
+		_answers.refresh()
 	if Controls.steers() and asking:
 		_choices[0].grab_focus.call_deferred()
 	elif Controls.steers():
 		stage().grab_focus.call_deferred()
+	_lay_out()
+
+
+## What is said lies low in the middle, and the answers just over its right end.
+func _lay_out() -> void:
+	var hushed := game.talking()
+	_line.visible = not hushed
+	_answers.visible = not hushed and not _choices.is_empty()
+	game.seat(_line)
+	_answers.size = _answers.get_combined_minimum_size()
+	_answers.position = Vector2(_line.position.x + _line.size.x - _answers.size.x * 0.66, _line.position.y - _answers.size.y + (2.0 if Cloth.compact else 6.0)).round()
+	_answers.position.x = minf(_answers.position.x, stage().size.x - _answers.size.x - 20.0)
 
 
 func _process(delta: float) -> void:
-	var area := game.floor_area()
-	var wide_by := minf(area.size.x, 860.0)
-	_card.size = Vector2(wide_by, _card.get_combined_minimum_size().y)
-	_card.position = Vector2(area.position.x, area.end.y - _card.size.y)
+	_since += delta
+	_lay_out()
 	var eye := stage().camera.global_position
 	if _wide_in > 0.0:
 		_wide_in -= delta
@@ -233,14 +283,26 @@ func _process(delta: float) -> void:
 	_estela.look_at_point(Vector3(-_true_side * 1.6, 0.6, 1.8))
 	var giving_in := smoothstep(0.8, 1.6, _clock)
 	_estela.rotation.y = PI + _true_side * -0.62 * giving_in
+	# Now and then her eyes slip over to what she wants.
+	var peeking := giving_in >= 1.0 and fmod(_clock, 3.4) < 0.9
+	if peeking:
+		_estela.face.watching = Vector3(_true_side * 1.55, 0.6, -0.4)
 	_estela.tail_swing = _true_side * -0.10 + sin(_clock * 9.0) * 0.16 * giving_in
 
 
 func _choose(what: String, value: String, right: bool) -> void:
+	if what == "food" and not right: # She doesn't mind. She helps.
+		Sounds.play(&"pat")
+		_line.tell(_facts(&"abuela").name, CARD_WRONG, false)
+		_talking = 0.0 if _who is Guest and _who.speak(CARD_WRONG, &"unimpressed") else CARD_WRONG.length() / 30.0
+		_wipe_card()
+		_lay_out()
+		return
 	Run.choose(what, value)
 	Sounds.play(&"chime" if right else &"pat")
 	if right:
 		Controls.buzz(0.4)
+	_relieved = right
 	_go_on()
 
 
@@ -254,13 +316,17 @@ func _go_on() -> void:
 
 
 func main_button() -> Array:
-	if _steps.is_empty() or _steps[_at].has("ask"):
-		return ["", "", false]
-	return ["Decorate" if _at == _steps.size() - 1 else "Go on", "decorations" if _at == _steps.size() - 1 else "done", true]
+	return ["Decorate", "decorations", true] if not _steps.is_empty() and _at == _steps.size() - 1 else ["", "", false]
 
 
 func main() -> void:
-	if not _steps[_at].has("ask"):
+	if _choices.is_empty():
+		_go_on()
+
+
+## A tap anywhere, or the button, once there was time to see who it is.
+func _carry_on() -> void:
+	if _choices.is_empty() and _since > 0.25 and _at < _steps.size() - 1:
 		_go_on()
 
 
@@ -272,14 +338,20 @@ func can_undo() -> bool:
 	return _at > 0
 
 
+func undo_words() -> String:
+	return "Hear the last one again"
+
+
 func undo() -> void:
 	_at -= 1
 	_show()
 
 
 func confirm() -> void:
-	if _choices.is_empty():
+	if _at == _steps.size() - 1:
 		main()
+	else:
+		_carry_on()
 
 
 func move(_way: Vector2i) -> bool:
@@ -292,22 +364,20 @@ func next_to(from: Control, way: Vector2i) -> Control:
 	if from == stage():
 		return _choices[0]
 	var here := _choices.find(from)
-	if here >= 0 and way.x != 0 and here + way.x in [0, 1]:
-		return _choices[here + way.x]
-	return null
+	return _choices[clampi(here + way.y, 0, _choices.size() - 1)] if here >= 0 else null
 
 
 func prompts() -> Array:
-	return [[&"confirm", "Go on"]] if _choices.is_empty() else []
+	return [[&"confirm", "Choose" if not _choices.is_empty() else "Decorate" if _at == _steps.size() - 1 else "Go on"]]
 
 
 func press(_point: Vector2) -> void:
-	if _who is Guest:
-		_who.boing(4.0)
-		Sounds.play(&"boing", 1.3)
+	_carry_on()
 
 
 func hint() -> String:
+	if _steps[_at].get("ask", -1) == CARD:
+		return "It’s bread, it has a shell, and I was drinking coffee. I’m not saying another word."
 	if _steps[_at].has("ask"):
 		return "Don’t listen to her. Watch the other end."
 	return "Remember what they say. You’ll be the one finding them a place."
@@ -328,6 +398,55 @@ func _offer(of: Array) -> void:
 		pop(piece, 0.4)
 		if right_one:
 			_true_side = side
+
+
+## Her recipe card on a little easel. The last line is under the coffee.
+func _read_card() -> void:
+	var card := Node3D.new()
+	_props.add_child(card)
+	card.position = Vector3(-1.35, 0, 0.25)
+	card.rotation_degrees.y = 10.0
+	var wood := Felt.material(Color("bd8d5c"), false)
+	for side: int in [-1, 1]:
+		Felt.add(card, Felt.pill(0.03, 1.5), wood, Vector3(side * 0.42, 0.7, -0.07), Vector3.ONE, Vector3(-8, 0, side * 6))
+	Felt.add(card, Felt.pill(0.035, 1.25), wood, Vector3(0, 0.31, 0.03), Vector3.ONE, Vector3(0, 0, 90))
+	var page := Node3D.new()
+	page.position = Vector3(0, 0.89, 0)
+	page.rotation_degrees.x = -6.0
+	card.add_child(page)
+	Felt.add(page, Felt.box(Vector3(1.3, 1.1, 0.03)), Felt.material(Color("fbf0d6"), false), Vector3.ZERO)
+	_handwrite(page, CARD_SAYS, Vector3(-0.57, 0.46, 0.022))
+	_under = _handwrite(page, "Dunk it in coffee", Vector3(-0.42, -0.155, 0.022))
+	_under.visible = false
+	_stain = Node3D.new()
+	page.add_child(_stain)
+	for blot: Array in [[Vector2(0.02, -0.265), 0.095], [Vector2(-0.27, -0.26), 0.09], [Vector2(-0.13, -0.275), 0.1], [Vector2(0.28, -0.26), 0.095], [Vector2(0.15, -0.28), 0.1], [Vector2(0.43, -0.34), 0.045], [Vector2(0.54, -0.44), 0.06]]:
+		Felt.add(_stain, Cutout.extrude(Cutout.circle(blot[1], 40), 0.012), Felt.material(Color("8a5a38"), false), Vector3(blot[0].x, blot[0].y, 0.02), Vector3.ONE, Vector3(90, 0, 0))
+	pop(card, 0.4)
+
+
+func _handwrite(page: Node3D, words: String, at: Vector3) -> Label3D:
+	var line := Label3D.new()
+	line.text = words
+	line.font = Cloth.PUFF
+	line.font_size = 80
+	line.pixel_size = 0.0016
+	line.outline_size = 0
+	line.modulate = Cloth.color(&"words")
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	line.offset = Vector2.ZERO
+	line.position = at
+	page.add_child(line)
+	return line
+
+
+## The coffee thins out enough to read through.
+func _wipe_card() -> void:
+	if not is_instance_valid(_stain):
+		return
+	_stain.visible = false
+	_under.visible = true
 
 
 func _prop(what: String, value: String) -> Node3D:
@@ -388,10 +507,4 @@ func _dress(big: bool) -> Node3D:
 
 
 func _speakers() -> Node3D:
-	var piece := Node3D.new()
-	var dark := Felt.material(Color("3a2b4d"), false)
-	for i in 2:
-		Felt.add(piece, Felt.box(Vector3(0.62, 0.6, 0.45)), dark, Vector3(0, 0.31 + i * 0.62, 0), Vector3.ONE, Vector3(0, 6 - i * 12, 0))
-		Felt.add(piece, Felt.ball(0.2), Felt.material(Color("7cded0"), false), Vector3(0, 0.31 + i * 0.62, 0.2), Vector3(1, 1, 0.35))
-		Felt.add(piece, Felt.ball(0.09), dark, Vector3(0, 0.31 + i * 0.62, 0.27), Vector3(1, 1, 0.4))
-	return piece
+	return Plush.make("speaker")

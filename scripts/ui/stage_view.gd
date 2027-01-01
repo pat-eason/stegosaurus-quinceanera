@@ -17,7 +17,22 @@ var activity: Activity:
 		activity = value
 		zoom = 1.0 # Nobody inherits the last activity's close-up.
 		pan = Vector2.ZERO
+		explore.reset()
+		feel.lift()
 
+var explore := Explore.new(self)
+var feel := Feel.new()
+## Where the camera is before anybody looks around.
+var home := Transform3D.IDENTITY:
+	set(value):
+		home = value
+		place_camera()
+## Where the mouse, finger or highlight is over the picture, or INF.
+var hand := Vector2.INF
+var _fingers := {}
+var _two := false # Two fingers are down, or just were.
+var _turning := Vector2.INF
+var _dragged := 0.0
 var _port := SubViewport.new()
 var _tilt := ColorRect.new()
 var _tilt_look := ShaderMaterial.new()
@@ -67,6 +82,10 @@ func _init() -> void:
 	film.light = light
 	world.add_child(film)
 	add_child(Steady.new(_port, light))
+	add_child(explore)
+	feel.view = self
+	add_child(feel)
+	mouse_exited.connect(func() -> void: hand = Vector2.INF)
 	_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	_frame.texture_repeat = TEXTURE_REPEAT_ENABLED
 	_frame.z_index = 1
@@ -133,7 +152,7 @@ func _process(delta: float) -> void:
 	if not activity:
 		return
 	light.reach(camera, activity.middle, maxf(activity.area().size.x, activity.area().size.y))
-	_focus = _focus.lerp(activity.focus_point(), 1.0 - exp(-4.0 * delta))
+	_focus = _focus.lerp(explore.looking_at() if explore.away() else activity.focus_point(), 1.0 - exp(-4.0 * delta))
 	_tilt_look.set_shader_parameter(&"focus", camera.unproject_position(_focus).y / _port.size.y)
 	_sharp = lerpf(_sharp, activity.sharp, 1.0 - exp(-4.0 * delta))
 	_tilt_look.set_shader_parameter(&"sharp_half_height", _sharp + (zoom - 1.0) * 0.5) # Up close, work anywhere on screen.
@@ -158,10 +177,15 @@ func frame(seconds := 0.6) -> void:
 	if _glide: # One from the last activity must not drag the camera back.
 		_glide.kill()
 	if seconds <= 0.0 or Party.settings.calm:
-		camera.transform = place
+		home = place
 	else:
 		_glide = create_tween()
-		_glide.tween_property(camera, "transform", place, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_glide.tween_property(self, "home", place, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func place_camera() -> void:
+	if not film.rolling:
+		camera.transform = explore.placed()
 
 
 func to_screen(point: Vector3) -> Vector2:
@@ -187,11 +211,10 @@ func ray(point: Vector2) -> Array:
 
 ## Hangs a small felt label over a point in the world.
 func tag(text: String, at: Vector3, cloth := &"milk") -> FeltPatch:
-	var patch := FeltPatch.new(cloth)
-	patch.lift = 2.0
-	patch.corner = 11.0
-	patch.padding = Vector4(11, 4, 11, 5)
-	patch.fill(Cloth.label(text, &"label" if not Cloth.compact else &"small", Cloth.on(cloth)))
+	var patch := FeltPatch.soft(cloth)
+	patch.lift = 1.0
+	patch.padding = Vector4(14, 3, 14, 5) if Cloth.compact else Vector4(18, 5, 18, 7)
+	patch.fill(Cloth.label(text, &"small", Cloth.on(cloth)))
 	add_child(patch)
 	_tags[patch] = at
 	return patch
@@ -214,12 +237,29 @@ func clear_tags() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not activity:
 		return
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_fingered(event)
+		return
+	if event is InputEventMouse:
+		if _two and event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		hand = event.position
+	if explore.allowed() and _looked(event):
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		if event.pressed:
+			activity.game.carry_on()
 			activity.press(event.position)
 		else:
 			activity.release(event.position)
+			if event.device == InputEvent.DEVICE_ID_EMULATION:
+				hand = Vector2.INF # A lifted finger isn't anywhere.
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		accept_event()
+		activity.game.carry_on()
+		activity.ask_about(event.position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		accept_event()
 		activity.wheel(1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0)
@@ -228,6 +268,68 @@ func _gui_input(event: InputEvent) -> void:
 		activity.wheel(event.delta.y)
 	elif event is InputEventMouseMotion:
 		activity.drag(event.position)
+
+
+## The wheel and a pinch come closer, the right button turns when it's dragged,
+## and the middle one slides. A right click without a drag still asks.
+func _looked(event: InputEvent) -> bool:
+	if event is InputEventMagnifyGesture:
+		explore.zoom_by(event.factor, event.position)
+	elif event is InputEventPanGesture:
+		explore.zoom_by(exp(-event.delta.y * 0.06), event.position)
+	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if event.pressed:
+			explore.zoom_by(1.16 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.16, event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			_turning = event.position
+			_dragged = 0.0
+		elif _turning != Vector2.INF:
+			_turning = Vector2.INF
+			if _dragged < 7.0:
+				activity.game.carry_on()
+				activity.ask_about(event.position)
+	elif event is InputEventMouseMotion and _turning != Vector2.INF and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+		var was := _dragged
+		_dragged += event.relative.length()
+		if _dragged >= 7.0:
+			if was < 7.0:
+				activity.let_go()
+			explore.turn_by(-event.relative.x * 0.2, -event.relative.y * 0.1)
+	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+		explore.pan_by(event.relative)
+	else:
+		return false
+	return true
+
+
+## Two fingers pinch, slide and twist the whole set, and whatever the first one
+## had started is let go.
+func _fingered(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_fingers[event.index] = event.position
+			if _fingers.size() == 2 and explore.allowed():
+				_two = true
+				hand = Vector2.INF
+				activity.let_go()
+		else:
+			_fingers.erase(event.index)
+			if _fingers.is_empty():
+				_two = false
+		return
+	var was := _fingers.duplicate()
+	_fingers[event.index] = event.position
+	if not _two or was.size() != 2 or _fingers.size() != 2 or not explore.allowed():
+		return
+	var keys := _fingers.keys()
+	var before: Vector2 = was[keys[1]] - was[keys[0]]
+	var after: Vector2 = _fingers[keys[1]] - _fingers[keys[0]]
+	var middle: Vector2 = (_fingers[keys[0]] + _fingers[keys[1]]) / 2.0
+	explore.pan_by(middle - (was[keys[0]] + was[keys[1]]) / 2.0)
+	if minf(before.length(), after.length()) > 20.0:
+		explore.zoom_by(after.length() / before.length(), middle)
+		explore.turn_by(rad_to_deg(before.angle_to(after)))
 
 
 func _draw() -> void:

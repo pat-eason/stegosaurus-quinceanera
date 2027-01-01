@@ -1,31 +1,38 @@
 class_name Glyph
 extends Control
-## The picture of the button that does something, for whichever device was used
-## last. Drawn in code, and hidden for mouse and touch.
+## The picture of the button that does something, in the shape and colors of
+## the pad in hand. Pressing lights it up in its own color, and holding draws a
+## marigold thread around it. Hidden for mouse and touch.
 
-const INK := Color("2a1026")
-const PALE := Color("fffaf0")
+const BLACK := "#1b181e"
+const PALE := "#f3eff4"
+const RIM := 'stroke="#fff3dc" stroke-opacity=".55" stroke-width="1.5"'
+const INK := "#3a1733"
+const GOLD := Color("ffb52b")
+const XBOX := {"south": ["A", "#73cf4b"], "east": ["B", "#ff5b50"], "west": ["X", "#3fa9ff"], "north": ["Y", "#ffd335"]}
+const CLASSIC := {"south": "#86b0f7", "east": "#ff6d72", "west": "#f094cf", "north": "#45d6a8"}
+const NINTENDO := {"south": "B", "east": "A", "west": "Y", "north": "X"}
 const KEYS := {
-	&"confirm": "Enter", &"back": "Esc", &"undo": "Z", &"hint": "H", &"prev": "Q", &"next": "E",
-	&"main": "R", &"reset": "X", &"settings": "Tab", &"move": "Arrows",
+	&"confirm": "Enter", &"back": "Esc", &"undo": "Z", &"hint": "H", &"prev": "Q", &"next": "E", &"tool": "T",
+	&"main": "R", &"side": "X", &"look": "Tab", &"menu": "Esc", &"move": "Arrows", &"camera": "+ –", &"center": "0",
 }
-## Letter and letter color for each face button, by position.
-const XBOX := {
-	&"south": ["A", Color("7bc65a")], &"east": ["B", Color("f0685c")],
-	&"west": ["X", Color("5fb4ee")], &"north": ["Y", Color("ffc93c")],
+const PLACES := {
+	&"confirm": "south", &"back": "east", &"undo": "west", &"tool": "north", &"hint": "north", &"prev": "lb", &"next": "rb",
+	&"side": "lt", &"main": "rt", &"look": "view", &"menu": "menu", &"move": "ls", &"camera": "rs", &"center": "rsc",
 }
-const SONY := {&"south": Color("8fb8f0"), &"east": Color("f58a8a"), &"west": Color("f0a0d0"), &"north": Color("7fd9b4")}
-const NINTENDO := {&"south": "B", &"east": "A", &"west": "Y", &"north": "X"}
-const PLACES := {&"confirm": &"south", &"back": &"east", &"undo": &"west", &"hint": &"north"}
-const PILLS := {
-	&"prev": ["LB", "L1", "L"], &"next": ["RB", "R1", "R"], &"reset": ["RS", "R3", "R"],
-}
+## Drawn this much bigger than asked for, so they stay sharp on a 4K screen.
+const SHARP := 4.0
+
+static var _drawn := {}
 
 var action: StringName
 var side: float
+var _state := ""
+## What to draw: a picture, its width in fortieths of its height, and words on it.
+var _look := {}
 
 
-func _init(for_action: StringName, tall := 28.0) -> void:
+func _init(for_action: StringName, tall := 29.0) -> void:
 	action = for_action
 	side = tall
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -36,123 +43,158 @@ func _init(for_action: StringName, tall := 28.0) -> void:
 
 func _match_device() -> void:
 	visible = action != &"" and Controls.steers()
-	var wide := side
-	if Controls.family == Controls.Family.KEYS:
-		wide = maxf(side, _width(KEYS.get(action, "")) + side * 0.5)
-	elif PILLS.has(action):
-		wide = side * 1.35
-	elif action == &"main" and Controls.family == Controls.Family.PLAYSTATION:
-		wide = _width("Options") + side * 0.5
-	custom_minimum_size = Vector2(wide, side)
+	_state = ""
+	if visible:
+		_look = _design(_down())
+		custom_minimum_size = Vector2(_look.wide * side / 40.0, side).ceil()
 	queue_redraw()
 
 
-func _width(text: String) -> float:
-	return Cloth.font(&"label").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(side * 0.52)).x
+func _down() -> bool:
+	return Controls.down.has(action)
+
+
+func _process(_delta: float) -> void:
+	if not visible:
+		return
+	var now := "%s %.2f" % [_down(), Controls.holding if action == &"confirm" else 0.0]
+	if now != _state:
+		_state = now
+		_look = _design(_down())
+		queue_redraw()
 
 
 func _draw() -> void:
-	var middle := custom_minimum_size / 2.0
-	var r := side / 2.0
+	if _look.is_empty():
+		return
+	var by := side / 40.0
+	draw_set_transform(Vector2(0, (custom_minimum_size.y - side) / 2.0), 0.0, Vector2.ONE * by)
+	draw_texture_rect(_picture(_look.svg, _look.wide), Rect2(-6, -6, _look.wide + 12.0, 56), false)
+	if _look.has("text"):
+		var font := Cloth.font(&"label")
+		var tall: float = _look.tall
+		# Lettered at its real size, so it isn't a stretched small one.
+		draw_set_transform(Vector2(0, (custom_minimum_size.y - side) / 2.0))
+		var real := roundi(tall * by)
+		var wide := font.get_string_size(_look.text, HORIZONTAL_ALIGNMENT_LEFT, -1, real).x
+		draw_string(font, (_look.at as Vector2) * by + Vector2(-wide / 2.0, real * 0.355), _look.text, HORIZONTAL_ALIGNMENT_LEFT, -1, real, Color(_look.ink))
+	if action == &"confirm" and Controls.holding > 0.0:
+		draw_set_transform(Vector2(0, (custom_minimum_size.y - side) / 2.0), 0.0, Vector2.ONE * by)
+		var middle := Vector2(_look.wide / 2.0, 20)
+		draw_arc(middle, 24.5, 0, TAU, 48, Color(1.0, 0.95, 0.86, 0.3), 4.4, true)
+		draw_arc(middle, 24.5, -PI / 2.0, -PI / 2.0 + TAU * Controls.holding, 48, GOLD, 4.4, true)
+
+
+static func _picture(svg: String, wide: float) -> Texture2D:
+	if not _drawn.has(svg):
+		var image := Image.new()
+		image.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="56" viewBox="-6 -6 %d 56">%s</svg>' % [wide + 12, wide + 12, svg], SHARP)
+		image.generate_mipmaps()
+		_drawn[svg] = ImageTexture.create_from_image(image)
+	return _drawn[svg]
+
+
+# --- The shapes -------------------------------------------------------------
+
+func _design(pressed: bool) -> Dictionary:
 	if Controls.family == Controls.Family.KEYS:
-		_box(Rect2(Vector2.ZERO, custom_minimum_size), PALE, side * 0.24)
-		_write(KEYS.get(action, ""), middle, INK, 0.52)
-		return
-	if action == &"move":
-		_stick(middle, r)
-		return
-	var maker := Controls.PADS.find(Controls.family)
-	if PILLS.has(action) and not (action == &"reset"):
-		_box(Rect2(Vector2(0, side * 0.12), Vector2(custom_minimum_size.x, side * 0.76)), INK, side * 0.3)
-		_write(PILLS[action][maxi(maker, 0)], middle, PALE, 0.5)
-		return
-	if action == &"reset": # Pressing the right stick.
-		draw_circle(middle, r, INK, true, -1.0, true)
-		draw_circle(middle, r * 0.72, PALE, false, 1.6, true)
-		_write(PILLS[action][maxi(maker, 0)], middle, PALE, 0.4)
-		return
-	if action == &"main" or action == &"settings":
-		_menu(middle, r)
-		return
-	var place: StringName = PLACES.get(action, &"south")
-	if Controls.family == Controls.Family.NINTENDO and place in [&"south", &"east"]:
-		place = &"east" if place == &"south" else &"south"
-	draw_circle(middle, r, INK, true, -1.0, true)
-	match Controls.family:
-		Controls.Family.PLAYSTATION: _shape(place, middle, r * 0.48)
-		Controls.Family.NINTENDO: _write(NINTENDO[place], middle, PALE, 0.62)
-		_: _write(XBOX[place][0], middle, XBOX[place][1], 0.62)
+		return _arrows() if action == &"move" else _key(KEYS.get(action, ""), pressed)
+	var place: String = PLACES.get(action, "south")
+	var nintendo := Controls.family == Controls.Family.NINTENDO
+	var sony := Controls.family == Controls.Family.PLAYSTATION
+	if nintendo and action in [&"confirm", &"back"]: # Yes is on the right.
+		place = "east" if place == "south" else "south"
+	match place:
+		"south", "east", "west", "north":
+			if sony:
+				return _symbol(place, CLASSIC[place] if Controls.classic else PALE, pressed)
+			var of: Array = [NINTENDO[place], PALE] if nintendo else XBOX[place]
+			return _round(of[0], of[1], 26.0, pressed)
+		"lb", "rb", "lt", "rt": return _shoulder(place, pressed)
+		"ls", "rs": return _stick(place, pressed)
+		"rsc": return _round("RS" if not nintendo and not sony else "R3" if sony else "R", PALE, 24.0, pressed)
+	return _middle(place == "menu", pressed)
 
 
-func _menu(middle: Vector2, r: float) -> void:
-	var main := action == &"main"
-	match Controls.family:
-		Controls.Family.PLAYSTATION:
-			if main:
-				_box(Rect2(Vector2(0, side * 0.14), Vector2(custom_minimum_size.x, side * 0.72)), INK, side * 0.36)
-				_write("Options", middle, PALE, 0.52)
-			else: # Share or Create: a small upright pill with rays.
-				_box(Rect2(middle - Vector2(r * 0.3, r * 0.45), Vector2(r * 0.6, r * 1.3)), INK, r * 0.3)
-				for x: float in [-0.5, 0.0, 0.5]:
-					draw_line(middle + Vector2(x * r, -r * 0.62), middle + Vector2(x * r * 1.4, -r), INK, 2.0, true)
-		Controls.Family.NINTENDO:
-			draw_circle(middle, r, INK, true, -1.0, true)
-			draw_line(middle - Vector2(r * 0.5, 0), middle + Vector2(r * 0.5, 0), PALE, r * 0.26)
-			if main:
-				draw_line(middle - Vector2(0, r * 0.5), middle + Vector2(0, r * 0.5), PALE, r * 0.26)
-		_:
-			draw_circle(middle, r, INK, true, -1.0, true)
-			if main:
-				for y: float in [-0.32, 0.0, 0.32]:
-					draw_line(middle + Vector2(-r * 0.45, y * r), middle + Vector2(r * 0.45, y * r), PALE, r * 0.15)
-			else:
-				draw_rect(Rect2(middle - Vector2(r * 0.42, r * 0.4), Vector2.ONE * r * 0.58), PALE, false, 1.6)
-				draw_rect(Rect2(middle - Vector2(r * 0.14, r * 0.14), Vector2.ONE * r * 0.58), INK)
-				draw_rect(Rect2(middle - Vector2(r * 0.14, r * 0.14), Vector2.ONE * r * 0.58), PALE, false, 1.6)
+## A shape with a lip under it, sunk and filled with its own color when pressed.
+func _shape(shape: String, color: String, pressed: bool, over := "") -> String:
+	var lip := "" if pressed else '<g transform="translate(0 2.4)" opacity=".55">%s</g>' % shape.replace("FILL", 'fill="#000000"')
+	return lip + '<g transform="translate(0 %d)">%s%s</g>' % [2 if pressed else 0, shape.replace("FILL", 'fill="%s" %s' % [color if pressed else BLACK, RIM]), over]
 
 
-func _stick(middle: Vector2, r: float) -> void:
-	draw_circle(middle, r, INK, true, -1.0, true)
-	draw_circle(middle, r * 0.42, PALE, true, -1.0, true)
-	for i in 4:
-		var out := Vector2.from_angle(i * PI / 2.0)
-		var tip := middle + out * r * 0.86
-		var half := out.orthogonal() * r * 0.2
-		draw_colored_polygon(PackedVector2Array([tip, tip - out * r * 0.24 + half, tip - out * r * 0.24 - half]), PALE)
+func _round(letters: String, color: String, tall: float, pressed: bool) -> Dictionary:
+	return {"svg": _shape('<circle cx="20" cy="20" r="19" FILL/>', color, pressed), "wide": 40.0,
+		"text": letters, "at": Vector2(20, 22 if pressed else 20), "tall": tall, "ink": BLACK if pressed else color}
 
 
 ## Cross, circle, square and triangle.
-func _shape(place: StringName, middle: Vector2, r: float) -> void:
-	var color: Color = SONY[place]
-	var thick := maxf(2.0, r * 0.34)
-	match place:
-		&"south":
-			draw_line(middle - Vector2(r, r) * 0.85, middle + Vector2(r, r) * 0.85, color, thick, true)
-			draw_line(middle + Vector2(r, -r) * 0.85, middle + Vector2(-r, r) * 0.85, color, thick, true)
-		&"east":
-			draw_circle(middle, r, color, false, thick, true)
-		&"west":
-			draw_rect(Rect2(middle - Vector2(r, r) * 0.85, Vector2(r, r) * 1.7), color, false, thick)
-		&"north":
-			var points := PackedVector2Array()
-			for i in 5:
-				points.append(middle + Vector2(0, r * 0.14) + Vector2.from_angle(-PI / 2.0 + TAU * i / 3.0) * r * 1.12)
-			draw_polyline(points, color, thick, true)
+func _symbol(place: String, color: String, pressed: bool) -> Dictionary:
+	var line := 'fill="none" stroke="%s" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"' % (BLACK if pressed else color)
+	var over: String = {"south": '<path d="M12 12L28 28M28 12L12 28" %s/>', "east": '<circle cx="20" cy="20" r="9.6" %s/>',
+		"west": '<rect x="11.6" y="11.6" width="16.8" height="16.8" %s/>', "north": '<path d="M20 9.4L30 26.6H10Z" %s/>'}[place] % line
+	return {"svg": _shape('<circle cx="20" cy="20" r="19" FILL/>', color, pressed, over), "wide": 40.0}
 
 
-func _box(area: Rect2, color: Color, corner: float) -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	box.set_corner_radius_all(int(corner))
-	if color == PALE:
-		box.border_color = INK
-		box.set_border_width_all(2)
-		box.border_width_bottom = 4
-	draw_style_box(box, area)
+## Bumpers are low and wide. Triggers are tall with a curved pull.
+func _shoulder(place: String, pressed: bool) -> Dictionary:
+	var left := place[0] == "l"
+	var trigger := place[1] == "t"
+	var nintendo := Controls.family == Controls.Family.NINTENDO
+	var hand := "L" if left else "R"
+	var letters := hand + ("T" if trigger else "B")
+	if nintendo:
+		letters = ("Z" if trigger else "") + hand
+	elif Controls.family == Controls.Family.PLAYSTATION:
+		letters = hand + ("2" if trigger else "1")
+	var shape := "M25 1H47Q53 1 53 7V33Q53 39 47 39H8Q1 39 1 32C2 14 10 1 25 1Z"
+	if not trigger:
+		shape = "M22 5H47Q53 5 53 11V30Q53 36 47 36H7Q1 36 1 30V26Q2 6 22 5Z" if nintendo else "M17 5H47Q53 5 53 11V30Q53 36 47 36H7Q1 36 1 30V19Q2 5 17 5Z"
+	var flipped := "" if left else 'transform="translate(54 0) scale(-1 1)"'
+	return {"svg": _shape('<path %s d="%s" FILL/>' % [flipped, shape], PALE, pressed), "wide": 54.0, "text": letters,
+		"at": Vector2((29 if left else 25) if trigger else 27, (21.5 if trigger else 20.5) + (2 if pressed else 0)), "tall": 24.5, "ink": BLACK if pressed else PALE}
 
 
-func _write(text: String, middle: Vector2, color: Color, scaled: float) -> void:
-	var font := Cloth.font(&"title")
-	var tall := int(side * scaled)
-	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
-	draw_string(font, middle + Vector2(-wide / 2.0, tall * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, color)
+## A stick from above, with a point each way it tilts.
+func _stick(place: String, pressed: bool) -> Dictionary:
+	var svg := ""
+	for turned in [0, 90, 180, 270]:
+		svg += '<path d="M31 -5L36.2 1.7H25.8Z" fill="%s" stroke="%s" stroke-width="2" stroke-linejoin="round" transform="rotate(%d 31 20)"/>' % [PALE, BLACK, turned]
+	svg += '<circle cx="31" cy="20" r="16.8" fill="%s" %s/>' % [PALE if pressed else BLACK, RIM]
+	return {"svg": svg, "wide": 62.0, "text": "L" if place == "ls" else "R", "at": Vector2(31, 20), "tall": 24.0, "ink": BLACK if pressed else PALE}
+
+
+## The two small buttons in the middle of a pad. PlayStation's other one
+## belongs to the console, so its touch pad stands in.
+func _middle(menu: bool, pressed: bool) -> Dictionary:
+	var ink := BLACK if pressed else PALE
+	var line := 'fill="none" stroke="%s" stroke-linecap="round" stroke-linejoin="round"' % ink
+	const ROUND := '<circle cx="20" cy="20" r="19" FILL/>'
+	match Controls.family:
+		Controls.Family.PLAYSTATION:
+			if menu:
+				return {"svg": _shape('<rect x="1" y="3" width="108" height="34" rx="17" FILL/>', PALE, pressed), "wide": 110.0,
+					"text": "Options", "at": Vector2(55, 22 if pressed else 20), "tall": 24.4, "ink": ink}
+			return {"svg": _shape('<path d="M7 3H53Q59 3 58.3 9L56 31Q55 37 49 37H11Q5 37 4 31L1.7 9Q1 3 7 3Z" FILL/>', PALE, pressed,
+				'<circle cx="30" cy="20" r="3.4" fill="%s"/><circle cx="30" cy="20" r="9" stroke-width="2.6" %s/>' % [ink, line]), "wide": 60.0}
+		Controls.Family.NINTENDO:
+			return {"svg": _shape(ROUND, PALE, pressed, '<path d="M10.5 20H29.5%s" stroke-width="4.2" %s/>' % ["M20 10.5V29.5" if menu else "", line]), "wide": 40.0}
+	return {"svg": _shape(ROUND, PALE, pressed, '<path d="M11.5 13H28.5M11.5 20H28.5M11.5 27H28.5" stroke-width="3.1" %s/>' % line if menu
+		else '<rect x="9.5" y="10.5" width="13.5" height="11.5" stroke-width="2.7" %s/><path d="M27 17.5H30.5V29.5H16.5V26.5" stroke-width="2.7" %s/>' % [line, line]), "wide": 40.0}
+
+
+## Key caps are pale with a deep front edge, so they never look like a pad.
+func _key(named: String, pressed: bool) -> Dictionary:
+	var wide := named.length() * 13.5 + 20.0 if named.length() > 1 else 38.0
+	var line := 'stroke="%s" stroke-width="1.8"' % INK
+	var down := 3.5 if pressed else 0.0
+	return {"svg": '<rect x="1" y="5" width="%.1f" height="34" rx="8" fill="%s" %s/><rect x="1" y="%.1f" width="%.1f" height="%.1f" rx="8" fill="%s" %s/>' % [
+			wide - 2, "#a86a10" if pressed else "#c9b48f", line, 1 + down, wide - 2, 31.5 if pressed else 33.0, "#ffb52b" if pressed else "#fffaf0", line],
+		"wide": wide, "text": named, "at": Vector2(wide / 2.0, 17.5 + down), "tall": 24.5, "ink": INK}
+
+
+func _arrows() -> Dictionary:
+	var svg := ""
+	for cap: Array in [[21, 0, 0], [0, 20, 270], [21, 20, 180], [42, 20, 90]]:
+		svg += '<rect x="%d" y="%d" width="19" height="17.5" rx="4.5" fill="#fffaf0" stroke="%s" stroke-width="1.6"/>' % [cap[0], cap[1], INK]
+		svg += '<path transform="translate(%.1f %.1f) rotate(%d)" d="M0 -4.6L4.6 3H-4.6Z" fill="%s"/>' % [cap[0] + 9.5, cap[1] + 8.7, cap[2], INK]
+	return {"svg": svg, "wide": 61.0}

@@ -1,11 +1,16 @@
 shader_type spatial;
 // Stiff net under the ruffles.
 render_mode cull_disabled, specular_disabled, depth_draw_never;
+#include "res://shaders/touch.gdshaderinc"
 
 uniform bool dyed = false;
 uniform vec3 trim_dye : source_color;
 
 // UV2.x runs from 0 at the seam to 1 at the hem.
+void vertex() {
+	VERTEX = touched(VERTEX, NORMAL, MODEL_MATRIX);
+}
+
 void fragment() {
 	vec2 mesh = UV.x * 141.0 + vec2(1.0, -1.0) * UV2.x * 27.0;
 	vec2 width = max(fwidth(mesh), vec2(0.001));

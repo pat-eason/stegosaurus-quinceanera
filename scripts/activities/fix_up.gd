@@ -35,7 +35,9 @@ var _fresh := {}
 var _shelf: DecorBox = _new_shelf()
 var _eye: Transform3D
 var _history: Array = []
-var _snapping := true
+var _snapping: bool:
+	get:
+		return Party.settings.snap
 
 var _rack := ToolRack.new()
 var _sweeping := false
@@ -59,6 +61,27 @@ var _cursor := Vector2.ZERO
 var _speed := Vector2.ZERO
 var _pushing := 0.0
 var _told := {}
+
+## What can be done with something already there, right on top of it.
+var _bubble := Bubble.new()
+var _bubble_buttons := {}
+var _waiting := 0.0 # How long the finger or button has been down on one spot.
+var _asked := false # This press already opened the bubble.
+var _follows := false # A copy in hand goes along with the mouse, no button held.
+var _name := FeltPatch.soft(&"jade") # What's in hand.
+var _name_says := ""
+var _hand := Vector2.INF
+var _news := 0.0 # How long the label has something to add.
+var _news_says := ""
+var _sewn := Threads.new()
+var _edge := Threads.new() # Around a rug, where a hoop would sink into the cloth.
+var _rug := -1
+var _leaving := false
+
+var _hauling := Vector2.INF # Where the cloth was grabbed, to slide the room along.
+
+const HOLD := 0.45
+const ABOUT := {&"copy": ["Copy", "copy"], &"away": ["Put away", "away"], &"turn": ["Turn", "turn"], &"color": ["Color", "colors"]}
 
 
 func _init() -> void:
@@ -85,6 +108,13 @@ func _ready() -> void:
 	_furnish(saved.get("things", []))
 	_make_a_mess(saved)
 	_hoop = make_hoop(0.5)
+	for extra: Control in [_sewn, _edge, _name, _bubble]:
+		stage().add_child(extra)
+		tree_exiting.connect(extra.queue_free)
+	_name.visible = false
+	_bubble.visible = false
+	_bubble.mouse_filter = Control.MOUSE_FILTER_STOP
+	_name.padding = Vector4(16, 4, 16, 6) if Cloth.compact else Vector4(20, 6, 20, 8)
 	stage().add_child(_rack)
 	tree_exiting.connect(_rack.queue_free)
 	_rack.picked.connect(use_tool)
@@ -259,7 +289,7 @@ func use_tool(which: int) -> void:
 		_lean_in = 1.0 if chore().done() else chore().lean
 	Sounds.play(&"pop", 0.9 + using * 0.06)
 	_show_rack()
-	game.retitle(chore().title())
+	_tell(chore().title())
 	changed.emit()
 
 
@@ -276,7 +306,6 @@ func _lift_brush() -> void:
 
 
 func _stroke(at: Vector2) -> void:
-	game.hand_at(at)
 	chore().stroke(_last if _last != Vector2.INF else at, at)
 	_last = at
 
@@ -369,7 +398,7 @@ func _finish(middle: Vector3, by: Chore) -> void:
 	elif by.done():
 		_lean_in = 1.0 # Step back and look at it.
 		Sounds.play(&"fanfare", 1.12)
-		game.retitle("%s: done!" % by.title())
+		_tell("%s: done!" % by.title(), 4.0)
 	elif cleaned() == 1:
 		say("Abuela", "Ay, look what was under there! Everything you find is yours to decorate with.", &"done", 7.0)
 
@@ -429,10 +458,20 @@ func make_puffs(color: Color, size_of: float) -> CPUParticles3D:
 
 func _process(delta: float) -> void:
 	_look_around(delta)
+	var clear_floor := not game.talking() and not _leaving and not _reading()
+	_rack.visible = doing == Job.CLEAN and clear_floor
+	_shelf.visible = doing == Job.DECORATE and clear_floor
 	if _rack.visible:
 		_rack.fit(game.floor_area())
 	if _shelf.visible:
 		_shelf.fit(game.floor_area())
+		_shelf.can_undo(can_undo(), can_redo())
+	if doing == Job.DECORATE:
+		_wait_for_hold(delta)
+	_place_bubble()
+	_say_name(delta)
+	_edge_the_rug()
+	_feel_around()
 	if _steering and doing != Job.PARTY:
 		_steer(delta)
 
@@ -460,14 +499,78 @@ func _look_around(delta: float) -> void:
 		_stroke(hand)
 
 
+func explorable() -> AABB:
+	return AABB(Vector3(-Hall.HALF.x, 0, -Hall.HALF.y), Vector3(Hall.HALF.x * 2, Hall.TALL, Hall.HALF.y * 2)) if doing == Job.DECORATE and not _leaving else AABB()
+
+
+func let_go() -> void:
+	_let_go()
+	_waiting = -1.0
+	_hauling = Vector2.INF
+
+
+func busy() -> bool:
+	return _held >= 0
+
+
+func point_at(at: Vector2) -> Vector3:
+	var found: Vector3 = _touched(at)[0]
+	return found if found != Vector3.INF else super(at)
+
+
+## What a hand on the screen is touching: the point in the room, or INF, and
+## which thing it's on, or -1.
+func _touched(at: Vector2) -> Array:
+	var sight := stage().ray(at)
+	var from: Vector3 = sight[0]
+	var ahead: Vector3 = sight[1]
+	var id := _thing_under(at, true)
+	if id >= 0:
+		var inside: Transform3D = _nodes[id].global_transform.affine_inverse()
+		var hit: Variant = _bounds(_find(id)).grow(0.03).intersects_ray(inside * from, inside.basis * ahead)
+		if hit != null: # Just inside, because nothing fills its whole box.
+			return [_nodes[id].global_transform * (hit as Vector3) + ahead * 0.1, id]
+	var wall := from + ahead * ((Hall.WALL - from.z) / ahead.z) if ahead.z < -0.01 else Vector3.INF
+	if wall != Vector3.INF and absf(wall.x) < Hall.HALF.x and wall.y > 0.0 and wall.y < Hall.TALL:
+		return [wall, -1]
+	var ground := from - ahead * (from.y / ahead.y) if ahead.y < -0.01 else Vector3.INF
+	if ground != Vector3.INF and absf(ground.x) < Hall.HALF.x and absf(ground.z) < Hall.HALF.y:
+		return [ground, -1]
+	return [Vector3.INF, -1]
+
+
+## Cloth gives under the hand, and flowers nod. It changes nothing.
+func _feel_around() -> void:
+	var feel := stage().feel
+	var at := stage().hand
+	if doing != Job.DECORATE or at == Vector2.INF or _held >= 0 or _bubble.visible or _leaving or _reading():
+		feel.lift()
+		return
+	var found := _touched(at)
+	if found[0] == Vector3.INF:
+		feel.lift()
+	elif found[1] < 0:
+		feel.stroke(found[0], null)
+	else:
+		var thing: Dictionary = _find(found[1])
+		var room := _bounds(thing)
+		var node: Node3D = _nodes[found[1]]
+		var hangs: bool = Things.hangs(thing.family, thing.kind) or Things.on_wall(thing.family, thing.kind) or "table" in thing.kind # A cloth hangs from its table.
+		feel.stroke(found[0], node, thing.kind, node.global_position.y + (room.end.y if hangs else room.position.y), room.size.y)
+
+
 ## Sticks, arrows and the D-pad move the hand smoothly, instead of in steps.
 func _steer(delta: float) -> void:
+	if _cursor.x < 1.0: # The stage had no size yet when this began.
+		_cursor = stage().size / 2.0
 	var way := Controls.leaning()
 	_speed = _speed.lerp(way * stage().size.y * 0.95, 1.0 - exp(-10.0 * delta))
 	if _speed.length() < 4.0:
 		_speed = Vector2.ZERO
 	var to := _cursor + _speed * delta
+	_hand = _cursor
 	_cursor = to.clamp(Vector2(20, 70), stage().size - Vector2(20, 30.0 + shelf))
+	stage().hand = _cursor
 	_pushing = _pushing + delta if way.y > 0.5 and to.y > _cursor.y else 0.0
 	if doing == Job.CLEAN:
 		if _speed != Vector2.ZERO and not _raised:
@@ -477,7 +580,10 @@ func _steer(delta: float) -> void:
 			_lift_brush()
 			chore().hover(_cursor)
 	elif _held >= 0:
+		_moved = _moved or _cursor.distance_to(_pressed) > 7.0
 		_carry(_cursor + _grab)
+	elif _bubble.visible:
+		_speed = Vector2.ZERO
 	else:
 		_ring_at_cursor()
 
@@ -490,6 +596,153 @@ func _ring_at_cursor() -> void:
 		_hoop.visible = true
 		_hoop.scale = Vector3.ONE * 0.5
 		_hoop.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.5), stage().to_table(_cursor) + Vector3(0, 0.03, 0))
+
+
+# --- What's in hand, and what can be done with the rest --------------------
+
+## Something else covers the strip for now.
+func _reading() -> bool:
+	return false
+
+
+## Adds a few words to the label at the hand for a moment.
+func _tell(words: String, seconds := 2.4) -> void:
+	_news_says = words
+	_news = seconds
+
+
+## The name of what's in hand, and where on the screen it is.
+func _in_hand() -> Array:
+	if doing == Job.CLEAN:
+		if _hand == Vector2.INF or _hand.y > stage().size.y - shelf or (_sweeping and _news <= 0.0):
+			return []
+		return [ToolRack.TOOLS[using][1], stage().to_screen(stage().to_table(_hand) + Vector3(0, 0.66 if using in [0, 2] else 1.1, 0))]
+	if doing == Job.DECORATE and _held >= 0:
+		var thing: Dictionary = _find(_held)
+		return [Things.facts(thing.family, thing.kind).name, _top_of(_held)]
+	return []
+
+
+func _say_name(delta: float) -> void:
+	_news = maxf(_news - delta, 0.0)
+	var now := _in_hand()
+	_name.visible = not now.is_empty() and not _leaving and not game.talking()
+	if not _name.visible:
+		return
+	var words: String = _news_says if _news > 0.0 else now[0]
+	if words != _name_says:
+		_name_says = words
+		_name.fill(Cloth.label(words, &"small", Cloth.color(&"milk")))
+		_name.refresh()
+	_name.size = _name.get_combined_minimum_size()
+	var to: Vector2 = now[1] - Vector2(_name.size.x / 2.0, _name.size.y + 10.0)
+	_name.position = to.clamp(Vector2(20, 14), stage().size - Vector2(20, shelf + 30.0) - _name.size).round()
+
+
+## Just above a thing, on the screen.
+func _top_of(id: int) -> Vector2:
+	var thing: Dictionary = _find(id)
+	var high: float = Things.facts(thing.family, thing.kind).size.y
+	if Things.on_wall(thing.family, thing.kind):
+		high /= 2.0
+	elif Things.hangs(thing.family, thing.kind):
+		high = 0.0
+	return stage().to_screen(_nodes[id].global_position + Vector3(0, high, 0))
+
+
+## Held still on something for a moment: what would you like to do with it?
+func _wait_for_hold(delta: float) -> void:
+	if _waiting < 0.0 or (_steering and not Controls.down.has(&"confirm") and not Party.settings.taps):
+		_waiting = -1.0
+		Controls.holding = 0.0
+		return
+	_waiting += delta
+	if _steering:
+		Controls.holding = clampf((_waiting - 0.12) / (HOLD - 0.12), 0.0, 1.0)
+	if _waiting < HOLD:
+		return
+	_waiting = -1.0
+	if _steering and not Controls.down.has(&"confirm"):
+		return
+	if _held >= 0 and not _new and not _moved:
+		_asked = true
+		_open_bubble(_held)
+
+
+## Right-clicked.
+func ask_about(at: Vector2) -> void:
+	if doing != Job.DECORATE:
+		return
+	var id := _thing_under(at)
+	_let_go()
+	if id >= 0 and not _still_dusty(id):
+		_open_bubble(id)
+	else:
+		_choose(-1)
+
+
+func _open_bubble(id: int) -> void:
+	_let_go()
+	_choose(id)
+	Sounds.play(&"pop")
+
+
+func bubble_tools() -> Array:
+	var thing: Dictionary = _find(_chosen)
+	var tools := [&"copy", &"away"]
+	if not Things.on_wall(thing.family, thing.kind):
+		tools.append(&"turn")
+	if thing.family != "hall":
+		tools.append(&"color")
+	return tools
+
+
+func _fill_bubble(tools: Array) -> void:
+	var row := Cloth.row(4)
+	var all: Array[FeltButton] = []
+	_bubble_buttons.clear()
+	for tool: StringName in tools:
+		var button := FeltButton.item(Cloth.icon(ABOUT[tool][1], 31.0 if Cloth.compact else 35.0), ABOUT[tool][0], Vector2(48, 50), &"icon")
+		button.tooltip_text = ABOUT[tool][0]
+		button.pressed.connect(func() -> void: _use(tool))
+		button.focus_entered.connect(func() -> void: changed.emit())
+		row.add_child(button)
+		all.append(button)
+		_bubble_buttons[tool] = button
+	FeltButton.gather(all)
+	_bubble.fill(row)
+	_bubble.refresh()
+	_bubble.visible = true
+	_place_bubble()
+	if Controls.steers():
+		all[0].grab_focus()
+	changed.emit()
+
+
+func _bubble_spot() -> Array:
+	if _chosen < 0 or not _nodes.has(_chosen):
+		return []
+	return [_top_of(_chosen), stage().to_screen(_nodes[_chosen].global_position)]
+
+
+func _place_bubble() -> void:
+	if not _bubble.visible:
+		return
+	var spot := _bubble_spot()
+	if spot.is_empty():
+		_bubble.visible = false
+		return
+	_bubble.point_at(spot[0], Rect2(Vector2(20, 12), stage().size - Vector2(40, 24.0 + shelf)), spot[1])
+
+
+func _close_bubble() -> void:
+	if not _bubble.visible:
+		return
+	var steered := Controls.steers()
+	_bubble.visible = false
+	if steered:
+		stage().grab_focus()
+	changed.emit()
 
 
 # --- The buttons ------------------------------------------------------------
@@ -527,17 +780,14 @@ func switch_to(job_now: Job) -> void:
 		chore().take(true)
 		_lean_in = 1.0 if chore().done() else chore().lean
 		_show_rack()
-		game.retitle(chore().title())
-	else:
-		game.retitle(heading())
+		_tell(chore().title())
 	_hoop.visible = false
 	_shelf.visible = doing == Job.DECORATE
-	shelf = DecorBox.tall() + 6.0 if doing == Job.DECORATE else ToolRack.side() + 10.0 if doing == Job.CLEAN else 0.0
+	shelf = (90.0 if Cloth.compact else 110.0) if doing == Job.DECORATE else (72.0 if Cloth.compact else 98.0) if doing == Job.CLEAN else 0.0
 	clutter = 62.0 if doing == Job.DECORATE else 0.0
 	game.make_room()
 	changed.emit()
 	if doing == Job.DECORATE:
-		_shelf.show_tools(false, _snapping)
 		if not _told.has("decorate"):
 			_told["decorate"] = true
 			say("Abuela", "Drag anything anywhere. There is no wrong place. I will only sigh a little.", &"plain", 7.0)
@@ -547,6 +797,10 @@ func switch_to(job_now: Job) -> void:
 
 func can_undo() -> bool:
 	return doing == Job.DECORATE and not _history.is_empty()
+
+
+func can_redo() -> bool:
+	return false
 
 
 func undo() -> void:
@@ -592,20 +846,37 @@ func hint() -> String:
 	return ["I like flowers. I'm not telling you what to do. I'm telling you I like flowers.",
 		"Put something on the stage. Something with drama. It is for Estela.",
 		"Things can stand on tables. And on the stage. And on other things, if you're brave.",
-		"Try another color. The Colors button. Live a little."][randi() % 4]
+		"Try another color. Hold your finger on something. Live a little."][randi() % 4]
+
+
+func hands_full() -> bool:
+	return doing == Job.CLEAN or _held >= 0
 
 
 func prompts() -> Array:
 	if doing == Job.CLEAN:
-		return [[[&"left", &"right"], ToolRack.TOOLS[using][1]], [&"confirm", "Set down" if _raised else "Lift"], [[&"prev", &"next"], "Change tools"]]
+		return [[&"confirm", ToolRack.TOOLS[using][2] if _raised else "Lift"]]
+	if _bubble.visible:
+		for tool: StringName in _bubble_buttons:
+			if _bubble_buttons[tool].marked:
+				return [[&"back", "Close"], [&"confirm", ABOUT[tool][0]]]
+	var undoing := [[&"undo", "Undo"]] if can_undo() else []
 	if _held >= 0:
-		return [[&"confirm", "Put down"], [[&"prev", &"next"], "Turn"], [&"back", "Never mind"]]
-	return [[&"confirm", "Pick up"], [[&"prev", &"next"], "Turn"], [&"down", "Open the box"]]
+		return undoing + [[&"tool", "Turn"]] + [[&"confirm", "Place"]]
+	return undoing + [[&"confirm", "Pick up"]]
+
+
+func tool() -> bool:
+	if doing != Job.DECORATE or (_held < 0 and _chosen < 0):
+		return false
+	_turn_it(1)
+	return true
 
 
 # --- Pointing ---------------------------------------------------------------
 
 func press(at: Vector2) -> void:
+	_hand = at
 	if doing == Job.CLEAN:
 		_lift_brush()
 		_sweeping = true
@@ -613,10 +884,20 @@ func press(at: Vector2) -> void:
 	elif doing == Job.DECORATE:
 		_pressed = at
 		_moved = false
-		_pick_up(_thing_under(at), at)
+		_asked = _bubble.visible # Putting the bubble away is all this press does.
+		if _asked:
+			_choose(-1)
+		elif _follows:
+			_carry(at)
+		else:
+			_waiting = 0.0
+			_pick_up(_thing_under(at), at)
+			if _held < 0 and stage().explore.closeness() > 1.05:
+				_hauling = at # Nothing there, so the room itself is slid along.
 
 
 func drag(at: Vector2) -> void:
+	_hand = at
 	if _steering:
 		return
 	if doing == Job.CLEAN:
@@ -624,25 +905,34 @@ func drag(at: Vector2) -> void:
 			_stroke(at)
 		elif Controls.family == Controls.Family.MOUSE:
 			chore().hover(at)
+	elif _follows:
+		_carry(at)
+	elif _hauling != Vector2.INF:
+		stage().explore.pan_by(at - _hauling)
+		_hauling = at
 	elif _held >= 0:
 		_moved = _moved or at.distance_to(_pressed) > 7.0
 		if _moved:
+			_waiting = -1.0
 			_carry(at + _grab)
 
 
 func release(at: Vector2) -> void:
+	_hauling = Vector2.INF
 	if _steering:
 		return
 	if doing == Job.CLEAN:
 		_lift_brush()
 	elif doing == Job.DECORATE:
-		if _held < 0:
+		_waiting = -1.0
+		if _asked:
+			_asked = false
+		elif _held < 0:
 			_choose(-1)
+		elif _follows:
+			_put_down()
 		elif not _moved:
-			var id := _held
-			_let_go()
-			_choose(id)
-			Sounds.play(&"pop")
+			_open_bubble(_held)
 		elif at.y > stage().size.y - shelf and _shelf.visible:
 			_put_away(_held)
 		else:
@@ -650,12 +940,12 @@ func release(at: Vector2) -> void:
 
 
 ## The thing in front at a screen point, or -1. Windows and doors stay put.
-func _thing_under(at: Vector2) -> int:
+func _thing_under(at: Vector2, all := false) -> int:
 	var sight := stage().ray(at)
 	var best := -1
 	var least := INF
 	for thing in things:
-		if thing.kind in Hall.FIXED or thing.id == _held:
+		if (thing.kind in Hall.FIXED and not all) or thing.id == _held:
 			continue
 		var node: Node3D = _nodes[thing.id]
 		var inside := node.global_transform.affine_inverse()
@@ -793,7 +1083,8 @@ func _put_down() -> void:
 	pop(_nodes[id], 0.16)
 	Sounds.play(&"pat" if thing.on < 0 else &"stitch", 0.95)
 	Controls.buzz(0.3)
-	_choose(id)
+	_follows = false
+	_choose(-1)
 	_save()
 	changed.emit()
 
@@ -803,6 +1094,7 @@ func _let_go() -> void:
 	if _held < 0:
 		return
 	_held = -1
+	_follows = false
 	if _new:
 		_new = false
 		_restore(_history.pop_back())
@@ -814,6 +1106,7 @@ func _put_away(id: int) -> void:
 	if not _new:
 		_remember()
 	_new = false
+	_follows = false
 	_held = -1
 	var gone := _standing_on(id)
 	things = things.filter(func(thing: Dictionary) -> bool: return thing.id not in gone)
@@ -854,7 +1147,7 @@ func _unpack(kind: String) -> void:
 		return
 	_carry(stage().to_screen(Vector3(0, 1.75, Hall.WALL) if Things.on_wall(family, kind) else free_spot(Vector3(0, 0, 1.2), 0.45)))
 	_put_down()
-	_choose(id)
+	_ring(id) # Shows where it landed.
 
 
 func _pull(kind: String, at: Vector2) -> void:
@@ -873,10 +1166,8 @@ func _drop_pulled(at: Vector2) -> void:
 
 func _use(tool: StringName) -> void:
 	match tool:
-		&"snap":
-			_snapping = not _snapping
-			_shelf.show_tools(_chosen >= 0, _snapping)
-		&"turn": turn(1)
+		&"undo": undo()
+		&"turn": _turn_it(1)
 		&"away":
 			if _chosen >= 0:
 				_put_away(_chosen)
@@ -897,6 +1188,7 @@ func _use(tool: StringName) -> void:
 			if _chosen >= 0:
 				var thing: Dictionary = _find(_chosen)
 				var beside: Vector3 = _nodes[_chosen].global_position + Vector3(0.6, 0, 0.2)
+				_choose(-1)
 				var id := _bring(thing.family, thing.kind, thing.look)
 				_find(id).turn = thing.turn
 				_sync()
@@ -904,19 +1196,32 @@ func _use(tool: StringName) -> void:
 				if Controls.steers():
 					stage().grab_focus()
 					_cursor = stage().to_screen(beside)
+				elif Controls.family == Controls.Family.MOUSE:
+					_follows = true # In hand until the next click.
 				else:
 					_put_down()
+				changed.emit()
 
 
 func turn(way: int) -> void:
 	if doing == Job.CLEAN:
 		use_tool(using + way)
-	if doing != Job.DECORATE:
-		return
+	elif doing == Job.DECORATE:
+		_turn_it(way)
+
+
+func _turn_it(way: int) -> void:
 	var id := _held if _held >= 0 else _chosen
 	if id < 0 and _steering:
 		id = _thing_under(_cursor)
 	if id < 0 or Things.on_wall(_find(id).family, _find(id).kind) or _still_dusty(id):
+		Sounds.play(&"no")
+		return
+	_turn_thing(id, way)
+
+
+func _turn_thing(id: int, way: int) -> void:
+	if Things.on_wall(_find(id).family, _find(id).kind):
 		Sounds.play(&"no")
 		return
 	if _held < 0:
@@ -934,13 +1239,26 @@ func turn(way: int) -> void:
 	changed.emit()
 
 
+## Marks something and asks what to do with it. -1 puts that away again.
 func _choose(id: int) -> void:
 	_chosen = id
-	_shelf.show_tools(id >= 0, _snapping)
 	if id >= 0:
 		_ring(id)
-	elif _hoop:
+		_fill_bubble(bubble_tools())
+		return
+	_close_bubble()
+	if _hoop:
 		_hoop.visible = false
+
+
+func _edge_the_rug() -> void:
+	var corners := PackedVector3Array()
+	if _rug >= 0 and _hoop.visible and _hoop.scale.x < 0.01 and _nodes.has(_rug):
+		var thing: Dictionary = _find(_rug)
+		var half: Vector3 = Things.facts(thing.family, thing.kind).size / 2.0 + Vector3.ONE * 0.06
+		for way: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			corners.append(_nodes[_rug].global_transform * Vector3(half.x * way.x, 0.03, half.z * way.y))
+	_edge.border(corners)
 
 
 ## A stitched hoop around the foot of a thing, or behind it on the wall.
@@ -952,7 +1270,11 @@ func _ring(id: int) -> void:
 	var deep := (room.y if hangs else room.z) + 0.22
 	var turned_by := Basis(Vector3.RIGHT, PI / 2) if hangs else Basis(Vector3.UP, _nodes[id].global_rotation.y)
 	_hoop.visible = true
-	_hoop.transform = Transform3D(turned_by * Basis.from_scale(Vector3(wide, 1, deep)), _nodes[id].global_position + Vector3(0, 0.0, 0.03))
+	_rug = id if room.y < 0.12 and not hangs else -1
+	if _rug >= 0:
+		_hoop.scale = Vector3.ONE * 0.001
+		return
+	_hoop.transform = Transform3D(turned_by * Basis.from_scale(Vector3(wide, 1, deep)), _nodes[id].global_position + Vector3(0, 0.0 if Things.on_wall(_find(id).family, _find(id).kind) else 0.045, 0.03))
 
 
 # --- Steering ---------------------------------------------------------------
@@ -969,13 +1291,23 @@ func move(way: Vector2i) -> bool:
 
 
 func next_to(from: Control, way: Vector2i) -> Control:
+	if _bubble.is_ancestor_of(from):
+		var all := _bubble_buttons.values()
+		return all[clampi(all.find(from) + way.x, 0, all.size() - 1)]
 	if not _shelf.visible:
 		return null
 	if from == stage():
 		return _shelf.first() if way.y > 0 else null
-	if _shelf.is_ancestor_of(from) and way.y < 0:
-		if from.get_parent() == _shelf._tools or _chosen < 0:
+	if _shelf.is_ancestor_of(from):
+		if way.y < 0:
 			return stage()
+		if way.x != 0: # Along the strip, and over its end to the next page.
+			var row := from.get_parent()
+			for i in range(from.get_index() + way.x, row.get_child_count() if way.x > 0 else -1, way.x):
+				var other := row.get_child(i) as FeltButton
+				if other and not other.disabled and other.focus_mode != Control.FOCUS_NONE:
+					return other
+			return from
 	return null
 
 
@@ -988,16 +1320,27 @@ func confirm() -> void:
 	if doing != Job.DECORATE:
 		return
 	if _held >= 0:
+		var id := _held
+		var same: bool = Party.settings.taps and not _new and not _moved
 		_put_down()
+		if same: # Pressing twice in one place stands in for holding.
+			_open_bubble(id)
 		return
 	_pick_up(_thing_under(_cursor), _cursor)
 	if _held >= 0:
 		Sounds.play(&"pop")
+		_moved = false
+		_waiting = 0.0
+		_pressed = _cursor
 		_carry(_cursor + _grab)
 	changed.emit()
 
 
 func back() -> bool:
+	if _bubble.visible:
+		_choose(-1)
+		Sounds.play(&"pat", 0.8)
+		return true
 	if _held >= 0:
 		_let_go()
 		Sounds.play(&"pat", 0.8)

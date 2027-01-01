@@ -17,7 +17,7 @@ const FRESH := {
 	"run": {},
 }
 const SETTINGS := {
-	"tilt": true, "fuzz": 0, "poses": Pace.ON_TWOS, "clear": false, "calm": false, "sound": true, "prompts": -1, "fps": false,
+	"tilt": true, "fuzz": 0, "poses": Pace.ON_TWOS, "clear": false, "calm": false, "sound": true, "prompts": -1, "fps": false, "snap": true, "taps": false,
 }
 
 var made := FRESH.duplicate(true)

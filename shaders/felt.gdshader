@@ -2,6 +2,7 @@ shader_type spatial;
 // Wool felt: a flat color broken up by fibers, with a soft light rim.
 // The same file draws the base and, when layer > 0, the fuzz shells around it.
 render_mode diffuse_burley, specular_disabled;
+#include "res://shaders/touch.gdshaderinc"
 
 uniform vec3 color : source_color = vec3(0.5, 0.6, 0.4);
 uniform vec3 belly_color : source_color = vec3(0.85, 0.8, 0.62);
@@ -39,6 +40,7 @@ void vertex() {
 	local_pos = rest_in_custom ? CUSTOM0.xyz : VERTEX;
 	local_normal = rest_in_custom ? CUSTOM1.xyz : NORMAL;
 	VERTEX += NORMAL * layer * fuzz_length;
+	VERTEX = touched(VERTEX, NORMAL, MODEL_MATRIX);
 }
 
 // A soft-edged run of thread. It fades out before it can shimmer in the distance.
@@ -183,6 +185,7 @@ vec3 dyed(vec3 c) {
 }
 
 void fragment() {
+	NORMAL = dented(NORMAL, VERTEX, VIEW_MATRIX, INV_VIEW_MATRIX);
 	vec3 slope = vec3(0.0);
 	float crease = 0.0;
 	vec4 coarse = sample_fibers(UV, fiber_scale);

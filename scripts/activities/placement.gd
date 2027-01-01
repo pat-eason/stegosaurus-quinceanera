@@ -10,7 +10,7 @@ const NAMES := {&"abuela": "Abuela", &"primo": "Primo", &"flowers": "Flowers", &
 	&"dots": "Dotted balloons", &"stripes": "Striped balloons"}
 ## How many puzzles make one sitting, for now.
 const RUN := 4
-## One spoken line with the wordless bubble.
+## What they'd say about it out loud, for puzzles that start from a complaint.
 const SAYS := {
 	&"abuela": "I came to see mija twirl. I want nobody's head in the way.",
 	&"primo": "Flowers? No, no. I'm fine. I'b fide. Achoo.",
@@ -46,7 +46,9 @@ var _leftovers := Node3D.new()
 var _tape := Node3D.new()
 var _tile: MeshInstance3D
 var _confetti: CPUParticles3D
-var _thought := Thought.new()
+var _thought := Wish.new()
+var _about := Threads.new() # Rings around what somebody is thinking of.
+var _asked := {} # How many times each was asked, to go through all their wishes.
 var _thinker: StringName = &""
 var _thinking := 0.0
 
@@ -82,8 +84,11 @@ func _ready() -> void:
 		node.rotation.y = PI
 		_nodes[piece] = node
 		_moods[piece] = [Puppet.Mood.WAITING, Vector2i(-1, -1)]
-	for node: Node3D in [_threads, _leftovers, _tape, _thought]:
+	for node: Node3D in [_threads, _leftovers, _tape]:
 		add_child(node)
+	for over: Control in [_about, _thought]:
+		stage().add_child(over)
+		tree_exiting.connect(over.queue_free)
 	_tile = Felt.add(self, Felt.box(Vector3(0.94, 0.02, 0.94)), _tile_paint())
 	_tile.visible = false
 	_hoop = make_hoop(0.46)
@@ -100,9 +105,19 @@ func _ready() -> void:
 			plan[StringName(piece)] = cell
 	if Party.made.taped:
 		_lay_tape()
+	var all := []
+	for piece in rules.pieces:
+		all.append_array(rules.wishes(piece))
+	_take_pictures(all)
 	_estela_waits()
 	_arrange(false)
 	_introduce()
+
+
+func _take_pictures(all: Array) -> void:
+	await Portraits.take(self)
+	if is_inside_tree():
+		_thought.take_pictures(all)
 
 
 func _open_rules() -> PlacementRules:
@@ -289,6 +304,16 @@ func _react() -> void:
 		vase.puffing = drifting
 	if changes or _held != &"":
 		_sew_feelings(now)
+	if changes and state == State.PLANNING:
+		_she_hopes()
+
+
+## Her face keeps score too: worried while anyone is upset, hopeful while
+## places are still empty, and overjoyed when everybody is happy.
+func _she_hopes() -> void:
+	var placed := _moods.values().filter(func(mood: Array) -> bool: return mood[0] == Puppet.Mood.MET).size()
+	var upset := _moods.values().any(func(mood: Array) -> bool: return mood[0] == Puppet.Mood.UNMET)
+	_estela.feel(&"apologetic" if upset else &"delighted" if placed == _moods.size() else &"hopeful" if placed else &"rest")
 
 
 ## A happy guest's patch is closed with blanket stitch. An unhappy one trails a
@@ -347,10 +372,45 @@ func _think(piece: StringName, seconds := 2.0) -> void:
 	var wishes := rules.wishes(piece)
 	if wishes.is_empty():
 		return
+	var broken := _broken(piece)
+	_wonder(piece, broken if broken != "" else wishes[_asked.get(piece, 0) % wishes.size()], seconds)
+
+
+## The wish that isn't being kept right now, if any.
+func _broken(_piece: StringName) -> String:
+	return ""
+
+
+func _wonder(piece: StringName, wish: String, seconds: float) -> void:
 	_thinker = piece
 	_thinking = seconds
-	_thought.show_wish(wishes[0], _moods[piece][0] != Puppet.Mood.UNMET)
+	_thought.show_wish(piece, wish, _moods[piece][0] != Puppet.Mood.UNMET)
+	var places := _places_of(wish)
+	_about.around(places, 0.4, Cloth.color(&"milk"))
 	_nodes[piece].boing(2.5)
+	_place_thought()
+
+
+## Where the things a wish is about are standing.
+func _places_of(wish: String) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	var what := StringName(wish.get_slice(":", 1))
+	if _nodes.has(what):
+		found.append(_nodes[what].position + Vector3(0, 0.55, 0))
+	elif wish == "see" or wish == "walk":
+		found.append(room.center(rules.mark))
+	return found
+
+
+func _place_thought() -> void:
+	if _thinker == &"" or not _thought.visible:
+		return
+	var feet: Vector3 = _nodes[_thinker].position
+	var view := stage().size
+	_thought.point_at(stage().to_screen(feet + Vector3(0, 1.12, 0)), Rect2(Vector2(16, 12), view - Vector2(32, 24)), stage().to_screen(feet))
+	if not _steering and state == State.PLANNING and _held == &"":
+		_hoop.visible = true
+		_hoop.position = feet + Vector3(0, 0.02, 0)
 
 
 func _process(delta: float) -> void:
@@ -358,8 +418,10 @@ func _process(delta: float) -> void:
 		_thinking -= delta
 		if _thinking <= 0.0:
 			_thought.go_away()
-	if _thinker != &"":
-		_thought.position = _nodes[_thinker].position + Vector3(0.12, 1.45, 0)
+			_about.clear()
+			_thinker = &""
+			_point()
+	_place_thought()
 	if _flying:
 		_watched = _flying.global_transform * HIPS
 	var her := _estela.global_position + Vector3(0, 0.9, 0)
@@ -557,10 +619,9 @@ func release(at: Vector2) -> void:
 	_point()
 	if _moved:
 		_show_opinion(piece)
-	else: # A tap asks them what they want.
-		_think(piece)
-		if _says(piece) != "":
-			say(NAMES[piece], _says(piece), &"plain", 4.0)
+	else: # A tap asks them what they want, and another asks what else.
+		_asked[piece] = _asked.get(piece, -1) + 1
+		_think(piece, 4.0)
 
 
 ## Whoever just landed shows their wish if they aren't happy with the spot.
@@ -619,6 +680,10 @@ func move(way: Vector2i) -> bool:
 	return true
 
 
+func hands_full() -> bool:
+	return _held != &""
+
+
 func confirm() -> void:
 	if state == State.TROUBLE or state == State.PARTY:
 		main()
@@ -670,11 +735,13 @@ func prompts() -> Array:
 	if state != State.PLANNING:
 		return []
 	if _held != &"":
-		return [[&"confirm", "Put down"], [&"back", "Never mind"]]
+		return [[&"back", "Never mind"], [&"confirm", "Place"]]
 	var list := []
+	if can_undo():
+		list.append([&"undo", "Undo"])
+	list.append([[&"prev", &"next"], "Ask"])
 	if _under() != &"":
-		list.append([&"confirm", "Pick up %s" % NAMES[_under()]])
-	list.append([[&"prev", &"next"], "Ask everyone"])
+		list.append([&"confirm", "Pick up"])
 	return list
 
 

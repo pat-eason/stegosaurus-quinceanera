@@ -1,13 +1,14 @@
 class_name RunFeed
 extends Activity
-## The morning after, on everybody's phones. The stars on the left, the photos
-## that were really taken in the middle, and on the right whatever still needs
-## saying. Every complaint leads back to the plan.
+## The morning after, on everybody's phones. The stars lie straight on the scene,
+## Estela says what she thinks, and the photos that were really taken are on the
+## phone. Every complaint leads back to the plan.
 
 var _phone := Phone.new()
 var _feed: FeedWriter
-var _stars := FeltPatch.new(&"milk")
-var _said := FeltPatch.new(&"milk")
+var _stars := Control.new()
+var _headline := Cloth.words("", &"party")
+var _hers := Talk.new()
 var _abouts: Array = []
 var _estela: Estela
 
@@ -29,11 +30,12 @@ func _ready() -> void:
 	_estela = Estela.new()
 	add_child(_estela)
 	Run.dress(_estela)
-	_estela.position = Vector3(-2.7, 0, 1.7)
+	# Her words are on the left, so she stands on the right.
+	_estela.position = Vector3(2.5, 0, 1.2)
 	_estela.rotation.y = PI
 	_estela.cheering = _feed.stars == 3
 	_estela.sorry = _feed.stars == 1
-	for part: Control in [_stars, _said, _phone]:
+	for part: Control in [_stars, _headline, _phone, _hers]:
 		stage().add_child(part)
 		tree_exiting.connect(part.queue_free)
 	_phone.passed.connect(_look_at_card)
@@ -72,17 +74,16 @@ func focus_point() -> Vector3:
 func _place() -> void:
 	var room := stage().size
 	var small := Cloth.compact
-	var wide_by := clampf(room.y * 0.62, 270.0, 480.0)
-	var top := 6.0 if small else 14.0
-	_phone.fit(Rect2((room.x - wide_by) / 2.0, top, wide_by, room.y - top - 14.0))
-	var gap := 14.0
-	var side := (room.x - wide_by) / 2.0 - gap - 24.0
-	_stars.custom_minimum_size.x = side
-	_stars.size = Vector2(side, _stars.get_combined_minimum_size().y)
-	_stars.position = Vector2(24, 88 if small else 96)
-	_said.custom_minimum_size.x = side
-	_said.size = Vector2(side, _said.get_combined_minimum_size().y)
-	_said.position = Vector2(room.x - side - 24.0, 88 if small else 96)
+	var wide_by := 290.0 if small else 412.0
+	_phone.fit(Rect2(room.x * 0.5 - wide_by * 0.5, 12.0 if small else 24.0, wide_by, room.y - (28.0 if small else 50.0)))
+	var left := 52.0 if small else 30.0
+	var wide := _phone.position.x - left - (12.0 if small else 20.0)
+	_stars.position = Vector2(left, 24.0 if small else 54.0)
+	_headline.custom_minimum_size.x = wide
+	_headline.size = Vector2(wide, 0)
+	_headline.position = Vector2(left, _stars.position.y + (68.0 if small else 112.0))
+	_hers.visible = not game.talking() and not _phone.cards.is_empty()
+	_hers.fit(Rect2(left - 12.0, 0, wide + 18.0, room.y - (24.0 if small else 22.0)))
 
 
 func _process(_delta: float) -> void:
@@ -138,6 +139,8 @@ func _fill() -> void:
 	for clip: Dictionary in clips:
 		_add(Clip.make(clip, wide_by), "triceratok", {})
 	_add(_after(), "extinctagram", {})
+	if not _feed.reviews.is_empty() or not _feed.trending.is_empty():
+		_add(Phone.reviews(Run.text("estela_feed").apps.shared.reviews_title, _feed.reviews.slice(0, 4), _feed.trending), "facebones", {})
 
 
 func _add(card: Control, app: String, about: Dictionary) -> void:
@@ -163,31 +166,22 @@ func _look_at_card(which: int) -> void:
 
 func _fill_sides() -> void:
 	var small := Cloth.compact
-	var column := Cloth.column(6 if small else 12)
-	var row := Cloth.row(6)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var side := 58.0 if small else 92.0
 	for i in 3:
-		row.add_child(Star.new(38.0 if small else 62.0, i < _feed.stars))
-	column.add_child(row)
-	column.add_child(Cloth.words(Run.text("estela_cast").estela.stars[str(_feed.stars)], &"small" if small else &"body"))
-	if not small:
-		column.add_child(Cloth.words(" ".join(_feed.trending), &"small", Cloth.color(&"rosa")))
-	_stars.padding = Vector4(12, 8, 12, 10) if small else Vector4(20, 16, 20, 20)
-	_stars.fill(column)
-	_stars.refresh()
-	_said.visible = not _feed.reviews.is_empty()
-	if not _said.visible:
-		return
-	var list := Cloth.column(6 if small else 10)
-	list.add_child(Cloth.label(Run.text("estela_feed").apps.shared.reviews_title, &"label", Cloth.color(&"rosa")))
-	for review: Dictionary in _feed.reviews.slice(0, 2 if small else 4):
-		var one := Cloth.row(8)
-		one.add_child(Portraits.Face.new(review.by, 30.0 if small else 40.0))
-		one.add_child(Cloth.words(review.text, &"small"))
-		list.add_child(one)
-	_said.padding = Vector4(12, 8, 12, 10) if small else Vector4(18, 14, 18, 18)
-	_said.fill(list)
-	_said.refresh()
+		var star := Star.new(side, i < _feed.stars)
+		star.position = Vector2(i * (side * 1.1), [6.0, 0.0, 4.0][i])
+		star.pivot_offset = Vector2.ONE * side / 2.0
+		star.rotation_degrees = [-9.0, 3.0, 10.0][i]
+		_stars.add_child(star)
+	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_headline.text = heading()
+	_headline.add_theme_color_override("font_color", Cloth.color(&"milk"))
+	_headline.add_theme_color_override("font_outline_color", Cloth.color(&"rosa"))
+	_headline.add_theme_constant_override("outline_size", 14 if small else 22)
+	_headline.add_theme_constant_override("line_spacing", -8)
+	var words: String = Run.text("estela_cast").estela.stars[str(_feed.stars)]
+	_hers.tell("Estela", words, true)
+	_estela.speak(words, [&"sad", &"apologetic", &"embarrassed", &"delighted"][_feed.stars])
 
 
 # --- What can be done -------------------------------------------------------
@@ -247,7 +241,7 @@ func hint() -> String:
 func prompts() -> Array:
 	if _phone.cards.is_empty():
 		return []
-	return [[[&"up", &"down"], "Scroll"]] + ([[&"confirm", "Fix it"]] if can_fix(_abouts[_phone.current]) else [])
+	return [[&"move", "Scroll"]] + ([[&"confirm", "Fix it"]] if can_fix(_abouts[_phone.current]) else [])
 
 
 func watch(steering: bool) -> void:

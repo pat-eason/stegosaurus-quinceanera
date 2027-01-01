@@ -110,6 +110,40 @@ func undo() -> void:
 	pass
 
 
+## What undoing is called in the menu.
+func undo_words() -> String:
+	return "Undo"
+
+
+## True while something is in hand, so a press is meant for that and not for
+## whoever is talking.
+func hands_full() -> bool:
+	return false
+
+
+## The top button of a pad, or T, for what's in hand: turn it, change how much
+## it does. False when there's nothing in hand, and then it asks Abuela.
+func tool() -> bool:
+	return false
+
+
+## The view button, or Tab. True if there was something to look at; otherwise
+## it opens the menu.
+func look() -> bool:
+	return false
+
+
+## Where a speech may lie when something else is always in the way. Empty for
+## the usual place.
+func room_to_talk() -> Rect2:
+	return Rect2()
+
+
+## Abuela has nothing to say here, so the menu doesn't offer her.
+func silent_hint() -> bool:
+	return false
+
+
 ## Abuela's next hint. She starts vague and ends up simply telling you.
 func hint() -> String:
 	return ""
@@ -128,7 +162,32 @@ func drag(_at: Vector2) -> void:
 	pass
 
 
+## A right click, for what can be done with something already there.
+func ask_about(_at: Vector2) -> void:
+	pass
+
+
 func release(_at: Vector2) -> void:
+	pass
+
+
+## The part of the room that can be looked at up close. Empty keeps the camera still.
+func explorable() -> AABB:
+	return AABB()
+
+
+## What's under a point on the screen, in the room.
+func point_at(at: Vector2) -> Vector3:
+	return stage().to_table(at)
+
+
+## Something is being carried or sewn right now, so the view should keep still.
+func busy() -> bool:
+	return false
+
+
+## Something else is happening with the hand, so nothing it began goes on.
+func let_go() -> void:
 	pass
 
 
@@ -163,18 +222,12 @@ func pick(places: Dictionary, at: Vector2, within := 0.1) -> Variant:
 	return found
 
 
-## A stitched hoop that shows where the highlight is.
+## A marigold thread ring that shows which one is meant.
 func make_hoop(radius: float) -> Node3D:
 	var hoop := Node3D.new()
 	add_child(hoop)
-	var ring := TorusMesh.new()
-	ring.inner_radius = radius * 0.9
-	ring.outer_radius = radius * 1.08
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Cloth.color(&"rosa")
-	Felt.add(hoop, ring, mat, Vector3(0, 0.03, 0), Vector3(1, 0.5, 1))
-	Felt.stitch_ring(hoop, Vector3(0, 0.05, 0), radius * 0.99, 18, Vector3(radius * 0.17, 0.028, 0.028))
+	Felt.stitch_ring(hoop, Vector3(0, 0.018, 0), radius, 18, Vector3(radius * 0.26, 0.012, 0.07), false, Color(Cloth.color(&"ink")).lightened(0.15))
+	Felt.stitch_ring(hoop, Vector3(0, 0.03, 0), radius, 18, Vector3(radius * 0.22, 0.03, 0.042), false, Cloth.color(&"marigold"))
 	hoop.visible = false
 	return hoop
 
@@ -236,6 +289,20 @@ func stage() -> StageView:
 
 func say(who: String, words: String, mood := &"plain", seconds := 6.0) -> void:
 	game.say(who, words, mood, seconds)
+	if who == "Estela":
+		she_says(words)
+	elif who == "Abuela":
+		var around: Variant = get(&"_nodes")
+		var her: Variant = around.get(&"abuela") if around is Dictionary else get(&"_abuela")
+		if is_instance_valid(her) and her is Guest:
+			(her as Guest).speak(words)
+
+
+## Moves her mouth when a line is hers and she is on the set.
+func she_says(words: String) -> void:
+	var her: Variant = get(&"_estela")
+	if is_instance_valid(her) and her is Estela:
+		(her as Estela).speak(words)
 
 
 func wait(seconds: float) -> void:

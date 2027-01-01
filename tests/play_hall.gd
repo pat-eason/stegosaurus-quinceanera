@@ -43,10 +43,7 @@ func _whole_stage() -> void:
 	await _until(func() -> bool: return game.stage.activity and game.stage.activity.get_instance_id() != before, "the next hall")
 	_check((game.stage.activity as FixUp).hall.number == 1, "it should be the garden room")
 	await _pause(1.0)
-	if _points():
-		await _tap(game._back.get_global_rect().get_center())
-	else:
-		await _act(&"back")
+	await _from_menu("Back to the title")
 	await _until(func() -> bool: return game.part == &"title", "the title")
 
 
@@ -83,7 +80,9 @@ func _sweep_all(hall: FixUp) -> void:
 		_check(game.stage.to_screen(game.stage.to_table(point)).distance_to(point) < 1.0, "the brush should land where it points")
 	for which in hall.chores.size():
 		if hall.using != which:
+			await _hush()
 			if _points():
+				await _pause(0.1)
 				await _tap(hall._rack.button(which).get_global_rect().get_center())
 			else:
 				await _act(&"next")
@@ -94,9 +93,9 @@ func _sweep_all(hall: FixUp) -> void:
 
 func _do_chore(hall: FixUp, chore: Chore) -> void:
 	var hand := game.stage.size * Vector2(0.5, 0.45)
-	var began := Engine.get_process_frames()
+	var began := Time.get_ticks_msec()
 	var idle := 0
-	while not chore.done() and Engine.get_process_frames() - began < 16000:
+	while not chore.done() and Time.get_ticks_msec() - began < 120000:
 		var strokes := chore.next_stroke()
 		if strokes.is_empty():
 			await get_tree().process_frame
@@ -115,8 +114,8 @@ func _do_chore(hall: FixUp, chore: Chore) -> void:
 		idle += 1
 		if idle % 4 == 0: # Now and then a hand rests, and the dustpan comes over.
 			await _pause(0.35)
-	print("%s: %d strokes, %d frames" % [chore.title(), idle, Engine.get_process_frames() - began])
-	_check(chore.done(), "%s stopped at %d of %d" % [chore.title(), chore.finished, chore.jobs])
+	print("%s: %d strokes, %d ms" % [chore.title(), idle, Time.get_ticks_msec() - began])
+	_check(chore.done(), "%s stopped at %d of %d after %d ms" % [chore.title(), chore.finished, chore.jobs, Time.get_ticks_msec() - began])
 
 
 ## Holds the stick or the keys until the hand gets there, the way people do.
@@ -149,13 +148,65 @@ func _slide(chore: Chore, hand: Vector2, to: Vector3, down: bool) -> Vector2:
 	return hand
 
 
+## Holds a finger or a button still over something until the bubble opens.
+func _ask_about(hall: FixUp, at: Vector2) -> void:
+	await _hush()
+	if _points():
+		await _point_at(at, true)
+		await _pause(FixUp.HOLD + 0.2)
+		await _point_at(at, false)
+	else:
+		if get_viewport().gui_get_focus_owner() != game.stage:
+			game.stage.grab_focus()
+		await _settle_on(hall, at)
+		if Party.settings.taps:
+			if hall is RunDecorate and hall._holding_brush():
+				await _act(&"back") # Empty hands ask, full ones sew.
+			await _act(&"confirm")
+			if hall._held >= 0:
+				await _act(&"confirm")
+			await _pause(0.1)
+			return
+		await _lean(&"confirm", true)
+		await _pause(FixUp.HOLD + 0.2)
+		await _lean(&"confirm", false)
+	await _pause(0.1)
+
+
+## Glides there and waits for the hand to stop, in case it slid past.
+func _settle_on(hall: FixUp, at: Vector2) -> void:
+	for i in 8:
+		await _glide_to(hall, at)
+		await _pause(0.3)
+		if at.distance_to(hall._cursor) < 30.0:
+			return
+
+
+func _use_bubble(hall: FixUp, tool: StringName) -> void:
+	_check(hall._bubble_buttons.has(tool), "the bubble should offer %s" % tool)
+	if not hall._bubble_buttons.has(tool):
+		return
+	if _points():
+		await _tap(hall._bubble_buttons[tool].get_global_rect().get_center())
+	else:
+		for i in 5:
+			if hall._bubble_buttons[tool].has_focus():
+				break
+			await _act(&"right")
+		_check(hall._bubble_buttons[tool].has_focus(), "couldn't steer to %s" % tool)
+		await _act(&"confirm")
+	await _pause(0.1)
+
+
 ## Takes a kind from the box and puts it at a point on the screen.
 func _put(hall: FixUp, kind: String, to: Vector2) -> void:
+	await _hush()
+	await _pause(0.1)
 	var before := hall.things.size()
 	for i in 12:
 		var found: FeltButton
-		for button: FeltButton in hall._shelf._tray.find_children("*", "FeltButton", true, false):
-			if button.get_meta(&"kind", "") == kind:
+		for button: FeltButton in hall._shelf.choices():
+			if button.get_meta(&"kind") == kind:
 				found = button
 		if found:
 			if _points():
@@ -174,6 +225,7 @@ func _put(hall: FixUp, kind: String, to: Vector2) -> void:
 
 
 func _decorate(hall: FixUp) -> void:
+	await _hush()
 	if not _points():
 		await _lean(&"down", true) # Down past the edge opens the box.
 		await _until(func() -> bool: return hall._shelf.is_ancestor_of(get_viewport().gui_get_focus_owner()), "the box", 8.0)
@@ -193,28 +245,22 @@ func _decorate(hall: FixUp) -> void:
 				["plush_dino", Vector3(2.6, 0.24, -2.0)], ["marigold_pot", Vector3(-1.0, 0, -2.0)], ["xv_medallion", Vector3(0, 2.15, -2.9)],
 				["photo_frame", Vector3(-2.0, 0.82, -2.6)], ["guitar", Vector3(1.4, 0, -1.9)], ["balloons", Vector3(3.4, 0, -0.9)], ["heels_box", Vector3(2.55, 0.46, 0.75)]]:
 			await _put(hall, more[0], game.stage.to_screen(more[1]))
-	for tool: String in ["turn", "color", "copy", "away"]:
+	for tool: StringName in [&"turn", &"color", &"copy", &"away"]:
 		var things := hall.things.map(func(t: Dictionary) -> Dictionary: return t.duplicate())
-		var button: FeltButton = hall._shelf._buttons[StringName(tool)]
-		if _points():
-			if tool != "away":
-				await _tap(game.stage.to_screen(hall._nodes[rug].global_position))
-				_check(hall._chosen >= 0, "a tap should choose something")
-			await _tap(button.get_global_rect().get_center())
-		else:
-			if tool != "away":
-				hall._choose(rug)
-			button.grab_focus()
-			await _act(&"confirm")
-			if tool == "copy":
+		await _ask_about(hall, game.stage.to_screen(hall._nodes[rug].global_position))
+		_check(hall._bubble.visible and hall._chosen >= 0 and hall._find(hall._chosen).kind == hall._find(rug).kind, "the bubble should be about the rug for %s, not %d (open: %s)" % [tool, hall._chosen, hall._bubble.visible])
+		await _use_bubble(hall, tool)
+		if tool == &"copy" and hall._held >= 0: # In hand, until it's put somewhere.
+			if _points():
+				await _tap(game.stage.to_screen(Vector3(1.5, 0, 1.6)))
+			else:
 				await _act(&"confirm")
 		await _pause(0.8 if film else 0.1)
 		_check(hall.things != things, "%s should change something" % tool)
+		hall._choose(-1)
+		await _pause(0.1)
 	var many := hall.things.size()
-	if _points():
-		await _tap(game._undo.get_global_rect().get_center())
-	else:
-		await _act(&"undo")
+	await _take_back()
 	_check(hall.things.size() == many + 1, "undo should bring it back")
 	# Moving the table takes the cake along.
 	var was: Vector3 = hall._nodes[cake].global_position

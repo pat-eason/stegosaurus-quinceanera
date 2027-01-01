@@ -53,6 +53,8 @@ var part := Node3D.new()
 
 
 static func make(id: StringName) -> Node3D:
+	if Plush.has(id):
+		return Plush.make(id)
 	var kit := HallThings.new()
 	var root := kit.part
 	root.name = id

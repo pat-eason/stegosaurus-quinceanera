@@ -1,18 +1,20 @@
 class_name Phone
 extends Control
-## A felt phone with one long page on it. The page is dragged, turned with the
+## A plain felt phone with one long page on it. The page is dragged, turned with the
 ## wheel, or stepped through post by post with a stick or keys.
 
 signal passed(card: int)
 
-const BAR := 58.0
 const SIDE := 16.0
+
+static var BAR: float:
+	get: return 46.0 if Cloth.compact else 58.0
 
 var cards: Array[Control] = []
 ## The post nearest the middle, which the confirm button acts on.
 var current := 0
 
-var _case := FeltPatch.new(&"grape")
+var _case := FeltPatch.soft(&"ink")
 var _glass := Panel.new()
 var _list := Cloth.column(0)
 var _bar := PanelContainer.new()
@@ -30,11 +32,11 @@ var _hoop := Panel.new()
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_case)
-	_case.corner = 44.0
-	_case.lift = 9.0
+	_case.corner = 40.0
+	_case.lift = 3.0
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = Color.WHITE
-	glass.set_corner_radius_all(26)
+	glass.set_corner_radius_all(30)
 	_glass.add_theme_stylebox_override("panel", glass)
 	_glass.clip_children = CLIP_CHILDREN_AND_DRAW
 	_glass.mouse_filter = MOUSE_FILTER_IGNORE
@@ -58,8 +60,8 @@ func fit(area: Rect2) -> void:
 	size = area.size
 	_case.position = Vector2.ZERO
 	_case.size = size
-	_glass.position = Vector2(16, 16)
-	_glass.size = size - Vector2(32, 34)
+	_glass.position = Vector2(10, 10)
+	_glass.size = size - Vector2(20, 20)
 	_bar.size = Vector2(_glass.size.x, BAR)
 	_list.position.x = 0
 	_list.size.x = _glass.size.x
@@ -87,7 +89,7 @@ func wear(app: String) -> void:
 	_app = app
 	var page := StyleBoxFlat.new()
 	page.bg_color = Apps.color(app, "page")
-	page.set_corner_radius_all(26)
+	page.set_corner_radius_all(30)
 	_glass.add_theme_stylebox_override("panel", page)
 	var strip := StyleBoxFlat.new()
 	strip.bg_color = Apps.color(app, "page")
@@ -302,12 +304,19 @@ static func _on_extinctagram(of: Dictionary, wide: float) -> Control:
 	var ink := Apps.color(APP, "ink")
 	var column := Cloth.column(10)
 	var top := Cloth.row(10)
-	top.add_child(Portraits.Face.new(of.by, 36.0 if Cloth.compact else 44.0, APP))
+	top.add_child(Portraits.Face.new(of.by, 32.0 if Cloth.compact else 44.0, APP))
 	top.add_child(_names(APP, Apps.account(of.by)))
 	top.add_child(Apps.icon(APP, "more", 24, ink))
-	column.add_child(_inset(top))
-	if of.get("photo"): # Square, and all the way to the edges.
-		column.add_child(_photo(of.photo, wide))
+	if of.get("under_profile", false): # Her name is already right above, so there's room for her face.
+		top.free()
+		var lower := AtlasTexture.new()
+		lower.atlas = of.photo
+		lower.region = Rect2(Vector2(0, 0.27) * of.photo.get_size(), Vector2(1, 0.73) * of.photo.get_size())
+		column.add_child(_photo(lower, wide * 0.73))
+	else:
+		column.add_child(_inset(top))
+		if of.get("photo"): # Square, and all the way to the edges.
+			column.add_child(_photo(of.photo, wide))
 	var under := Cloth.column(7)
 	var count := Cloth.row(8)
 	count.add_child(Apps.icon(APP, "stomped", 28))
@@ -327,7 +336,7 @@ static func _on_extinctagram(of: Dictionary, wide: float) -> Control:
 	if of.get("badge", "") != "":
 		under.add_child(_button(APP, of.badge, of.get("pinned", false)))
 	column.add_child(_inset(under))
-	var page := _box(Apps.color(APP, "page"), 0, 0, 14, 18)
+	var page := _box(Apps.color(APP, "page"), 0, 0, 8 if Cloth.compact else 14, 18)
 	page.border_color = Apps.color(APP, "line")
 	page.border_width_bottom = 1
 	return _panel(page, column)
@@ -339,7 +348,7 @@ static func _on_facebones(of: Dictionary, wide: float) -> Control:
 	var side := 14.0
 	var column := Cloth.column(10)
 	var top := Cloth.row(10)
-	top.add_child(Portraits.Face.new(of.by, 36.0 if Cloth.compact else 44.0, APP))
+	top.add_child(Portraits.Face.new(of.by, 32.0 if Cloth.compact else 44.0, APP))
 	top.add_child(_names(APP, Apps.account(of.by)))
 	top.add_child(Apps.icon(APP, "more", 24, soft))
 	column.add_child(_inset(top, side))
@@ -384,20 +393,35 @@ static func _on_facebones(of: Dictionary, wide: float) -> Control:
 	return _panel(_box(Apps.color(APP, "page"), 0, 8, 5, 5), card)
 
 
+## Everything that isn't a post: what the guests said, and what's being talked about.
+static func reviews(title: String, list: Array, tags: Array) -> Control:
+	const APP := "facebones"
+	var column := Cloth.column(12)
+	column.add_child(Apps.label(APP, title, &"name"))
+	for review: Dictionary in list:
+		var row := Cloth.row(10)
+		var face := Portraits.Face.new(review.by, 36.0, APP)
+		face.size_flags_vertical = SIZE_SHRINK_BEGIN
+		row.add_child(face)
+		row.add_child(said(APP, "", review.text))
+		column.add_child(row)
+	if not tags.is_empty():
+		column.add_child(said(APP, "", " ".join(tags), &"body", "soft"))
+	return _panel(_box(Apps.color(APP, "page"), 0, 8, 5, 5), _panel(_box(Apps.color(APP, "quiet"), 18, 16, 16, 18), column))
+
+
 ## The top of somebody's Extinctagram: who they are and how they're counted.
 static func profile(who: String, bio: Array, counts: Array) -> Control:
 	const APP := "extinctagram"
 	var column := Cloth.column(4)
-	var top := Cloth.row(12)
-	var numbers := Cloth.row(8 if Cloth.compact else 12)
-	numbers.size_flags_horizontal = SIZE_EXPAND_FILL
-	top.add_child(Portraits.Face.new(who, 62.0 if Cloth.compact else 96.0, APP, true))
+	var top := Cloth.row(8 if Cloth.compact else 12)
+	top.add_child(Portraits.Face.new(who, 52.0 if Cloth.compact else 96.0, APP, true))
 	for count: Array in counts:
-		var one := Cloth.column(-2)
+		var one := Cloth.column(-3 if Cloth.compact else -2)
 		one.size_flags_horizontal = SIZE_EXPAND_FILL
-		one.size_flags_vertical = SIZE_SHRINK_CENTER
-		one.size_flags_stretch_ratio = 1.4 if String(count[1]).length() > 14 else 1.0
-		var number := Apps.label(APP, str(count[0]), &"name")
+		one.size_flags_vertical = SIZE_SHRINK_BEGIN
+		one.size_flags_stretch_ratio = 2.3 if String(count[1]).length() > 14 else 1.0
+		var number := Apps.label(APP, str(count[0]), &"bold" if Cloth.compact else &"name")
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		one.add_child(number)
 		var what := Apps.label(APP, count[1], &"small")
@@ -406,25 +430,17 @@ static func profile(who: String, bio: Array, counts: Array) -> Control:
 			what.autowrap_mode = TextServer.AUTOWRAP_WORD
 			what.custom_minimum_size.x = 44
 		one.add_child(what)
-		numbers.add_child(one)
+		top.add_child(one)
 	column.add_child(top)
-	var account := Apps.account(who)
-	var names := Cloth.row(7)
-	if not Cloth.compact:
-		top.add_child(numbers)
-	names.add_child(Apps.label(APP, account.name, &"bold"))
-	names.add_child(Apps.label(APP, account.at, &"body", "soft"))
-	if Cloth.compact:
-		var beside := _names(APP, account)
-		top.add_child(beside)
-		names.free()
-	else:
+	if not Cloth.compact: # On a phone, her first post says it right below.
+		var account := Apps.account(who)
+		var names := Cloth.row(7)
+		names.add_child(Apps.label(APP, account.name, &"bold"))
+		names.add_child(Apps.label(APP, account.at, &"body", "soft"))
 		column.add_child(names)
 	for line: String in bio:
-		column.add_child(said(APP, "", line))
-	if Cloth.compact:
-		column.add_child(numbers)
-	var page := _box(Apps.color(APP, "page"), 0, SIDE, 14, 16)
+		column.add_child(said(APP, "", line, &"small"))
+	var page := _box(Apps.color(APP, "page"), 0, SIDE, 8 if Cloth.compact else 14, 8 if Cloth.compact else 16)
 	page.border_color = Apps.color(APP, "line")
 	page.border_width_bottom = 1
 	return _panel(page, column)

@@ -9,6 +9,12 @@ var stitch := &"running"
 var lift := 5.0
 var corner := 22.0
 var padding := Vector4(24, 16, 24, 18) # Left, top, right, bottom.
+## The look on game screens: soft edge, faint texture, soft shadow, no stitches.
+var quiet := false
+## Nothing is drawn but what's inside, for things lying on a quiet patch.
+var bare := false
+## Three points of a tail, for a bubble that belongs to somebody.
+var tail := PackedVector2Array()
 ## How far the top layer is pushed in. Negative floats up.
 var sink := 0.0:
 	set(value):
@@ -43,6 +49,20 @@ func _init(of_cloth := &"milk") -> void:
 
 func _ready() -> void:
 	_pad()
+
+
+## A patch for game screens. "blob" is the long soft one; "cut" has round ends.
+static func soft(of_cloth := &"milk", of_edge := &"cut") -> FeltPatch:
+	return FeltPatch.new(of_cloth).hush(of_edge)
+
+
+func hush(of_edge := &"cut") -> FeltPatch:
+	quiet = true
+	edge = of_edge
+	stitch = &"none"
+	corner = 400.0 # As round as it goes.
+	lift = 2.0
+	return self
 
 
 ## Sets the contents, replacing whatever was there.
@@ -92,6 +112,11 @@ func _cut() -> void:
 	if now == _cut_for:
 		return
 	_cut_for = now
+	if quiet:
+		_outline = FeltShape.blob(size) if edge == &"blob" else FeltShape.new(size, minf(corner, minf(size.x, size.y) * 0.46)).outline(&"cut", _seed)
+		_threads = PackedVector2Array()
+		_fuzz = PackedVector2Array() if Party.settings.clear or size.y < 48.0 else FeltShape.fuzz_along(_outline, _seed)
+		return
 	var shape := FeltShape.new(size, corner)
 	var fine := size.y < 54.0 and lift <= 2.0
 	_outline = shape.outline(edge, _seed)
@@ -100,9 +125,12 @@ func _cut() -> void:
 
 
 func _draw() -> void:
-	if size.x < 4.0 or size.y < 4.0:
+	if bare or size.x < 4.0 or size.y < 4.0:
 		return
 	_cut()
+	if quiet:
+		_draw_quiet_shadow()
+		return
 	if lift <= 0.0:
 		return
 	var ink := Cloth.color(&"ink")
@@ -117,10 +145,32 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+func _draw_quiet_shadow() -> void:
+	var ink := Cloth.color(&"ink")
+	var closed := _outline.duplicate()
+	closed.append(_outline[0])
+	draw_set_transform(Vector2(0, lift + 3.0))
+	if not Party.settings.clear:
+		for wide: float in [11.0, 7.0, 3.0]:
+			draw_polyline(closed, Color(ink, 0.06), wide, true)
+		draw_colored_polygon(_outline, Color(ink, 0.2))
+		if not tail.is_empty():
+			draw_colored_polygon(tail, Color(ink, 0.2))
+	draw_set_transform(Vector2(0, lift))
+	var side := ink if Party.settings.clear else Cloth.color(cloth).darkened(0.2)
+	draw_colored_polygon(_outline, side)
+	if not tail.is_empty():
+		draw_colored_polygon(tail, side)
+	draw_set_transform(Vector2.ZERO)
+
+
 func _draw_face() -> void:
-	if size.x < 4.0 or size.y < 4.0:
+	if bare or size.x < 4.0 or size.y < 4.0:
 		return
 	_cut()
+	if quiet:
+		_draw_quiet_face()
+		return
 	var felt := Cloth.color(cloth)
 	var closed := _outline.duplicate()
 	closed.append(_outline[0])
@@ -148,3 +198,22 @@ func _draw_face() -> void:
 		_face.draw_multiline(_threads, Color(Cloth.color(&"ink"), 0.3), thick)
 		_face.draw_set_transform(Vector2.ZERO)
 		_face.draw_multiline(_threads, Cloth.thread(cloth), thick)
+
+
+func _draw_quiet_face() -> void:
+	var felt := Cloth.color(cloth)
+	if Party.settings.clear:
+		var closed := _outline.duplicate()
+		closed.append(_outline[0])
+		_face.draw_polyline(closed, Cloth.color(&"ink"), 4.0, true)
+	if not tail.is_empty():
+		_face.draw_colored_polygon(tail, felt)
+	if not _fuzz.is_empty():
+		_face.draw_multiline(_fuzz, Color(felt, 0.75), 0.8, true)
+	_face.draw_colored_polygon(_outline, felt)
+	if Party.settings.clear:
+		return
+	var grain := PackedVector2Array()
+	for point in _outline:
+		grain.append((point + Vector2(_seed * 17, _seed * 31)) / 190.0)
+	_face.draw_colored_polygon(_outline, Color(1, 1, 1, 0.65), grain, Cloth.TILE)

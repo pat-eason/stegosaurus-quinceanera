@@ -3,6 +3,7 @@ shader_type spatial;
 // UV runs along and down the cloth in meters. UV2.x is 1 for matte ribbon,
 // UV2.y how open the front is.
 render_mode cull_disabled;
+#include "res://shaders/touch.gdshaderinc"
 
 uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
 
@@ -25,9 +26,11 @@ void vertex() {
 		float turn = UV.x / (0.82 + 2.36 * UV.y);
 		gather = lining * sin(TAU * turn * 16.0 + 0.6 * sin(TAU * turn * 5.0));
 	}
+	VERTEX = touched(VERTEX, NORMAL, MODEL_MATRIX);
 }
 
 void fragment() {
+	NORMAL = dented(NORMAL, VERTEX, VIEW_MATRIX, INV_VIEW_MATRIX);
 	float ribbon = smoothstep(0.7, 1.0, UV2.x);
 	float open = FRONT_FACING ? UV2.y : COLOR.a;
 	// Follow a row of cloth around each fold.

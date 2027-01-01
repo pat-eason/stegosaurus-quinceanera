@@ -7,6 +7,7 @@ extends Relative
 const MOODS := {
 	&"proud": {"smile": 0.60, "cheek": 0.25, "up": 0.30, "inner": 0.25},
 	&"teary": {"frown": 0.35, "chin": 0.5, "press": 0.2, "inner": 1.0, "outer": -0.25, "up": 0.45, "raise": 0.4, "lid": 0.16, "under": 0.45, "look": Vector2(0, 0.45)},
+	&"moved": {"smile": 0.75, "cheek": 0.45, "inner": 0.75, "up": 0.35, "raise": 0.25, "lid": 0.14, "under": 0.42},
 	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.15, "jaw": 0.52, "up": 0.6, "raise": 0.3, "under": 0.15},
 	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.2, "jaw": 0.56, "lid": 0.71, "under": 1.32, "up": 0.6, "scrunch": 0.6},
 	&"asleep": {"lid": 1.02, "under": 0.94, "smile": 0.2, "jaw": 0.10},
@@ -17,6 +18,10 @@ var face := FaceRig.new()
 var posing := false
 ## Wet eyes. They also fill up whenever the mood is teary.
 var weeping := false
+## Shown instead of the face that goes with the body's mood, until that mood changes.
+var feeling := &""
+var _felt := Mood.WAITING
+var _seeing := Vector3.INF
 var _eye_at: Vector3
 var _eye_size: float
 var _tears: Array[Node3D] = []
@@ -38,6 +43,24 @@ func add_eyes(at: Vector3, radius: float, pupil := 0.40) -> void:
 	face.setup(self, [Vector3(-0.10, 0, -0.995), Vector3(0.10, 0, -0.995)])
 
 
+## Says a line aloud, with a face to match. Empty keeps the one that is on.
+func speak(line: String, with := &"") -> void:
+	if with != &"":
+		feel(with)
+	face.say(line)
+
+
+func feel(with: StringName) -> void:
+	feeling = with
+	_felt = mood
+
+
+## Their eyes follow a point, unless the mood makes them look away.
+func look_at_point(point: Vector3) -> void:
+	super(point)
+	_seeing = point
+
+
 func say(line: String, seconds := 0.0) -> float:
 	return face.say(line, seconds)
 
@@ -54,6 +77,13 @@ func pose(delta: float) -> void:
 			_tears.append(_tear(head, _eye_at * Vector3(side, 1, 1), _eye_size, side))
 	for tear: Node3D in _tears:
 		tear.visible = weeping or face.mood == &"teary"
+	if mood != _felt:
+		_felt = mood
+		feeling = &""
+	if feeling != &"" and not posing:
+		face.mood = feeling
+	if not posing:
+		face.watching = Vector3.INF if face.moods[face.mood].has("look") else _seeing
 	face.act(delta)
 	react(delta)
 

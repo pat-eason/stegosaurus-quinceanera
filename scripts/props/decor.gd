@@ -74,6 +74,8 @@ static var _papers := {}
 
 
 static func make(id: StringName, look := 0) -> Node3D:
+	if Plush.has(id):
+		return Plush.make(id, look)
 	var kit := Decor.new()
 	return kit._build(String(id), look % 4)
 
@@ -151,7 +153,7 @@ func _box(p: Node3D, c: String, at: Vector3, size: Vector3, roll := 0.0) -> void
 func _egg(p: Node3D, c: String, at: Vector3, radii: Vector3, roll := 0.0, sides := 8) -> void:
 	var mesh := Felt.ball(1)
 	mesh.radial_segments = sides
-	mesh.rings = 1 if sides <= 6 else (2 if sides <= 8 else 3)
+	mesh.rings = 1 if sides <= 6 else (2 if sides <= 8 else (3 if sides < 20 else 11))
 	Felt.add(p, mesh, _mat(c), at, radii, Vector3.BACK * roll)
 
 
@@ -277,7 +279,7 @@ func _floor(id: String) -> void:
 				var at := Vector3([-243, 222, 4, -101, 108][i], [990, 1070, 1250, 848, 902][i], [-70, -90, -50, 112, 145][i])
 				var c: String = [a, b, pale, dark, a][i]
 				_line(p, MILK, Vector3.UP * 97, at, 5)
-				_egg(p, c, at, Vector3(172, 217, 166), i * 7 - 13, 12)
+				_egg(p, c, at, Vector3(172, 217, 166), i * 7 - 13, 28)
 				_tube(p, c, at - Vector3.UP * 211, 28, 38, 8)
 				_egg(p, MILK, at + Vector3(-65, 101, 122), Vector3(21, 42, 11), -26)
 			_tube(p, dark, Vector3.UP * 49, 104, 98, 58)

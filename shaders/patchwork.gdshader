@@ -3,6 +3,7 @@ shader_type spatial;
 // patches with stitched edges. Only for parts that have been joined, because it
 // reads where each point sat before the bones moved it.
 render_mode diffuse_burley, specular_disabled;
+#include "res://shaders/touch.gdshaderinc"
 
 uniform vec3 color : source_color = vec3(0.3, 0.4, 0.85);
 uniform vec3 dot_color : source_color = vec3(0.95, 0.95, 0.9);
@@ -29,6 +30,7 @@ varying vec3 rest_normal;
 void vertex() {
 	rest_pos = CUSTOM0.xyz;
 	rest_normal = CUSTOM1.xyz;
+	VERTEX = touched(VERTEX, NORMAL, MODEL_MATRIX);
 }
 
 float woven(float u) {
@@ -76,6 +78,7 @@ vec3 stitch(vec3 cloth, float across, float run) {
 }
 
 void fragment() {
+	NORMAL = dented(NORMAL, VERTEX, VIEW_MATRIX, INV_VIEW_MATRIX);
 	vec3 w = rest_normal * rest_normal;
 	w *= w;
 	w /= max(w.x + w.y + w.z, 0.0001);

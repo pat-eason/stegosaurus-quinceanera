@@ -48,12 +48,12 @@ func _one_puzzle() -> void:
 		if disaster == "bonk" and not film:
 			await _pause(1.5)
 			_check(game.stage.film.rolling, "a film should be playing")
-			_check(not game._back.visible, "only Skip should be on screen")
+			_check(not game._menu.visible, "only Skip should be on screen")
 			if int(puzzle.number) % 2 == 0: # See half of them to the end.
 				await _press_main()
 				_check(game.stage.film.hurrying, "Skip should hurry it along")
 		await _until(func() -> bool: return activity.state == Placement.State.TROUBLE, "%s in %d" % [disaster, puzzle.number])
-		_check(not game.stage.film.rolling and game._back.visible, "the film should be over")
+		_check(not game.stage.film.rolling and (game._menu.visible or Controls.uses_pad()), "the film should be over")
 		_check(activity._found[0][0] == StringName(disaster), "expected %s, saw %s" % [disaster, activity._found])
 		await _pause(3.5 if film else 0.2)
 		await _press_main()
@@ -69,10 +69,7 @@ func _one_puzzle() -> void:
 			if cell not in before.values():
 				await _seat(activity, piece, cell)
 				break
-		if _points():
-			await _tap(game._undo.get_global_rect().get_center())
-		else:
-			await _act(&"undo")
+		await _take_back()
 		await _pause(0.4)
 		_check(activity.plan == before, "undo should put %s back" % piece)
 	await _seat_all(activity, PlacementRules.plan_from(puzzle.solutions[-1].places))
@@ -95,6 +92,7 @@ func _seat(activity: Variant, piece: StringName, cell: Variant) -> void:
 	if _points():
 		await _drag(_on_stage(node.position + Vector3(0, 0.45, 0)), _on_stage(spot))
 	else:
+		await _hush()
 		await _seek(func() -> StringName: return activity._under(), piece)
 		await _act(&"confirm")
 		await _seek(func() -> Vector2i: return activity._stop_cell(), cell)
