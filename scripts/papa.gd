@@ -54,10 +54,10 @@ func act(delta: float) -> void:
 	carry(mood != Mood.UNMET and mood != Mood.LIMP)
 	wave_hanky(mood == Mood.UNMET or mood == Mood.MET)
 	aim("hips", Vector3.ZERO)
-	aim_arm(-1, 0.95, -0.35, 0.95, 0.55)
+	aim_arm(-1, 0.55, -0.20, 0.80, 0.55)
 	match mood:
 		Mood.WAITING: # Pats the slipper on its cushion.
-			aim_arm(1, 0.89 + sin(clock * 9.0) * 0.11, -0.15, 0.91, 0.35)
+			aim_arm(1, 0.66 + sin(clock * 9.0) * 0.08, -0.15, 0.95, 0.40)
 			aim("chest", Vector3(-0.12, 0, 0))
 			aim("neck", Vector3(-0.05, 0, sin(clock * 1.5) * 0.13))
 			aim("head", Vector3(0.24, 0, 0))
