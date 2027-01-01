@@ -50,10 +50,10 @@ func _initialize() -> void:
 			girl.face.mood = "delighted"
 			match shot:
 				"front", "face":
-					girl.hold = {"leg_fr": Vector3(0.85, 0, -0.10), "neck1": Vector3(0.24, 0, 0), "neck2": Vector3(0.12, 0.16, 0.10), "head": Vector3(-0.16, 0.20, 0.14)}
+					girl.hold = {"leg_fr": Vector3(0.85, 0, -0.10), "neck1": Vector3(0.51, 0, 0), "neck2": Vector3(0.20, 0.16, 0.10), "head": Vector3(-0.60, 0.20, 0.14)}
 				"side":
-					girl.hold = {"neck1": Vector3(0.24, 0, 0), "neck2": Vector3(0.12, 0.14, 0.0), "head": Vector3(-0.20, 0.24, 0.0)}
-		girl.look_at_point(cam.position)
+					girl.hold = {"neck1": Vector3(0.60, 0, 0), "neck2": Vector3(0.24, 0.19, 0.0), "head": Vector3(-0.73, 0.35, 0.0)}
+		girl.face.watching = cam.position
 		for i in 16: await process_frame
 		RenderingServer.render_loop_enabled = true
 		for i in 3: await process_frame

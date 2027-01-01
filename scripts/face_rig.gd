@@ -16,10 +16,10 @@ const MOODS := {
 	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.95, "outer": -0.45, "furrow": 0.45, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
 	&"embarrassed": {"smile_r": 0.55, "frown_l": 0.22, "press": 0.6, "cheek": 0.55, "blush": 1.0, "inner": 0.8, "outer": -0.35, "raise": 0.30, "lid": 0.22, "under": 0.25, "look": Vector2(0.85, -0.25)},
 	&"hopeful": {"smile": 0.75, "cheek": 0.35, "jaw": 0.16, "inner": 0.65, "up": 0.75, "raise": 0.45, "lid": -0.1, "pupil": 1.12, "look": Vector2(0.15, 0.80)},
-	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.45, "jaw": 0.80, "up": 0.95, "raise": 0.35, "under": 0.15, "pupil": 1.12},
+	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.22, "jaw": 0.84, "up": 0.95, "raise": 0.35, "under": 0.15, "pupil": 1.12},
 	&"startled": {"round_o": 1.0, "jaw": 0.49, "up": 1.3, "raise": 1.0, "lid": -0.3, "pupil": 0.55},
 	&"sad": {"frown": 0.85, "lip_down": 0.10, "chin": 0.9, "inner": 1.1, "outer": -0.65, "furrow": 0.6, "raise": 0.45, "lid": 0.38, "look": Vector2(0.0, -0.45)},
-	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.55, "jaw": 0.95, "lid": 0.71, "under": 1.32, "up": 0.7, "scrunch": 0.6},
+	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.28, "jaw": 0.95, "lid": 0.71, "under": 1.32, "up": 0.7, "scrunch": 0.6},
 	&"cross": {"frown": 0.5, "press": 0.55, "up": -0.55, "inner": -0.75, "outer": 0.25, "furrow": 1.0, "scrunch": 0.4, "lid": 0.30, "under": 0.25},
 }
 ## What her mouth does for each sound. The mood shows through underneath.
@@ -35,7 +35,7 @@ const SOUNDS := {
 }
 const LETTERS := {"b": "m", "m": "m", "p": "m", "f": "f", "v": "f", "e": "e", "i": "e", "y": "e", "a": "a", "h": "a", "o": "o", "u": "u", "w": "u", "q": "u"}
 ## How far her jaw swings when it is fully open, and how lids turn to close.
-const JAW := 0.36
+const JAW := 0.18
 const LID := deg_to_rad(84.0)
 const UNDER := deg_to_rad(76.0)
 
@@ -159,6 +159,7 @@ func act(delta: float) -> void:
 		eye.gaze = way + Vector2(0.56 if i == 0 else -0.56, 0.0) if watching == Vector3.INF else Vector2.INF
 		if watching != Vector3.INF:
 			eye.target = watching
+		eye.visible = _now["blink_l" if i == 0 else "blink_r"] < 0.999
 		eye.squeeze = _now.pupil + float(hold.get("pupil", 0.0))
 
 

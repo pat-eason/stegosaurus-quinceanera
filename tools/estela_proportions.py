@@ -28,6 +28,9 @@ def surfaces(suffix=""):
     for mesh in doc["meshes"]:
         for p in mesh["primitives"]:
             attrs = {k:array(i) for k,i in p["attributes"].items()}
+            if "targets" in p:
+                attrs["shapes"] = {name: array(target["POSITION"]) for name, target in
+                                   zip(mesh["extras"]["targetNames"], p["targets"], strict=True)}
             attrs["bones"] = [doc["nodes"][i]["name"] for i in doc["skins"][0]["joints"]]
             yield doc["materials"][p["material"]]["name"], attrs, array(p["indices"]).reshape(-1,3)
 
@@ -58,11 +61,11 @@ def render(bare, eye, radius):
             color = 255 * a["COLOR_0"][:,:3] ** (1/2.2)
         colors.append(color[f])
         normals.append(a["NORMAL"][f])
-    # The eyeballs are game nodes. Show neutral, downward resting pupils.
+    # The eyeballs are game nodes. Approximate the resting convergence of her pupils.
     sphere = icosphere(subdivisions=3).triangles
     for s in (-1,1):
         for offset, size, tint in [(0,1,247), (0.915,.45,26)]:
-            axis = np.array([.30*s, -.13, -.95])
+            axis = np.array([-.16*s, 0, -np.sqrt(1-.16**2)])
             ball = sphere if not offset else sphere - .8*(sphere @ axis)[...,None]*axis
             triangles.append(eye*[s,1,1] + radius*(offset*axis + size*ball))
             colors.append(np.full_like(ball, tint))

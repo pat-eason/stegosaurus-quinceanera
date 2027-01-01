@@ -20,7 +20,7 @@ def rings(rows, count):
                       np.stack([b, a+count, b+count], 1)])
 
 
-def make_face(w, K, q, px, green, cream, mouth, pink):
+def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # Each row describes a closed loop. Top, bottom, height at the corner,
     # distance back at top, bottom and corner, half span. The turn at 5 is
     # doubled back very slightly into itself to keep the lips sealed.
@@ -36,8 +36,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
         [515, 546, 513,  21,  34,  84, 73],
         [499, 551, 512,  26,  44,  81, 78],
         [484, 554, 510,  39,  57,  80, 84],
-        [473, 555, 507,  54,  73,  85, 88],
-        [466, 555, 504,  72,  89,  96, 90],
+        [473, 555, 507,  50,  73,  85, 88],
+        [463, 555, 504,  68,  89,  96, 90],
         [456, 553, 500,  84, 103, 109, 89],
         [441, 547, 494,  90, 118, 123, 84],
         [424, 541, 486,  94, 134, 136, 79],
@@ -73,18 +73,19 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     y -= 6*np.exp(-((r-11)/2)**2) * t**6
     # Let the snout swell above the corners instead of flattening across them.
     y -= 6*np.exp(-((r-8.7)/1.9)**2)*h*top
-    x += 10*np.exp(-((t-.86)/.12)**2-((r-8)/2.4)**2)*top
+    x += 9*np.exp(-((t-.83)/.12)**2-((r-8.7)/2.4)**2)*h*top
+    y -= 5*np.exp(-((r-10.6)/2.2)**2)*np.sin(np.pi*t)**2*top
     x -= 3*np.exp(-((r-10.6)/1.7)**2)*t**5
     # Compress the ends of the smile into the plump outer cheek.
     dimple = np.exp(-((r-5.7)/2.8)**2)*t**4
     side -= 5*dimple*u
     y += 3*dimple
-    x += 6*dimple
+    x += 2*dimple
     # The cheeks frame the dimple on three sides.
     pad = np.exp(-((r-10.7)/1.7)**2) * t**9
-    x -= 6*pad
-    side += 3*pad*u
-    y -= 2*pad
+    x += 1*pad
+    side += 1*pad*u
+    y -= 3*pad
     x += 5*np.exp(-((r-12.8)/1.9)**2)*top*np.sin(np.pi*t)**2
     y += 5*np.exp(-((r-9.6)/1.6)**2)*h*~top
     # Pinch two little nostrils into the nap.
@@ -92,11 +93,21 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     y += 3*np.exp(-nostril**2)*smooth(x, 55, 32)
     x += (10*np.exp(-nostril**2)-1.5*np.exp(-((nostril-1.25)/.6)**2))*smooth(x, 55, 32)
 
+    x -= 6*smooth(r, 16, 20)*smooth(y, 462, 500)
     xyz = lambda x,y,s: np.column_stack(q(x,y,s))
     v = xyz(x,y,side)
     face = Solid(v, rings(len(row), count), w.id("head"), green)
     w.parts.append(face)
     face.face = lambda P: np.ones(len(P), bool)
+    # Cross stitches over the dome, set into the centreline of the last loops.
+    if thread is not None:
+        ridge = face.v[::count]
+        for i in range(49, 62, 3):
+            normal = face.n[i*count]
+            arc = np.linspace(-1, 1, 6)
+            line = ridge[i] + K*(arc[:, None]*np.array([5, 0, 0]) + (1.2-3*arc**2)[:, None]*normal)
+            w.yarn(line, np.full(len(arc), 1.45*K), thread, "head", up=normal, around=5)
+
     face.pattern = np.column_stack([r, c, side, y])
     nostril_felt = w.cloth(plain("494831"))
     face.lit = .28
@@ -127,7 +138,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
     cheek = np.exp(-((r-10)/2.9)**2) * t**5
     fold = np.exp(-((r-6)/3.5)**2)*t**5
     upper, lower = lip*top, lip*~top
-    opened = move(8*jaw*h*~top, -19*upper+44*jaw*h*~top)
+    opened = move(8*jaw*h*~top, (-16*upper+44*jaw*h*~top)*(1-.65*t**4),
+                  -13*influence*u)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -6*upper), "lip_down":move(0, 5*lower),
                     "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
@@ -143,9 +155,9 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
         radial = xyz(depth + 3*t*t, 538-radius*c, radius*u)
         gather = smooth(r, .8, 3.8)*smooth(r,12.6,7.2)
         face.targets[key] = (radial-v-opening*opened)*gather[:,None] + move(2*cheek,2*cheek,-9*cheek*u)
-    for name, push in [("smile", move(1*fold, -6*fold, 2*u*fold)),
+    for name, push in [("smile", move(1*fold, -5*fold, 1*u*fold)),
                        ("frown", move(-4*fold, 33*fold-9*lip, -5*u*fold)),
-                       ("cheek", move(-5*cheek, -7*cheek, 4*u*cheek))]:
+                       ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
     dome = np.exp(-((y-426)/21)**2 - (side/30)**2)*smooth(x,125,90)
@@ -182,6 +194,25 @@ def make_face(w, K, q, px, green, cream, mouth, pink):
                    "bite":tuck(12,0), "round_o":tuck(6,9), "pucker":tuck(8,11),
                    "chin":tuck(5,-3)}
     w.parts.append(tip)
+
+    # The jaw joint carries the chin. Remove its swing from the sculpted
+    # opening so driving both with the same control hits the original target.
+    weight = jaw*h*~top
+    face.j[:,1] = w.id("jaw")
+    face.w[:,0], face.w[:,1] = 1-weight, weight
+    angle = .18  # FaceRig.JAW
+    pivot = w.at("jaw")
+    co = 1-weight+weight*np.cos(angle)
+    si = weight*np.sin(angle)
+    denom = co*co + si*si
+    def unswing(points):
+        result = points-pivot
+        a, b = result[:,1:].T.copy()
+        result[:,1] = (a*co-b*si)/denom
+        result[:,2] = (a*si+b*co)/denom
+        return result+pivot
+    face.targets["jaw"] = unswing(v+opened)-v
+
     def morphs(P,N,J):
         return {name:np.zeros_like(P) for name in (*face.targets, "blink_l", "blink_r")}
     return morphs, blush, forehead

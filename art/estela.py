@@ -1,6 +1,7 @@
 """Estela the stegosaurus, traced off her round 1 turnaround and face sheets.
 Run: python art/estela.py [atlas size]"""
 from workshop import *
+from estela_face import make_face, eyelids
 
 K = 0.00155  # Her side view is measured in pixels, 866 at the floor, 392 between her legs.
 w = Workshop("estela", 3072 if len(sys.argv) < 2 or not sys.argv[1].isdigit() else None, grow=1.28)
@@ -18,7 +19,7 @@ HINGE = A(*q(139, 513))
 w.bone("hips", "", q(500, 600)); w.bone("chest", "hips", q(330, 600)); w.bone("neck1", "chest", q(238, 606)); w.bone("neck2", "neck1", q(188, 570)); w.bone("head", "neck2", q(152, 528)); w.bone("jaw", "head", HINGE)
 w.bone("tail1", "hips", q(575, 590)); w.bone("tail2", "tail1", q(632, 590)); w.bone("tail3", "tail2", q(688, 588)); w.bone("tail4", "tail3", q(732, 580))
 for n, parent, x, y, side in (("leg_fl", "chest", 272, 672, -72), ("leg_fr", "chest", 272, 672, 72), ("leg_bl", "hips", 512, 620, -80), ("leg_br", "hips", 512, 620, 80)): w.bone(n, parent, q(x, y, side))
-EYE = [A(*q(96, 460, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
+EYE = [A(*q(96, 463, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
@@ -98,9 +99,8 @@ for s in (-1, 1):  # Dark spots over her hips and one shoulder.
     w.patch(body, q(548, 575, 20 * s), (0.97 * s, 0.10, 0.22), lambda a: oval(0.052, 0.108)(a) * (1 + 0.10 * np.sin(2 * a)), SPOT, turn=0.30 * s, sew=False, depth=0.10)
     w.patch(body, q(556, 520, 20 * s), (0.86 * s, 0.46, 0.18), oval(0.018, 0.036), SPOT, sew=False, depth=0.08)
     w.patch(body, q(300, 560, 30 * s), (0.95 * s, 0.25, -0.12), lambda a: oval(0.062, 0.070)(a) * (1 + 0.12 * np.sin(3 * a + 2)), SPOT, turn=0.4 * s, sew=False, depth=0.10)
-from estela_face import make_face, eyelids
 
-morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE)
+morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE, STITCH["color"])
 
 # ---------------------------------------------------------------- lids and brows
 LASH = w.cloth(plain("291e19"))
@@ -146,7 +146,7 @@ for i, (x0, slope, tall, wd) in enumerate(((208, -0.42, 52, 44), (252, -0.34, 88
     w.bone("plate%d" % i, parent, base); rim = interp(tall, (0.08, 0.22), (0.0085, 0.0125))
     f, edge_, creases = slab(base, grow_, A(1, 0, 0.30 * s), spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024))); PLATES.append((base, grow_, A(1, 0, 0), tall))
     reach = tall / 2 + 0.05; mid = base + grow_ * tall / 2
-    p = w.part(f, mid - reach, mid + reach, 2100 if tall > 0.13 else 1400, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0038, lumps=0.0010)
+    p = w.part(f, mid - reach, mid + reach, 4200 if tall > 0.13 else 2400, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0038, lumps=0.0010)
     for line in creases: w.seam(p, line, closed=True, puff=0.0006, dent=0.0026, sew=False)
 for s in (-1, 1):
     for r in (((694, 566, 10, 15), (700, 535, 20, 17), (708, 500, 31, 12.5), (714, 464, 40, 4.5)), ((738, 572, 8, 13), (752, 556, 24, 15), (778, 536, 44, 11), (802, 516, 58, 4))):
