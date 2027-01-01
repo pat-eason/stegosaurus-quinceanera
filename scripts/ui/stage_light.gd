@@ -71,9 +71,8 @@ func _init(backdrop := Color("8a5a3c")) -> void:
 		air.ssao_intensity = 5.0
 		air.ssao_power = 1.4
 		air.ssao_light_affect = 0.55
-		air.ssil_enabled = true
-		air.ssil_radius = 1.8
-		air.ssil_intensity = 0.6
+		# No screen-space bounced light: it feeds on the last frame, so one bad pixel
+		# in a fold of cloth grows into a red blot.
 	var holder := WorldEnvironment.new()
 	holder.environment = air
 	add_child(holder)

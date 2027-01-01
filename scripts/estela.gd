@@ -5,6 +5,8 @@ extends BirthdayGirl
 ## She faces local -Z and is about two tiles long, nose to tail.
 
 const PLATES := 8
+## Her legs, and which pair each steps with: corner to corner, like a trot.
+const LEGS := {"leg_fl": 1, "leg_br": 1, "leg_fr": -1, "leg_bl": -1}
 
 ## Her expressions and her talking.
 var face := FaceRig.new()
@@ -42,6 +44,9 @@ const BOW := [0.46, 1.06, 1.0, 1.0]
 const TUCK := [0.18, 0.84, 1.04, 1.0]
 const SHIVER := [0.0, 0.025, -0.012, 0.0]
 var _sorry_pose := 0
+var _turning := 0.0
+var _faced := INF
+var _hop_now := 0.0
 
 
 func _ready() -> void:
@@ -135,17 +140,18 @@ func pose(delta: float) -> void:
 		moved = 0.0
 		_speed = 0.0
 	_speed = lerpf(_speed, moved / delta, 1.0 - exp(-12.0 * delta))
-	_phase += moved * 7.0
 	stride = clampf(_speed, 0.0, 1.0)
 
 	_aims.clear()
-	# The puppeteer's hand: a big bob on each step, a slow breath when idle.
-	var swing := sin(_phase)
+	tread.act(delta)
+	_drag = (tread.lag * -8.0).limit_length(1.6)
+	var facing := global_rotation.y
+	if _faced == INF:
+		_faced = facing
+	_turning = lerpf(_turning, clampf(angle_difference(_faced, facing) / maxf(delta, 0.001), -9.0, 9.0), 1.0 - exp(-14.0 * delta))
+	_faced = facing
 	var cheer := sin(clock * 6.0) if cheering else 0.0
 	var party := absf(cheer) * 0.14
-	if on_twos:
-		# Snap through the passing pose, linger at full extension.
-		swing = clampf(swing * 1.35, -1.0, 1.0)
 	if cheering and on_twos:
 		var beat := _cheer_pose % HOP.size()
 		party = HOP[beat] * 0.14
@@ -153,21 +159,23 @@ func pose(delta: float) -> void:
 		_cheer_pose = (_cheer_pose + 1) % (2 * HOP.size())
 	else:
 		_cheer_pose = 0
-	var bob := absf(swing) * 0.11 * stride + sin(clock * 2.2) * 0.012
-	_rise = Vector3(0, bob + party, 0)
-	_lean = Vector3(0, 0, swing * 0.09 * stride + cheer * 0.12)
+	_hop_now = party
+	_rise = Vector3(0, party, 0)
+	_lean = Vector3(0, 0, cheer * 0.12)
 	if Pace.poses_per_second != Pace.SMOOTH:
 		_held = global_transform
 		skeleton.top_level = true
 		skeleton.global_transform = _held * Transform3D(Basis.from_euler(_lean), _rise)
-	aim("chest", Vector3(sin(_phase * 2.0) * 0.06 * stride, 0, 0))
-	aim("leg_fl", Vector3(swing * 0.6 * stride, 0, 0))
-	aim("leg_br", Vector3(swing * 0.6 * stride, 0, 0))
-	aim("leg_fr", Vector3(-swing * 0.6 * stride, 0, 0))
-	aim("leg_bl", Vector3(-swing * 0.6 * stride, 0, 0))
+	# Shoulders against hips on each step. Her neck leads a turn and her tail is last round.
+	var along := tread.carry(0.0)
+	var lead := clampf(_turning * 0.085, -0.34, 0.34)
+	aim("hips", tread.hips_turn * Vector3(1, 0.8, 1.6) + Vector3(0.05 * clampf(_drag.z, -1.0, 1.0), 0, 0.10 * _drag.x))
+	aim("chest", along["chest"] * Vector3(0.7, 0.8, -0.8) + Vector3(-_drag.z * 0.10, lead * 0.35, _drag.x * 0.12))
+	aim("neck2", Vector3(-_drag.z * 0.22, lead * 0.8, _drag.x * 0.14) + along["neck"])
+	aim("head", Vector3(-_drag.z * 0.20 - _drag.y * 0.12, lead * 0.7, _drag.x * 0.10) + along["head"])
 	for i in 4:
-		aim("tail%d" % (i + 1), Vector3(0, (0.0 if striking else sin(clock * 1.7 - i * 0.6) * 0.10) + tail_swing, 0))
-	aim("neck1", Vector3(sin(clock * 1.3) * 0.05, sin(clock * 0.9) * 0.10, 0))
+		aim("tail%d" % (i + 1), Vector3(0, (0.0 if striking else sin(clock * 1.7 - i * 0.6) * 0.10 - clampf(_turning * 0.075, -0.30, 0.30)) + tail_swing, 0) + along["tail1"] * 0.4)
+	aim("neck1", Vector3(sin(clock * 1.3) * 0.05 - _drag.z * 0.22, sin(clock * 0.9) * 0.10 + lead, _drag.x * 0.16))
 	# Follow the windup tween all the way to a rigid contact pose.
 	_spring_limit = 1.0
 	if on_twos and striking and not sorry:
@@ -193,17 +201,60 @@ func pose(delta: float) -> void:
 	if posing:
 		_aims.clear()
 		_spring_limit = 0.0
+	if not posing:
+		for key: String in gesture:
+			if not key.ends_with("_at"):
+				aim(key, _aims.get(key, Vector3.ZERO) + gesture[key])
 	for extra: Dictionary in [stance, hold]:
 		for bone_name: String in extra:
 			aim(bone_name, _aims.get(bone_name, Vector3.ZERO) + extra[bone_name])
 	for bone_name: String in _aims:
-		_poses[bone_name] = true
+		_poses[bone_name] = _poses.get(bone_name, Vector3.ZERO)
+	var exact := posing or sorry and on_twos # Those poses are drawn one by one.
 	for bone_name: String in _poses:
-		turn(bone_name, _aims.get(bone_name, Vector3.ZERO))
+		var goal: Vector3 = _aims.get(bone_name, Vector3.ZERO)
+		if exact or striking and bone_name.begins_with("tail"):
+			_poses[bone_name] = goal
+			_goals.erase(bone_name)
+			_rates.erase(bone_name)
+		else:
+			_poses[bone_name] = _follow(bone_name, goal, _poses[bone_name], delta)
+		turn(bone_name, _poses[bone_name])
+	_step(delta)
 	_make_a_face(delta)
 	face.act(delta)
 	if not _gown.is_empty():
 		skirt.act(delta)
+
+
+## Her body rides on four legs that stand where they were put down.
+func _step(delta: float) -> void:
+	var hips := skeleton.find_bone("hips")
+	if posing:
+		skeleton.set_bone_pose_position(hips, _rest.hips)
+		for leg: String in LEGS:
+			skeleton.set_bone_pose_position(skeleton.find_bone(leg), skeleton.get_bone_rest(skeleton.find_bone(leg)).origin)
+			turn(leg, hold.get(leg, Vector3.ZERO) + stance.get(leg, Vector3.ZERO))
+		return
+	var breath := Vector3(0, sin(clock * 2.2) * 0.006, 0)
+	_poses_at["hips"] = _follow("hips_at", tread.hips_at * Vector3(1.0, 1.1, 1.0) + breath + gesture.get("hips_at", Vector3.ZERO)
+		+ Vector3(0, clampf(_drag.y, -1.0, 1.0) * -0.04, 0), _poses_at.get("hips", Vector3.ZERO), delta)
+	skeleton.set_bone_pose_position(hips, _rest.hips + _poses_at.hips)
+	var into := skeleton.global_transform.affine_inverse()
+	for leg: String in LEGS:
+		var side: int = LEGS[leg]
+		var id := skeleton.find_bone(leg)
+		var home: Vector3 = _rest[leg]
+		var long := home.y
+		var body := skeleton.get_bone_global_pose(skeleton.get_bone_parent(id))
+		var pair := tread.pair(side)
+		var at := into * (pair * Vector3(home.x, 0, home.z) + Vector3(0, tread.raised(side) * 0.9 + _hop_now, 0))
+		var joint := body * skeleton.get_bone_rest(id).origin
+		var way := (at - joint).normalized()
+		var tipped := Quaternion(Vector3.DOWN, way) * Quaternion(Vector3.UP, clampf(angle_difference(global_rotation.y, pair.basis.get_euler().y), -0.5, 0.5))
+		skeleton.set_bone_pose_rotation(id, body.basis.get_rotation_quaternion().inverse() * tipped)
+		# The top of the leg slides a little under her gown, so the foot is always where it should be.
+		skeleton.set_bone_pose_position(id, body.affine_inverse() * (joint + (at - joint - way * long).limit_length(0.16)))
 
 
 ## Puts a mood on her face. It stays until she cheers, strikes or is sorry.
