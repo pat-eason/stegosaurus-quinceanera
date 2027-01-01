@@ -132,12 +132,12 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     cushion = np.exp(-((r-9.8)/1.9)**2)*h*top
     y -= 6*cushion
     x -= 3*cushion*smooth(r,8,10)
-    # A raised rim fading into the same green around each nostril.
-    pit = np.hypot((np.abs(side)-22)/9.5, (y-491)/9)
-    mask = smooth(x,72,49)*top
-    relief = (7*np.exp(-pit**2)-2.4*np.exp(-((pit-1.18)/.53)**2))*mask
-    y += .59*relief
-    x += .82*relief
+    # Measure the dimple on the sloping bulb before pushing it in.
+    # The tint follows the floor of the hollow even when it foreshortens.
+    pit = np.sqrt(((np.abs(side)-22)/10.5)**2 + ((x-30)/12)**2 + ((y-496)/11)**2)
+    relief = (8.5*np.exp(-pit**2)-2*np.exp(-((pit-1.23)/.54)**2))*top
+    y += .55*relief
+    x += .84*relief
 
     xyz = lambda x,y,s: np.column_stack(q(x,y,s))
     v = xyz(x,y,side)
@@ -153,11 +153,11 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
             line = ridge[i] + K*(arc[:, None]*np.array([5, 0, 0]) + (1.2-3*arc**2)[:, None]*normal)
             w.yarn(line, np.full(len(arc), 1.45*K), thread, "head", up=normal, around=5)
 
-    face.pattern = np.column_stack([r, c, side, y])
+    face.pattern = np.column_stack([r, c, pit])
     face.lit = .28
 
     def paint(pattern):
-        ring, height, lateral, level = pattern.T
+        ring, height, hollow = pattern.T
         # Follow the roll down and back under each cheek. The last part
         # of the turn mixes the two dyes rather than cutting across the pad.
         rim = .15 + .49*smooth(ring, 7.2, 12.0)
@@ -167,8 +167,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         tint = 1 + border[:,None]*(ratio-1)
         tint[jaw] /= ratio
         tint[ring < 3.65] = 1
-        hollow = ((abs(lateral)-22)/6.35)**2+((level-496)/7.0)**2
-        tint *= (1-.80*np.exp(-hollow)*smooth(ring,13,11))[:,None]
+        tint *= (1-.96*smooth(hollow,1.37,.24))[:,None]
         face.tint = tint
         return np.where(ring < 3.6, mouth, np.where(jaw, cream, green))
     face.paint = paint
