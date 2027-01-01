@@ -133,6 +133,7 @@ func _material(shape: int) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/crowd.gdshader")
 	mat.set_shader_parameter(&"fibers", Felt.fibers())
+	mat.set_shader_parameter(&"wool_scan", preload("res://models/crowd/wool.png"))
 	mat.set_shader_parameter(&"poses", _poses)
 	for column: Array in [[&"skins", 0], [&"accents", 1], [&"cloths", 2]]:
 		mat.set_shader_parameter(column[0], COLORS.map(func(set_of: Array) -> Color: return set_of[column[1]]))

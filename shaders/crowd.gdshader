@@ -15,12 +15,19 @@ const int BUTTON = 8;
 const int FRILL = 9;
 const int SHOE = 10;
 const int CONE = 11;
+const int LID = 12;
+const int NAIL = 13;
+const int SLEEVE = 14;
+const int SULK = 7;
+const int FOLD = 8;
+const int DOZE = 3;
 const int POSES = 24; // Per act.
 const int GASP = 4; // This act and the next play once, then hold.
 const int FAINT = 5;
 const int LAUGH = 6;
 
 uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
+uniform sampler2D wool_scan : repeat_enable, filter_linear_mipmap;
 uniform highp sampler2D poses : filter_nearest, repeat_disable;
 uniform vec3 skins[10] : source_color;
 uniform vec3 accents[10] : source_color;
@@ -41,6 +48,8 @@ varying flat int worn;
 varying flat vec3 dye;
 varying flat vec3 scrap;
 varying flat vec3 scrap_2;
+varying vec3 tint; // How much cream, how open to the light, how much blush.
+varying float on_head;
 varying vec3 rest_pos;
 varying vec3 rest_normal;
 
@@ -59,7 +68,9 @@ mat4 skin_at(vec4 hold, int row) {
 }
 
 void vertex() {
-	part = int(COLOR.a * 10.0 + 0.5);
+	part = int(COLOR.a * 20.0 + 0.5);
+	tint = COLOR.rgb;
+	on_head = CUSTOM1.w;
 	int look = int(INSTANCE_CUSTOM.z + 0.5);
 	int palette = look % 10;
 	int outfit = look / 10 % 10;
@@ -75,10 +86,14 @@ void vertex() {
 	scrap = cloths[palette] * (0.86 + 0.28 * luck);
 	scrap_2 = mix(scrap, accents[palette], luck < 0.36 ? 0.28 : 0.86);
 	dye = COLOR.rgb;
+	bool sculpted = part == BODY || part == SKIN || part == SHOE || part == FRILL || part == LID || part == NAIL || part == SLEEVE;
+	if (!sculpted) tint = vec3(0.0, 1.0, 0.0);
 	if (part == BODY || part == SKIN) dye = skins[felt];
 	else if (part == MUZZLE) dye = mix(skins[felt], cream, 0.30);
-	else if (part == SHOE) dye = cloths[palette] * 0.55;
-	else if (part == FRILL || part == CLOTH) dye = scrap;
+	else if (part == SHOE) dye = skins[felt] * 0.93;
+	else if (part == LID) dye = mix(skins[felt] * 0.82, accents[palette], outfit == 3 ? 0.7 : 0.0);
+	else if (part == NAIL) dye = cream;
+	else if (part == FRILL || part == CLOTH || part == SLEEVE) dye = scrap;
 	else if (part == ACCENT) dye = accents[felt];
 	else dye = mix(dye / 12.92, pow((dye + 0.055) / 1.055, vec3(2.4)), step(0.04045, dye));
 
@@ -118,7 +133,7 @@ void vertex() {
 				VERTEX.y = mix(CUSTOM0.y, VERTEX.y, 0.68);
 			}
 		} else if (detail == 5) {
-			VERTEX.y += (luck - 0.24) * abs(VERTEX.x) * 0.32;
+			VERTEX.y += (luck - 0.35) * abs(VERTEX.x) * 0.30;
 		}
 	}
 	rest_pos = VERTEX;
@@ -140,6 +155,26 @@ void vertex() {
 	bool once = act == GASP || act == FAINT;
 	at = once && at >= 24.0 ? 12.0 + mod(at, 12.0) : mod(at, 24.0);
 	int first = first_row + act * POSES;
+	if (part == LID) {
+		// Lids carry the mood, and blink now and then.
+		float drop = 0.02 + 0.34 * luck;
+		if (outfit == 4) drop += 0.16;
+		if (act == SULK || act == FOLD) drop = 0.55;
+		else if (act == DOZE) drop = mix(0.5, 1.45, min(1.0, mod(at, 24.0) / 14.0));
+		else if (act == LAUGH) drop = 1.35;
+		else if (act == GASP) drop = at < 2.0 ? 1.4 : -0.45;
+		else if (act == FAINT) drop = 1.45;
+		if (mod(floor(now) + floor(luck * 91.0), 41.0) < 1.0) drop = 1.4;
+		vec3 from = VERTEX - CUSTOM0.xyz;
+		float cd = cos(drop);
+		float sd = sin(drop);
+		VERTEX = CUSTOM0.xyz + vec3(from.x, from.y * cd + from.z * sd, from.z * cd - from.y * sd);
+		NORMAL = vec3(NORMAL.x, NORMAL.y * cd + NORMAL.z * sd, NORMAL.z * cd - NORMAL.y * sd);
+	}
+	// Brows shoot up with a fright, and the scowl goes out of them.
+	if (CUSTOM0.w < -4.5 && CUSTOM0.w > -5.5 && (act == GASP || act == LAUGH || act == 2)) {
+		VERTEX.y += 0.014 + (0.085 - abs(VERTEX.x)) * (act == GASP ? 0.55 : 0.25);
+	}
 	mat4 bones = skin_at(CUSTOM1, first + int(at));
 	float between = fract(at);
 	if (between > 0.001) { // Only when players choose smooth motion.
@@ -163,7 +198,7 @@ void vertex() {
 		vec2 off = aim.xy + 0.16 * vec2(sin(rattle), cos(rattle * 1.7));
 		off *= min(1.0, 1.0 / max(length(off), 0.001));
 		VERTEX.xy += off * CUSTOM0.w * 0.44;
-		VERTEX.z += dot(off, off) * CUSTOM0.w * 0.09;
+		VERTEX.z += dot(off, off) * CUSTOM0.w * 0.11;
 	}
 	VERTEX = yaw * (bones * vec4(VERTEX, 1.0)).xyz;
 	// Compress the shoe soles and the back of a wide skirt on landing.
@@ -175,12 +210,14 @@ void fragment() {
 	vec3 n = abs(rest_normal);
 	vec2 flat_pos = n.y > max(n.x, n.z) ? rest_pos.xz : (n.x > n.z ? rest_pos.zy : rest_pos.xy);
 	vec3 wool = texture(fibers, flat_pos * 1.7).rgb;
+	float grain = texture(wool_scan, flat_pos * 2.6).r - 0.5;
 	vec3 base = dye;
 	if (part == BODY) {
-		float front = abs(UV.x - 0.5);
+		float around = atan(rest_pos.x, -rest_pos.z) / TAU + 0.5;
+		float front = abs(around - 0.5);
 		float y = rest_pos.y;
 		float bib = 0.095 - front;
-		base = mix(base, cream, smoothstep(-0.01, 0.01, bib));
+		base = mix(base, cream, tint.r);
 		float top = 0.56;
 		float hem = 0.21;
 		if (worn == 2 || worn == 5) top = min(0.58, 0.39 + 2.1 * front);
@@ -188,21 +225,26 @@ void fragment() {
 		if (worn == 3) hem = 0.08;
 		if (worn == 4) hem = 0.37 + front * 0.3;
 		float edge = min(top - y, y - hem);
-		vec2 check = abs(fract(vec2(UV.x * 10.0, y * 10.0)) - 0.5);
+		vec2 check = abs(fract(vec2(around * 16.0, y * 14.0)) - 0.5);
 		float weave = 0.5 * (step(check.x, 0.25) + step(check.y, 0.25));
 		if (worn == 2 || worn == 7) weave = max(step(edge, 0.022), step(front, 0.008));
 		else if (worn == 4) weave = step(check.x, 0.14);
 		else if (worn == 3) {
-			weave = step(dot(check, check), 0.043);
+			weave = step(dot(check, check), 0.030);
 			if (y < 0.12 || abs(y - 0.34) < 0.02) weave = 1.0;
 			else if (y < 0.17 || abs(y - 0.34) < 0.042) weave = 0.0;
 		}
 		if (y < hem) base = scrap * 0.64;
 		base = mix(base, mix(scrap, scrap_2, weave), step(0.0, edge));
-		float thread = step(abs(edge), 0.008) * step(abs(fract(UV.x * 16.0) - 0.5), 0.3);
+		float thread = step(abs(edge), 0.008) * step(abs(fract(around * 24.0) - 0.5), 0.3);
 		if (y > top) thread = max(thread, step(abs(bib), 0.008) * step(fract(y * 18.0), 0.55));
 		base = mix(base, cream, thread);
 		if ((worn == 2 || worn == 6) && abs(y - 0.54) < 0.024 + front * 0.42 && front < 0.082) base = scrap_2;
+	} else if (part == SKIN) {
+		base = mix(base, cream, tint.r);
+		base = mix(base, vec3(0.90, 0.26, 0.30), tint.b * (worn == 3 || worn == 4 ? 0.62 : 0.30));
+		// Estela's family stitch, up over the dome.
+		if (on_head > 0.0 && abs(rest_pos.x) < 0.0045 && rest_pos.y > on_head * 0.0 && tint.r < 0.1 && rest_normal.y > 0.45 && fract((rest_pos.y - rest_pos.z) * 26.0) < 0.6) base = cream;
 	} else if (part == CONE) {
 		base = mix(base, cream, step(abs(UV.y - 0.35), 0.034));
 	} else if (part == MUZZLE) {
@@ -211,7 +253,7 @@ void fragment() {
 		vec2 d = abs(UV);
 		if (abs(d.x - d.y) < 0.18 && max(d.x, d.y) < 0.5) base *= 0.10;
 	} else if (part == FRILL) {
-		base = mix(scrap_2, base, step(0.21, UV.y) * step(UV.y, 0.32));
+		base = mix(scrap_2, base, tint.r);
 	}
 	if (part == EYE || part == PUPIL) {
 		vec2 fleck = UV - vec2(0.29, 0.32);
@@ -221,7 +263,8 @@ void fragment() {
 		ROUGHNESS = 1.0;
 	} else {
 		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-		ALBEDO = base * (1.08 + (wool.r - 0.5) * 0.70 + (wool.g - 0.5) * 0.29) * (1.0 + rim * 0.20);
+		float open = mix(0.34, 1.0, smoothstep(0.1, 0.95, tint.g));
+		ALBEDO = base * (1.06 + grain * 0.95 + (wool.g - 0.5) * 0.16) * (1.0 + rim * 0.28) * mix(vec3(1.0, 0.86, 0.84) * open, vec3(1.0), open);
 		ROUGHNESS = 1.0;
 	}
 }
