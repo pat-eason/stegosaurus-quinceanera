@@ -137,8 +137,15 @@ def skirt(piece, size):
             curl = g.N(t,v)*(.040*tip**2*rolled*envelope)[...,None]
             curl[...,1] = -.008*tip**2*(1-rolled)
             P += curl
+            # Tuck each crease into its shadow through the full drop.
+            P[...,1] += (.015*rolled-.006)*tip*envelope
+            if n == "gold2":
+                P[...,1] += .019*np.sin(np.pi*tip)*envelope
         else:
             tip = np.linspace(0,1,r)[:,None]**2
+            if n.startswith("net1"):
+                # Hold the first net above the deep gold folds.
+                P[...,1] += tip*.019
             P[...,1] -= tip*(.012+.009*np.sin(t*75))
             # The net expands from inside the lip. The upper part sits
             # well inside the hoop to keep the mesh out of the sequins.
@@ -178,6 +185,23 @@ def skirt(piece, size):
         if n != "top":
             blossoms(g,P,N,J,W,p["out"],(ROSE,PEACH),METAL,.033,.275)
         scatter(g,P,N,J,W,METAL,24 if n=="top" else 34,.0078,.003)
+    # The return is seen from the inside when she lifts her foot.
+    # Close the curve behind the heels with two gathered petticoats.
+    for i, (top, bottom, z) in enumerate(((.32,.045,.48),(.26,.042,.506))):
+        run, relief, _ = gathers(2.45,17,14,.32,81+i)
+        t = (2*run-1)*.38
+        u = np.linspace(0,1,10)[:,None]
+        x = (.300+.110*u)*t/.38
+        y = top+(bottom-top)*u + (.008*np.sin(62*t)+.012*np.cos(38*t))*u
+        back = z-.046*(t/.38)**2+.076*u - relief*(.18+.36*u)
+        grid = np.stack([x,y,back],-1)
+        t,v = np.broadcast_arrays(t,.40+u*.59)
+        # Stitch the header to the inside of the hoop.
+        anchor = g.D(t,v,-.009)
+        room(anchor,t,v)
+        grid += (anchor-grid)*(1-smooth(u,0,.40))[...,None]
+        j,w = g.weigh(grid,t,v)
+        net(g,grid,relief,NET_DEEP,NET,w_.at("hips"),j,w,sheer=bool(i))
     returns(g)
     sash(g)
     return g
@@ -189,7 +213,8 @@ def returns(g):
         # These flounces are seen through the armhole. Carry the upper
         # ends into the lining, and turn the free edge back round the leg.
         for start, end, material, tint in (
-                (.02, .98, "gauze", NET_DEEP), (.47, .89, "sheer", GOLD),
+                (.02, .95, "gauze", NET_DEEP), (.44, .86, "sheer", GOLD),
+                (.64, 1.0, "net", NET),
                 (.21, .64, "net", NET), (.05, .47, "sheer", SHEER)):
             run, depth, _ = gathers(2.5,9,14,.28,11)
             u = np.linspace(0,1,12)[:,None]
@@ -210,6 +235,8 @@ def returns(g):
             grid[...,1] += (.010*np.sin(32*run)+.007*np.sin(55*run))*u
             grid[...,1] = np.maximum(grid[...,1]-.035*u,.035)
             grid[...,2] -= .032*smooth(run,.21,0)*u
+            grid[...,2] -= .019*smooth(run,.32,0)*u**2
+            grid[...,1] += .018*smooth(run,.27,0)*u
             # Use the columns beside the hind feet as the facing turns back.
             t,v = np.broadcast_arrays(sign*(.8-.37*run),v)
             j,w = g.weigh(grid,t,v)
@@ -250,14 +277,14 @@ def shoulders(g):
     for h in np.linspace(-1, 1, 13):
         gather = .0035*np.sin(9*h+6*t) + .002*np.sin(15*h-23*t)
         cap = np.exp(-((abs(t)-.48)/.19)**2)
-        cloth.append(mid + h*(.017+.021*cap)[:,None]*width
+        cloth.append(mid + h*(.015+.021*cap)[:,None]*width
                      + n*(.011*(1-h*h)+gather+.009*cap)[:,None])
     G = np.stack(cloth)
     # Roll the back edge over the crown of each armhole. The extra
     # depth is in the outside pleat, leaving the front of the bib low.
     a = np.linspace(-1,1,13)[:,None]
     drape = smooth(-a,-.25,1)*np.exp(-((abs(t)-.55)/.135)**2)
-    G += drape[...,None]*np.stack([.040*np.sign(t),-.015+0*t,.021+0*t],1)
+    G += drape[...,None]*np.stack([.040*np.sign(t),-.014+.005*np.sin(66*t),.022+0*t],1)
     j,w = w_.weigh(girl.body, G.reshape(-1,3))
     g.sheet("ribbon", G, ROSE, w_.at("chest"), j=j, w=w)
     for row in (0,-1):
