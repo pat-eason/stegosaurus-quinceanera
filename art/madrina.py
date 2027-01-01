@@ -122,10 +122,10 @@ for a0 in np.linspace(0, 2 * np.pi, 21)[:-1]: w.lump("neck", (0.116 * np.sin(a0)
 
 # ---------------------------------------------------------------- the hat, with a slice of cake, a garden and a plume
 U = unit(A(-0.36, 0.84, 0.30)); X = unit(A(1, 0, 0) - U * U[0]); F_ = np.cross(X, U); F_ = F_ if F_[2] < 0 else -F_; B = np.stack([X, U, F_], 1); C = A(-0.006, 0.970, 0.040)
-disc = lambda P: (lambda Q: smin(smax(np.abs(Q[:, 1] - 0.10 * np.hypot(Q[:, 0], Q[:, 2]) ** 1.0 * 0 - 0.25 * Q[:, 0] ** 2) - 0.0085, np.hypot(Q[:, 0] / 1.06, Q[:, 2]) - 0.243, 0.008), smax((((Q[:, 0] / 0.110) ** 2 + (Q[:, 2] / 0.105) ** 2 + (Q[:, 1] / 0.080) ** 2) ** 0.5 - 1) * 0.08, -Q[:, 1], 0.006), 0.02))((P - C) @ B)
+disc = lambda P: (lambda Q: smin(smax(np.abs(Q[:, 1] - 0.10 * np.hypot(Q[:, 0], Q[:, 2]) ** 1.0 * 0 - 0.25 * Q[:, 0] ** 2) - 0.0085, np.hypot(Q[:, 0] / 1.06, Q[:, 2]) - 0.226, 0.008), smax((((Q[:, 0] / 0.110) ** 2 + (Q[:, 2] / 0.105) ** 2 + (Q[:, 1] / 0.080) ** 2) ** 0.5 - 1) * 0.08, -Q[:, 1], 0.006), 0.02))((P - C) @ B)
 p = w.part(disc, C - 0.27, C + 0.27, 4200, [(w.id("hat"), C, C + U * 0.01)], HAT, voxel=0.0046, lumps=0.0014); k = np.linspace(0, 2 * np.pi, 160, endpoint=False); rim = np.stack([1.06 * np.sin(k), 0 * k, np.cos(k)], 1)
 under = lambda r, side: C + (rim * r + A(0, 1, 0) * (0.25 * (rim[:, :1] * r) ** 2 + side * 0.0085)) @ B.T
-for side in (-1, 1): w.seam(p, under(0.229, side), closed=True, slant=1.57, gap=0.0165, length=0.0105, thick=0.0017, color=tuple(hexa("e6cf9a")))
+for side in (-1, 1): w.seam(p, under(0.212, side), closed=True, slant=1.57, gap=0.0165, length=0.0105, thick=0.0017, color=tuple(hexa("e6cf9a")))
 at = lambda x, z, lift=0.0: C + B @ A(x, np.sqrt(max(1 - (x / 0.110) ** 2 - (z / 0.105) ** 2, 0)) * 0.080 + 0.25 * x * x * (np.hypot(x, z) > 0.1) + 0.006 + lift, z)
 cake_at = C + B @ A(0.012, 0.050, 0.120); Bc = np.stack([X, U, F_], 1); S_ = 0.082
 for o, r, cloth_ in ((0.10, 0.10, PINK), (0.26, 0.05, CREAM), (0.42, 0.11, ROSE), (0.60, 0.09, CREAM), (-0.04, 0.05, BRASS)): w.part(lambda P, o=o, r=r: (lambda Q: smax(smax(np.abs(Q[:, 1] - o * S_ * 1.25) - r * S_ * 1.25, np.abs(Q[:, 2]) - 0.40 * S_ * (1.12 if r < 0.1 else 1), 0.005), np.abs(Q[:, 0]) - 0.52 * S_ * (1.12 if r < 0.1 else 1), 0.005))((P - cake_at) @ Bc), cake_at - 0.115, cake_at + 0.115, 300, [(w.id("hat"), C, C + U * 0.01)], cloth_, voxel=0.0030, lumps=0.0003)

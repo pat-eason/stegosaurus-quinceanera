@@ -7,14 +7,14 @@ class Mastermind(Small):
     ARM = ((0.168, 0.365, 0.0), (0.212, 0.290, -0.012), (0.232, 0.225, -0.030)); TAIL = ((0, 0.20, 0.16), (0, 0.185, 0.215), (0, 0.205, 0.260)); FOOT = (0.108, 0.10, 0.0)
 
 w = Mastermind("cousin0", "c4607a", "ec9aaa", "e8b0a8")
-w.skin, w.belly = w.looped("c25a78", "ee9db0", 0.45, (1.04, 0.98, 1.0), (0.97, 0.99, 1.02)), w.looped("dc8f98", "f6c4c0", 0.42)
+w.skin, w.belly = w.looped("cc6484", "f4a8ba", 0.45, (1.04, 0.98, 1.0), (0.97, 0.99, 1.02)), w.looped("dc8f98", "f6c4c0", 0.42)
 CORAL, GLOW, VELVET, SHIRT, WOOD, TEAL = w.looped("dc5c3e", "f79a74", 0.4), w.looped("e8894a", "fbbf84", 0.45), w.cloth(plain("0f4f5c", "2f8890")), w.felted("f2e6d0", 0.25), w.cloth(wood("c08c50")), w.looped("1f6a74", "5aa6aa", 0.4)
 DOTS = w.cloth(spotted("1f6c78", "f6ecd8", 0.0420))
 
 w.stand([(0, 0.560, 0.030, 0.110), (0, 0.470, 0.010, 0.120), (0, 0.400, 0.004, 0.150), (0, 0.310, 0.000, 0.176), (0, 0.210, 0.002, 0.200), (0, 0.190, 0.002, 0.150)], w.skin, flat=0.92, tris=2200); w.legs(w.skin)
 # Breeches: a velvet balloon with two cuffs.
 def legs_(P): return np.minimum(ball((0.100, 0.150, 0.0), (0.124, 0.088, 0.135))(P), ball((-0.100, 0.150, 0.0), (0.124, 0.088, 0.135))(P))
-def breeches(P): a = np.arctan2(P[:, 0], -P[:, 2]); return smax(smin(w.trunk(P) - 0.020, legs_(P), 0.035) - 0.0035 * np.cos(17 * a) * np.clip(1 - np.abs(P[:, 1] - 0.2) / 0.12, 0, 1), np.maximum(P[:, 1] - 0.292, 0.088 - P[:, 1]), 0.014)
+def breeches(P): a = np.arctan2(P[:, 0], -P[:, 2]); return smax(-ball((0, 0.070, 0), (0.030, 0.075, 0.300))(P), smax(smin(w.trunk(P) - 0.020, legs_(P), 0.035) - 0.0035 * np.cos(17 * a) * np.clip(1 - np.abs(P[:, 1] - 0.2) / 0.12, 0, 1), np.maximum(P[:, 1] - 0.292, 0.088 - P[:, 1]), 0.014), 0.016)
 p = w.part(breeches, (-0.26, 0.06, -0.24), (0.26, 0.32, 0.24), 5200, [(w.id("hips"), A(0, 0.2, 0), A(0, 0.28, 0))], VELVET, voxel=0.0052); a = np.linspace(0, 2 * np.pi, 90, endpoint=False)
 for s in (-1, 1): w.seam(p, lay(breeches, np.tile(A(0.102 * s, 0.108, 0), (90, 1)), np.stack([np.sin(a), 0 * a, -np.cos(a)], 1), far=0.18), closed=True, slant=0.0, gap=0.0190, length=0.0120, thick=0.0022, color=TWINE)
 w.seam(p, w.around(0 * a + 0.279, a, breeches), closed=True, slant=0.0, gap=0.0190, length=0.0120, thick=0.0022, color=TWINE)
@@ -24,9 +24,9 @@ def frillet(y0, out, deep, half=np.pi, waves=17, tall=0.03):  # A gathered colla
     w.part(f, (-0.26, y0 - tall - 0.02, -0.26), (0.26, y0 + 0.02, 0.26), 2600, [(w.id("chest"), A(0, y0, 0), A(0, y0 + 0.01, 0))], SHIRT, voxel=0.0046, lumps=0.0003)
 frillet(0.440, 0.034, 0.008)
 for i in range(4):  # The jabot: four ruffles, one over the other.
-    y0 = 0.362 - 0.030 * i; c = w.around(A(y0), A(0.0), shirt)[0]; f = lambda P, y0=y0, c=c: (lambda k: smax(np.abs(P[:, 2] - c[2] + 0.010 + 0.022 * k + 0.0085 * k * np.cos(P[:, 0] * 105 + y0 * 90)) * 0.68 - 0.0040, np.maximum(np.abs(P[:, 0]) - 0.052 - 0.010 * k, np.maximum(P[:, 1] - y0, y0 - 0.044 - P[:, 1])), 0.004))(np.clip((y0 - P[:, 1]) / 0.044, 0, 1))
+    y0 = 0.345 - 0.028 * i; c = w.around(A(y0), A(0.0), shirt)[0]; f = lambda P, y0=y0, c=c: (lambda k: smax(np.abs(P[:, 2] - c[2] + 0.010 + 0.022 * k + 0.0125 * k * np.cos(P[:, 0] * 105 + y0 * 90)) * 0.68 - 0.0040, np.maximum(np.abs(P[:, 0]) - 0.052 - 0.010 * k, np.maximum(P[:, 1] - y0, y0 - 0.044 - P[:, 1])), 0.004))(np.clip((y0 - P[:, 1]) / 0.044, 0, 1))
     w.part(f, c - A(0.08, 0.07, 0.06), c + A(0.08, 0.02, 0.04), 1100, [(w.id("chest"), c, c + A(0, .01, 0))], SHIRT, voxel=0.0042, lumps=0.0003)
-c = w.around(A(0.380), A(0.0), shirt)[0]; w.bow("chest", c + A(0, 0, -0.022), (0, 0.15, -1), 0.060, TEAL, fat=0.24)
+c = w.around(A(0.362), A(0.0), shirt)[0]; w.bow("chest", c + A(0, 0, -0.022), (0, 0.15, -1), 0.060, TEAL, fat=0.24)
 for s in (-1, 1):
     c = A(0.178 * s, 0.365, 0.0); w.part(lambda P, c=c, s=s: smax(ball(c, (0.078, 0.066, 0.078))(P) - 0.004 * np.cos(9 * np.arctan2(P[:, 2], P[:, 1] - c[1])), (P - c) @ unit(A(0.75 * s, -0.66, 0)) - 0.046, 0.006), c - 0.10, c + 0.10, 1400, [(w.id("arm%d_1" % s), c, c + A(0, .01, 0))], SHIRT, voxel=0.0046)
     y = np.linspace(0.248, 0.418, 9); strap = w.around(y, s * np.interp(y, (0.25, 0.42), (0.70, 0.86)), lambda P: w.trunk(P) - 0.022); back = w.around(y[::-1], s * (np.pi - np.interp(y[::-1], (0.25, 0.42), (0.03, 0.66))), lambda P: w.trunk(P) - 0.022); over = (strap[-1] + back[0]) / 2 + A(0, 0.022, 0)
@@ -37,10 +37,10 @@ t = Chain([(0, 0.215, 0.130, 0.075), (0, 0.190, 0.205, 0.058), (0, 0.205, 0.255,
 for u, l in ((0.075, 0.030), (0.115, 0.026), (0.150, 0.020)): c, d = t.ray(A(u), A(0.0)); q = lay(t, t.ray(A(u), A(0.0))[0], np.tile(unit(A(0, 1, 0.25)), (1, 1)), far=0.15)[0]; w.lump("tail2", q + A(0, l * 0.5, 0.004), (0.008, l, l * 0.7), CORAL, 200, voxel=0.0040)
 
 # ---------------------------------------------------------------- a round head with a frill like a flower
-K_ = 0.00225; EYE = ((104, 459, 34.5), 20.5); AT = (0, 0.600, -0.105)
-w.kin_face(AT, K_, head_of(crown=((150, 466, 0), (74, 80, 84)), snout=((88, 494, 0), (38, 33, 36)), jaw=((104, 503, 0), (52, 40, 50)), cheek=((116, 496, 58), (38, 38, 32)), bridge=((92, 474, 0), (33, 33, 19)), eye=EYE), EYE, [(13, 420), (20, 414), (27, 412), (34, 413), (40, 418), (46, 425)], w.felted("4a2a28", 0.4), girth=(3.0, 4.6, 5.2, 5.0, 4.0, 2.6))
+K_ = 0.00225; EYE = ((104, 459, 35.0), 23.5); AT = (0, 0.600, -0.105)
+w.kin_face(AT, K_, head_of(crown=((166, 466, 0), (98, 80, 84)), snout=((66, 498, 0), (52, 36, 48)), jaw=((92, 512, 0), (68, 42, 56)), cheek=((122, 496, 57), (48, 38, 32)), bridge=((94, 474, 0), (36, 33, 20)), eye=EYE), EYE, [(13, 420), (20, 414), (27, 412), (34, 413), (40, 418), (46, 425)], w.felted("4a2a28", 0.4), girth=(3.0, 4.6, 5.2, 5.0, 4.0, 2.6), stretch=(0.72, 1.0, 1.0))
 w.cord("head", [(0, 0.560, -0.215, 0.027), (0, 0.588, -0.232, 0.0245), (0, 0.616, -0.243, 0.0165), (0, 0.638, -0.248, 0.006)], w.NAIL, 700, lumps=0.0010)
-for s in (-1, 1): w.cord("head", [(0.072 * s, 0.710, -0.110, 0.034), (0.076 * s, 0.742, -0.125, 0.030), (0.080 * s, 0.772, -0.137, 0.020), (0.081 * s, 0.796, -0.143, 0.007)], w.NAIL, 800, lumps=0.0010)
+for s in (-1, 1): w.cord("head", [(0.082 * s, 0.728, -0.085, 0.034), (0.087 * s, 0.762, -0.098, 0.030), (0.091 * s, 0.793, -0.110, 0.020), (0.092 * s, 0.816, -0.116, 0.007)], w.NAIL, 800, lumps=0.0010)
 fc = A(0, 0.600, 0.060)
 def span(a): return 0.246 + 0.044 * (1 - np.abs(2 * ((np.abs(a) / 0.522 + 0.5) % 1.0) - 1) ** 1.1)  # Five pointed petals a side.
 for s in (-1, 1):  # Each half has its own bone, so the frill can flare.

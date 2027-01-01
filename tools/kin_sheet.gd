@@ -16,10 +16,12 @@ func _initialize() -> void:
 	cam.current = true
 	cam.fov = 17.0
 	await process_frame
-	var who: Kin = load("res://scripts/%s.gd" % args[0]).new()
+	var who: Kin = Cousin.create(int(args[0].right(1))) if args[0].begins_with("cousin") else load("res://scripts/%s.gd" % args[0]).new()
 	who.posing = true
 	root.add_child(who)
 	RenderingServer.render_loop_enabled = false # Needs --fixed-fps.
+	if who is Cousin:
+		who.scale = Vector3.ONE
 	for i in 30: await process_frame
 	var board := Image.create(640 * 4, 640 * 3, false, Image.FORMAT_RGB8)
 	var at := 0

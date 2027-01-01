@@ -23,7 +23,7 @@ func _ready() -> void:
 	face.moods.merge(OWN, true)
 	for feeling: StringName in face.moods: # Heavy painted lids and rouge, whatever she feels.
 		face.moods[feeling] = face.moods[feeling].duplicate()
-		face.moods[feeling].blush = 0.45
+		face.moods[feeling].blush = 0.45 * (0.25 if face.moods[feeling].get("round_o", 0.0) > 0.3 else 1.0) # A round mouth pulls the cheeks in.
 		face.moods[feeling].lid = minf(float(face.moods[feeling].get("lid", 0.0)) + 0.36, 1.02)
 	merge_parts()
 	flop("crest", "crest", 0.14, 2.6, 0.24, 0.05, SkeletonModifier3D.BONE_DIRECTION_PLUS_Z)

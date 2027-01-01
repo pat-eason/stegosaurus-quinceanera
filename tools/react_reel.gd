@@ -1,6 +1,7 @@
 extends SceneTree
 ## Films one relative's face moving through moods, then the whole figure turning
 ## and hopping, to see what joins in: mustaches, hairpins, shawls.
+## A mood written "talk:happy" has them say a line while they feel it.
 ## godot --path . --resolution 640x640 --fixed-fps 24 --script res://tools/react_reel.gd -- <class file> <folder> <turn> <mood,mood,...> [every nth frame]
 
 const BEAT := 34 ## Frames for each mood.
@@ -9,7 +10,7 @@ const BEAT := 34 ## Frames for each mood.
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	root.msaa_3d = Viewport.MSAA_4X
-	root.scaling_3d_scale = 1.25
+	root.scaling_3d_scale = 1.0
 	load("res://tools/girl_studio.gd").light(root)
 	var cam := Camera3D.new()
 	root.add_child(cam)
@@ -27,8 +28,12 @@ func _initialize() -> void:
 	cam.look_at(middle)
 	var at := 0
 	for feeling in args[3].split(","):
+		var talks: bool = feeling.begins_with("talk")
+		if talks: # As in "talk:happy".
+			who.say("Mi niña bonita! Your gown is so beautiful, I may weep.")
+			feeling = feeling.trim_prefix("talk:")
 		who.face.mood = StringName(feeling)
-		for i in BEAT:
+		for i in BEAT * (3 if talks else 1):
 			at = await _shoot(args[1], at, nth)
 	# Back off for the cloth: a turn each way, then two hops.
 	who.face.mood = &"delighted"

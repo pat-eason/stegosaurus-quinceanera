@@ -11,7 +11,7 @@ const LOOKS := [{"mood": &"gracious"}, {"mood": &"modest"}, {"mood": &"expectant
 	{"mood": &"touched"}, {"mood": &"laughing"}, {"mood": &"delighted"}, {"mood": &"rest", "hold": {"pucker": 1.0, "jaw": 0.16, "up": 0.4, "smile": -0.3}}]
 const OWN := {
 	&"gracious": {"smile": 0.60, "cheek": 0.30, "lid": 0.40, "up": 0.10, "look": Vector2(0.7, 0.0)},
-	&"modest": {"smile": 0.50, "cheek": 0.35, "lid": 1.02, "up": 0.30},
+	&"modest": {"smile": 0.50, "cheek": 0.35, "lid": 1.02, "under": 0.94, "up": 0.30},
 	&"expectant": {"smile": 0.70, "cheek": 0.30, "lid": 0.20, "up": 0.55, "outer": 0.25, "look": Vector2(0.5, 0.1)},
 	&"touched": {"smile": 0.40, "press": 0.2, "lid": 0.12, "inner": 1.0, "up": 0.35, "outer": -0.4, "under": 0.3},
 	&"wronged": {"frown": 0.85, "lid": 0.25, "inner": 0.8, "up": 0.2, "furrow": 0.6, "jaw": 0.10},
@@ -25,9 +25,10 @@ func _ready() -> void:
 	face.moods.merge(OWN, true)
 	for feeling: StringName in face.moods: # Powdered and rouged, whatever she feels.
 		face.moods[feeling] = face.moods[feeling].duplicate()
-		face.moods[feeling].blush = 0.8
+		face.moods[feeling].blush = 0.8 * (0.25 if face.moods[feeling].get("round_o", 0.0) > 0.3 else 1.0) # A round mouth pulls the cheeks in.
 		face.moods[feeling].lid = minf(float(face.moods[feeling].get("lid", 0.0)) + 0.14, 1.02)
 	merge_parts()
+	skeleton.set_bone_pose_scale(skeleton.find_bone("head"), Vector3.ONE * 1.13) # Her sheet gives her a grand head.
 	flop("hat", "hat", 0.10, 4.0, 0.3, 0.0)
 	flop("feather", "feather", 0.22, 1.4, 0.16, 0.1)
 	flop("skirt", "skirt", 0.3, 2.4, 0.25, 0.0, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)

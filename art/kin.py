@@ -53,7 +53,8 @@ class Kin(Relative):
         self.bone("jaw", "head", q(134, 513)); self.eyes = [A(*q(ex, ey, es * s)) for s in (-1, 1)]; ways = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
         for s, n in ((-1, "l"), (1, "r")):
             e = self.eyes[(s + 1) // 2]; self.bone("lid_" + n, "head", e); self.bone("under_" + n, "head", e)
-            self.bone("brow_" + n, "head", q(ex, ey - 45, 36 * s)); self.bone("brow_in_" + n, "brow_" + n, q(ex - 4, ey - 49, 24 * s)); self.bone("brow_out_" + n, "brow_" + n, q(ex + 12, ey - 37, 52 * s))
+            h = 1.0 if er > 19 else er / 24.5  # Small eyes, small brows.
+            self.bone("brow_" + n, "head", q(ex, ey - 45 * h, 36 * h * s)); self.bone("brow_in_" + n, "brow_" + n, q(ex - 4 * h, ey - 49 * h, 24 * h * s)); self.bone("brow_out_" + n, "brow_" + n, q(ex + 12 * h, ey - 37 * h, 52 * h * s))
         self.MOUTH, self.TONGUE = self.felted(mouth, 0.45), self.felted(tongue, 0.30)
         self.morphs, self.blush, self.forehead = make_face(self, K, q, px, self.skin, self.belly, self.MOUTH, self.TONGUE, STITCH["color"] if stitches else None)
         if stitches:  # Cream stitches from between the eyes up over the dome.
@@ -104,7 +105,12 @@ class Kin(Relative):
         d = P - at; v = -(d @ up); k = np.clip(v / long, 0, 1); u = d @ x - s * size * (0.10 + 0.55 * k); w_ = size * (0.10 + 0.22 * k); end = v - long + 0.9 * np.abs(u)
         return smax(np.abs(d @ n - size * 0.10 * np.sin(k * 5 + s)) * 0.8 - 0.0045 - 0.01 * size, np.maximum(np.maximum(np.abs(u) - w_, -v), end) * 0.75, 0.004)
 
-    def finish(self): super().finish(morphs=self.morphs, blush=self.blush)
+    def finish(self):
+        # Necks and collars stay out of an open mouth.
+        q = self.q; c = A(*q(62, 520)); room = ball(c, np.abs(A(*q(112, 520 - 27, 37)) - c)[[0, 1, 2]])
+        for p in self.parts:
+            if getattr(p, "tris", 0) >= 2000 and not hasattr(p, "pattern") and p.shape(c[None])[0] < 0.06: p.shape = lambda P, old=p.shape: smax(old(P), -room(P), 0.012)
+        super().finish(morphs=self.morphs, blush=self.blush)
 
     # ------------------------------------------------ trimmings in yarn and metal
     def sewn(self, part, line, **more): self.seam(part, line, **{**STITCH, **more})

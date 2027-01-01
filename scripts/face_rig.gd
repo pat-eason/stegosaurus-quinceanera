@@ -43,6 +43,8 @@ const TUCK := deg_to_rad(50.0)
 
 ## The moods this face knows. A character can add their own.
 var moods: Dictionary = MOODS.duplicate()
+## What the mouth does for each sound. Somebody with a mustache needs bigger ones.
+var sounds: Dictionary = SOUNDS.duplicate()
 var mood := &"rest"
 ## Mixes a second mood in, from 0 to 1.
 var also := &"rest"
@@ -119,7 +121,7 @@ func act(delta: float) -> void:
 	var accent := 0.0
 	if is_talking():
 		var at := int(_spoken * _voice)
-		var sound: Dictionary = SOUNDS[_speech[at]]
+		var sound: Dictionary = sounds[_speech[at]]
 		_spoken += delta
 		for key: String in ["wide", "small", "round_o", "pucker", "press", "bite", "lip_up", "lip_down", "chin"]:
 			goal[key] = sound.get(key, 0.0)
@@ -202,9 +204,36 @@ func _show() -> void:
 		var up: float = value.call("up" + side)
 		var inner: float = value.call("inner" + side)
 		var outer: float = value.call("outer" + side)
+		if inner < 0.0:
+			_scowl(i, clampf(-inner / 1.1, 0.0, 1.0), up, outer)
+			continue
 		_owner.shift("brow" + side, Vector3(0, 0.011 * up, 0.010 * up))
 		_owner.turn("brow" + side, Vector3(0, 0, (inner - outer) * -0.42 * out))
 		_owner.shift("brow_in" + side, Vector3(-0.004 * out * maxf(-inner, 0.0), 0.015 * inner, 0.010 * inner))
 		_owner.turn("brow_in" + side, Vector3(0, 0, inner * -0.40 * out))
 		_owner.shift("brow_out" + side, Vector3(0, 0.014 * outer, 0.008 * outer))
 		_owner.turn("brow_out" + side, Vector3(0, 0, outer * 0.35 * out))
+
+
+## An angry brow stays in one piece. Its inner end slides down onto the bridge of the nose,
+## above the eye, and the rest swings up from there, so it never cuts into the eye.
+func _scowl(i: int, amount: float, up: float, outer: float) -> void:
+	var side: String = ["_l", "_r"][i]
+	var out := -1.0 if i == 0 else 1.0
+	var middle: Vector3 = _owner._rest["brow" + side]
+	var apart := absf(middle.x - (_owner._rest["brow_in" + side] as Vector3).x)
+	var eye := _eyes[i].radius
+	# From the middle of the brow to its inner end, at rest and on the bridge.
+	var end := Vector3(-1.75 * apart * out, -0.67 * apart, 0)
+	var lifted := middle + end + Vector3(0, 0.011 * up, 0.010 * up)
+	var at: Vector3 = _owner._rest["lid" + side]
+	var bridge := Vector3(at.x - minf(1.05 * eye, absf(at.x) - 0.45 * apart) * out, at.y + 0.88 * eye + 0.60 * apart, 0)
+	bridge.z = middle.z + (bridge.y - middle.y - end.y) * 0.9
+	var pivot := lifted.lerp(bridge, amount)
+	var angle := lerpf(0.42 * outer, 0.47 + 0.10 * outer, amount) * out
+	_owner.shift("brow" + side, pivot - end.rotated(Vector3.BACK, angle) - middle)
+	_owner.turn("brow" + side, Vector3(0, 0, angle))
+	_owner.shift("brow_in" + side, Vector3.ZERO)
+	_owner.turn("brow_in" + side, Vector3(0, 0, -0.10 * amount * out))
+	_owner.shift("brow_out" + side, Vector3(0, 0.006 * outer, 0.004 * outer))
+	_owner.turn("brow_out" + side, Vector3(0, 0, outer * 0.15 * out))

@@ -20,6 +20,11 @@ func _ready() -> void:
 	face.moods.merge(OWN, true)
 	for i in 8:
 		flop("plate%d" % i, "plate%d" % i, 0.14, 3.4, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
+	# He talks from under a mustache: longer, lower mouths than hers, and a lower lip that shows.
+	face.sounds = {
+		"m": {"press": 0.8, "chin": 0.35, "jaw": 0.0}, "f": {"bite": 0.9, "lip_down": 0.2, "jaw": 0.20},
+		"e": {"wide": 0.45, "round_o": 0.10, "jaw": 0.50, "lip_down": 0.45}, "a": {"round_o": 0.30, "jaw": 1.05, "lip_down": 0.2},
+		"o": {"round_o": 1.0, "jaw": 0.80}, "u": {"pucker": 1.0, "jaw": 0.46}, "s": {"small": 0.7, "jaw": 0.32, "lip_down": 0.45}, " ": {"jaw": 0.05}}
 	merge_parts()
 	for side: int in [-1, 1]:
 		flop("brush%d" % side, "curl%d" % side, 0.06, 2.6, 0.26, 0.03)
@@ -34,8 +39,13 @@ func react(_delta: float) -> void:
 	var fright := clampf(shows("raise") * (1.0 - sad), 0.0, 1.0)
 	var lift := 0.16 * glad + 0.14 * fright + 0.10 * cross - 0.30 * sad
 	var curl := 0.55 * glad + 0.65 * fright + 0.50 * cross - 0.85 * sad
+	var open := clampf(shows("jaw"), 0.0, 1.1)
+	var purse := clampf(shows("pucker") + 0.6 * shows("round_o"), 0.0, 1.0)
+	# It rides on his upper lip: up and out of the way of an open mouth, gathered in by a round one.
+	var up := 0.006 + 0.003 * open + 0.004 * purse - 0.003 * shows("press")
 	if face.is_talking():
-		lift += 0.07 * sin(clock * 13.0) + 0.10 * shows("pucker")
+		lift += 0.13 * open + 0.12 * purse - 0.08 * shows("press")
+		curl += 0.10 * open - 0.15 * purse
 	elif shows("jaw") > 0.3: # Jiggles along with a laugh.
 		curl += 0.16 * sin(clock * 15.0) * shows("smile")
 	var puff := 0.10 * sin(clock * 1.7) if face.mood == &"asleep" else 0.0
@@ -43,7 +53,8 @@ func react(_delta: float) -> void:
 		var quiver := 0.05 * cross * sin(clock * 41.0 + side)
 		turn("brush%d" % side, Vector3(0, -puff * side, (lift + quiver) * side))
 		turn("curl%d" % side, Vector3(0, -puff * 1.6 * side, (curl + quiver * 2.0) * side))
-		skeleton.set_bone_pose_scale(skeleton.find_bone("brush%d" % side), Vector3(1.0, 1.0 + 0.22 * cross, 1.0 + 0.28 * cross))
+		shift("brush%d" % side, Vector3(0, up, -0.25 * up))
+		skeleton.set_bone_pose_scale(skeleton.find_bone("brush%d" % side), Vector3(1.0 - 0.10 * purse, 0.86 + 0.30 * cross, 1.0 + 0.28 * cross))
 
 
 ## The cushion and slipper. Hidden when his hands are needed for something else.
