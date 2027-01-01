@@ -35,8 +35,9 @@ func _initialize() -> void:
 	plane.size = Vector2(1.9, 2.3) if girl.gown else Vector2(1.0, 1.9)
 	Felt.add(root, plane, dim, Vector3(0, 0.001, 0.12))
 	RenderingServer.render_loop_enabled = false # Needs --fixed-fps.
+	var picked := SHOTS.keys().filter(func(k: String) -> bool: return args.has(k))
 	for shot: String in SHOTS:
-		if args.size() > 1 and not args.has(shot):
+		if picked and not picked.has(shot):
 			continue
 		var s: Array = SHOTS[shot]
 		var turn := deg_to_rad(s[0])
