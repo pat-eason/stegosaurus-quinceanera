@@ -48,9 +48,9 @@ class Loaf:
         g = lambda a: np.interp(along, self.length, a); return np.stack([g(self.c[:, k]) for k in range(3)], 1), unit(A(0, -1, 0) * (np.cos(angle) * g(self.h))[:, None] + A(1, 0, 0) * (np.sin(angle) * g(self.w))[:, None])
 
 loaf = Loaf([(122, 486, 596, 46), (140, 486, 624, 48), (160, 498, 642, 53), (180, 518, 672, 60), (200, 533, 695, 69), (220, 530, 711, 80), (240, 515, 721, 90), (260, 503, 728, 99), (300, 463, 735, 108), (340, 432, 738, 117), (380, 404, 737, 122), (420, 393, 731, 124),
-             (460, 395, 720, 122), (500, 408, 701, 117), (540, 443, 680, 106), (580, 496, 657, 94), (620, 531, 642, 76), (660, 547, 630, 60), (700, 555, 616, 45), (740, 560, 598, 29), (765, 565, 585, 16), (777, 571, 578, 5)])
+             (460, 395, 720, 122), (500, 408, 701, 117), (540, 443, 680, 106), (580, 496, 657, 94), (620, 531, 642, 76), (660, 547, 630, 60), (700, 555, 616, 49), (740, 558, 599, 38), (765, 563, 587, 26), (778, 570, 579, 9)])
 at_x = lambda x: np.interp((np.asarray(x) - 392) * K, loaf.c[:, 2], loaf.length)
-panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 600, 680, 740, 765)), (1.35, 1.26, 1.05, 0.88, 0.76, 0.76, 0.80, 0.88, 0.94, 0.98, 0.9, 0.5))
+panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 600, 680, 740, 765)), (1.35, 1.26, 1.05, 0.88, 0.76, 0.76, 0.80, 0.88, 0.84, 0.76, 0.66, 0.5))
 
 # The face has its own edge loops and follows the head rigidly into the neck.
 px_ball = lambda x, y, side, rx, ry, rs: ball(q(x, y, side), (rs * K, ry * K, rx * K))
@@ -70,11 +70,10 @@ s_ = np.linspace(at_x(153), at_x(762), 400)
 for side in (-1, 1): seam(body, lay(shape, *loaf.ray(s_, side * panel(s_)), far=0.45, many=140))
 s_ = np.linspace(at_x(232), at_x(766), 400)
 for side in (-1, 1): seam(body, lay(shape, *loaf.ray(s_, np.pi + side * 0.045 / np.maximum(np.interp(s_, loaf.length, loaf.w), 0.03) * np.clip((at_x(775) - s_) / 0.25, 0.1, 1) * 0.7), far=0.45, many=140), puff=0.0010, slant=0.0, gap=0.034)
-for s in (-1, 1):  # Dark spots over her hips and one shoulder.
-    w.patch(body, q(496, 520, 30 * s), (0.88 * s, 0.46, 0.05), lambda a: oval(0.078, 0.092)(a) * (1 + 0.10 * np.sin(2 * a + 1) + 0.08 * np.sin(3 * a)), SPOT, turn=0.5 * s, sew=False, depth=0.13)
-    w.patch(body, q(548, 575, 20 * s), (0.97 * s, 0.10, 0.22), lambda a: oval(0.052, 0.108)(a) * (1 + 0.10 * np.sin(2 * a)), SPOT, turn=0.30 * s, sew=False, depth=0.10)
-    w.patch(body, q(556, 520, 20 * s), (0.86 * s, 0.46, 0.18), oval(0.018, 0.036), SPOT, sew=False, depth=0.08)
-    w.patch(body, q(300, 560, 30 * s), (0.95 * s, 0.25, -0.12), lambda a: oval(0.062, 0.070)(a) * (1 + 0.12 * np.sin(3 * a + 2)), SPOT, turn=0.4 * s, sew=False, depth=0.10)
+for s in (-1, 1):  # Dark spots grouped over her hips.
+    w.patch(body, q(508, 520, 30 * s), (0.80 * s, 0.62, 0.10), lambda a: oval(0.078, 0.092)(a) * (1 + 0.10 * np.sin(2 * a + 1) + 0.08 * np.sin(3 * a)), SPOT, turn=0.5 * s, sew=False, depth=0.13)
+    w.patch(body, q(556, 562, 20 * s), (0.95 * s, 0.22, 0.22), lambda a: oval(0.052, 0.108)(a) * (1 + 0.10 * np.sin(2 * a)), SPOT, turn=0.30 * s, sew=False, depth=0.10)
+    w.patch(body, q(560, 535, 20 * s), (0.70 * s, 0.68, 0.18), oval(0.018, 0.036), SPOT, sew=False, depth=0.08)
 
 morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE, STITCH["color"])
 
@@ -103,7 +102,7 @@ for s in (-1, 1):
         c1, d1 = tube.ray(u, np.full(60, 0.50)); c2, d2 = tube.ray(u[::-1], np.full(60, np.pi - 0.40)); r_ = tube.r[0]
         arc = unit(np.stack([0.42 + 0.0 * arch, np.sin(arch) * 1.0, -np.cos(arch)], 1))
         seam(leg, lay(leg_shape, np.concatenate([c1, np.tile(tube.c[:1], (44, 1)), c2]) * flip, np.concatenate([d1, arc, d2]) * flip, far=0.2), gap=0.030)
-        if not front: w.patch(leg, A(*q(527, 622, 70)) * flip, (0.96 * s, 0.10, 0.18), lambda a: oval(0.060, 0.092)(a) * (1 + 0.10 * np.sin(2 * a + 2)), SPOT, turn=0.4 * s, sew=False, depth=0.12)
+        if not front: w.patch(leg, A(*q(540, 606, 70)) * flip, (0.96 * s, 0.10, 0.18), lambda a: oval(0.060, 0.092)(a) * (1 + 0.10 * np.sin(2 * a + 2)), SPOT, turn=0.4 * s, sew=False, depth=0.12)
         for a in (-0.66, 0.02, 0.70):
             out = A(np.sin(a), 0, -np.cos(a)); c = A(*q(foot, 848, 93)) + out * A(size - 1, 0, size + 6) * K
             nail = ball((0, 0, 0), (13.5 * K, 19.5 * K, 11 * K)); B = np.stack([A(np.cos(a), 0, np.sin(a)), A(0, 1, 0), -out], 1)
@@ -116,17 +115,17 @@ def spade(wd, h):
 PLATES = []
 # Root, tilt, height and width as the side drawing shows them. They take turns on each side of the seam and lean out,
 # so that from the front they open around the biggest one like a fan. side is how far each leans.
-for i, (x0, slope, tall, wd, side) in enumerate(((208, -0.42, 48, 46, 0.45), (256, -0.34, 75, 64, -0.66), (314, -0.24, 89, 80, 0.66), (378, -0.14, 94, 82, -0.50), (456, 0.06, 122, 124, 0.0), (534, 0.40, 95, 90, 0.52), (589, 0.52, 92, 86, -0.68), (637, 0.44, 52, 50, 0.45))):
-    s = np.sign(side); lean = side; tall *= K * np.sqrt(1 + side * side / (1 + slope * slope)); turned = A(1, 0, -0.34 * (s or -1)); wd *= 1.06  # Each row also faces a little forward.
+for i, (x0, slope, tall, wd, side) in enumerate(((208, -0.42, 50, 56, 0.46), (256, -0.34, 78, 78, -0.68), (314, -0.24, 92, 96, 0.66), (378, -0.14, 98, 100, -0.56), (456, 0.06, 122, 128, 0.0), (534, 0.40, 98, 104, 0.58), (589, 0.52, 94, 98, -0.68), (637, 0.44, 54, 60, 0.46))):
+    s = np.sign(side); lean = side; tall *= K * np.sqrt(1 + side * side / (1 + slope * slope)); turned = A(1, 0, -0.34 * (s or -1.7)); wd *= 1.06  # Each row also faces a little forward.
     deep = np.interp(x0, loaf.c[:, 2] / K + 392, 866 - loaf.c[:, 1] / K); base = lay(loaf, np.array([q(x0, deep)]), np.array([[side * 0.38, 1, 0]]), far=0.5, many=160)[0] - A(0, 0.014, 0)
     grow_ = unit(A(lean, 1, slope)); parent = "neck2" if x0 < 220 else "neck1" if x0 < 270 else "chest" if x0 < 420 else "hips" if x0 < 560 else "tail1" if x0 < 620 else "tail2"
     w.bone("plate%d" % i, parent, base); rim = interp(tall, (0.08, 0.22), (0.0085, 0.0125))
-    f, edge_, creases = slab(base, grow_, turned, spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024))); PLATES.append((base, grow_, turned, tall))
+    f, edge_, creases = slab(base, grow_, turned, spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024)), cup=4.5 * s); PLATES.append((base, grow_, turned, tall))
     reach = tall / 2 + 0.05; mid = base + grow_ * tall / 2
     p = w.part(f, mid - reach, mid + reach, 4200 if tall > 0.13 else 2400, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0038, lumps=0.0010)
     for line in creases: w.seam(p, line, closed=True, puff=0.0006, dent=0.0026, sew=False)
 for s in (-1, 1):
-    for r in (((694, 566, 10, 15), (700, 535, 20, 17), (708, 500, 31, 12.5), (714, 464, 40, 4.5)), ((738, 572, 8, 13), (752, 556, 24, 15), (778, 536, 44, 11), (802, 516, 58, 4))):
+    for r in (((694, 566, 12, 17), (700, 538, 24, 20), (707, 507, 38, 15.5), (713, 474, 50, 5.5)), ((734, 574, 12, 16), (750, 558, 28, 19), (773, 540, 46, 14.5), (795, 521, 60, 5.5))):
         spike = Chain(rows(*r), belly=A(1, 0, 0), many=40)
         w.part((lambda P, f=spike, s=s: f(P * A(s, 1, 1))), q(r[0][0] - 30, 600, -20 * s), q(r[3][0] + 14, r[3][1] - 16, 80 * s), 700, [(w.id("tail4" if r[0][0] > 700 else "tail3"), A(0, 0, 0), A(0, 0, 1))], HORN, voxel=0.0034, lumps=0.0010)
 

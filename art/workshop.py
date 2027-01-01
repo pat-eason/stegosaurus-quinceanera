@@ -57,9 +57,10 @@ def muzzle(height, back, tip):
             np.concatenate([np.tile([[-1.0, 0, 0]], (40, 1)), np.stack([-np.cos(fan), fan * 0, -np.sin(fan)], 1), np.tile([[1.0, 0, 0]], (40, 1))]))
 
 
-def slab(at, up, face, outline, rim, thick):
+def slab(at, up, face, outline, rim, thick, cup=0.0):
     """A stuffed plate with a rolled edge. outline: (across, up) corners. Returns
-    the shape, its distance from the edge, and the crease inside the roll."""
+    the shape, its distance from the edge, and the crease inside the roll. cup bends its sides
+    back from its face like a petal, in meters per square meter."""
     c, up = A(*at), unit(A(*up)); n = unit(A(*face) - up * (A(*face) @ up)); B = np.stack([np.cross(up, n), up, n], 1)
     o = np.asarray(outline, F); nxt = np.roll(o, -1, 0); e = nxt - o; round_ = rim * 1.6
     def flat(q):
@@ -71,14 +72,14 @@ def slab(at, up, face, outline, rim, thick):
         return np.where(inside, -d, d) - round_
     def edge_(P): return flat(((P - c) @ B)[:, :2])
     def f(P):
-        q = (P - c) @ B; d = flat(q[:, :2]); h = np.abs(q[:, 2])
+        q = (P - c) @ B; d = flat(q[:, :2]); q[:, 2] += cup * q[:, 0] ** 2; q[:, 2] /= np.sqrt(1 + (2 * cup * q[:, 0]) ** 2); h = np.abs(q[:, 2])
         fill = thick * (0.42 + 0.58 * (1 - np.exp(np.minimum(d + rim, 0) / 0.030)))
         return smin(np.maximum(h - fill, d + rim) * 0.9, np.hypot(d + rim, q[:, 2]) - rim, 0.0015)
     mid = A(0, o[:, 1].mean()); creases = []; a = np.linspace(0, 2 * np.pi, 140, endpoint=False); way = np.stack([np.cos(a), np.sin(a)], 1)
     lo, hi = np.zeros(140), np.full(140, 1.0)
     for _ in range(24):
         m = (lo + hi) / 2; k = flat(mid + way * m[:, None]) < -2.0 * rim; lo, hi = np.where(k, m, lo), np.where(k, hi, m)
-    for side in (-1, 1): creases.append(np.concatenate([mid + way * lo[:, None], np.full((140, 1), side * thick * 0.5)], 1) @ B.T + c)
+    for side in (-1, 1): line = mid + way * lo[:, None]; creases.append(np.concatenate([line, side * thick * 0.5 - cup * line[:, :1] ** 2], 1) @ B.T + c)
     return f, edge_, creases
 
 

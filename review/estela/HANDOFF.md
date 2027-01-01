@@ -55,11 +55,12 @@ Pat: "Estela still isn't there. proportions are off and the muzzle isn't right. 
 - **In the game's light:** `godot --path . --resolution 800x670 --fixed-fps 24 --script res://tools/turnaround.gd -- <folder>`, then `python tools/turnaround_board.py <folder> <picture>` lines up the four views under the drawing.
 - **Done:** the body now takes its top, bottom and width straight from the traced drawing (`Loaf` in `art/estela.py`). The old one swelled past its own table, which gave her the barrel and hid her neck. Plates follow the turnaround. The head is smaller, lower and longer, and the eyes sit farther back.
 - **Yours, in this order:**
+  1. The head from the side: one soft wedge that flows out of the neck, with the eye balls on top and bulging above it. Ours is upright, with a flat back and a knob behind the eyes, and the open jaw hangs like a flap.
   1. The muzzle from the front. The smile still ends in two sharp points as wide as the head. In the art it ends inside the face, in a dimple, with a soft cheek round each end, and the snout is a round bulb in front of them. The nose is still boxy from the side.
   2. O and OO. The wool streaks and the smile crease stays. The lips should gather forward into a rounded tube.
   3. Brows sit a bit low and crowded between the eyes.
   4. From behind, her cream belly ends in a hard wide V. In the art it is a small soft curve under the tail.
-- The plates from the front are a little thinner than the art's. Turning them more makes the far row edge-on from three-quarters, so check both.
+- The plates are cupped like petals (`cup` in `slab`), so they never turn fully edge-on. The dark patches sit at the hip only, as in the turnaround.
 - The gown, bows and crowns are refitted to this body. If you move the head, rebuild the crowns. If you move the eyes, change `add_eye` in `scripts/estela.gd` too.
 
 ## Since your first pass
