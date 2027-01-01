@@ -15,7 +15,9 @@ def candy(fullness, folds, per, jitter, seed):
     luck = np.random.default_rng(seed); w = 1 + luck.uniform(-jitter, jitter, folds); w /= w.sum(); top = brentq(lambda x: j0(x) - 1 / fullness, 0, 2.40)
     s = (np.arange(per) + 0.5) / per; X, Y, S = [0.0], [0.0], [0.0]
     for q in w:
-        a = top * luck.uniform(0.90, 1.06) * np.sin(2 * np.pi * s); d = fullness * q / per; x = np.cumsum(np.cos(a)) * d; x *= q / x[-1]
+        # Stiffer net alternates broad rolled folds with shallower ripples.
+        angle = top * (luck.uniform(.74, 1.09) if fullness > 2 else luck.uniform(.90, 1.06))
+        a = angle * np.sin(2*np.pi*s); d = fullness * q / per; x = np.cumsum(np.cos(a)) * d; x *= q / x[-1]
         X += list(X[-1] + x); Y += list(Y[-1] + np.cumsum(np.sin(a)) * d); S += list(S[-1] + d * np.arange(1, per + 1))
     return np.array(X), np.array(Y), np.array(S)
 
@@ -143,7 +145,18 @@ class Atelier:
             v = v0 + (v1 - cut - v0) * k; long = np.interp(v, np.linspace(0, 1.1, 23), [self.around(q)[-1] for q in np.linspace(0, 1.1, 23)]); deep = 0.30 + 0.70 * smooth(k, 0, 0.75) * flare
             tuck = smooth(np.abs(t), 0.73, .93)  # Both front edges turn under.
             G.append(self.D(t, v) + self.N(t, v) * (((off * smooth(k, -.06, .75) + 0.004) + (Y - Y.min() * 0.5) * long * deep) * (1 - tuck) + 0.003 * tuck)[:, None]); V.append(v + 0 * X)
-        G = np.stack(G); G[..., 1] = np.maximum(G[..., 1], 0.007); q = np.linspace(-1, 1, 90); bend = smooth(np.abs(q), 0.73, .93)[:, None]; H = np.stack([self.D(q, v) + self.N(q, np.full(90, v)) * ((off * smooth((v - v0) / (v1 - v0), -.06, .75)) * (1 - bend) - 0.010 ) for v in np.linspace(max(v0 - 0.03, 0.02), min(v1 + 0.05, 1.04), 16)])
+        G = np.stack(G)
+        if name.startswith("net"):
+            # A gathered cut edge is free to twist and fan. Offset entire
+            # folds together so adjacent threads never reverse direction.
+            k = np.linspace(0,1,rows)[:,None]
+            phase = seed*1.73 + X*2*np.pi
+            sway = .024*np.sin(13*phase+k*1.6) + .012*np.sin(6*phase-k)
+            fall = .011*np.sin(11*phase+k*2) + .008*np.cos(24*phase-k)
+            tangent = unit(self.D(np.clip(t+.005,-1,1),v1)-self.D(np.clip(t-.005,-1,1),v1))
+            G += tangent[None]*(sway*k**1.6)[...,None]
+            G[...,1] += fall*k
+        G[..., 1] = np.maximum(G[..., 1], 0.007); q = np.linspace(-1, 1, 90); bend = smooth(np.abs(q), 0.73, .93)[:, None]; H = np.stack([self.D(q, v) + self.N(q, np.full(90, v)) * ((off * smooth((v - v0) / (v1 - v0), -.06, .75)) * (1 - bend) - 0.010 ) for v in np.linspace(max(v0 - 0.03, 0.02), min(v1 + 0.05, 1.04), 16)])
         return dict(G=G, H=H, t=np.tile(t, (rows, 1)), v=np.stack(V), S=S * run[-1], out=Y - Y.min())
     def hem(self, P, N, j, w, felt, gold, small=False):
         """Couch the cord on the cut edge. Backstitch cupped sequins

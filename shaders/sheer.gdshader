@@ -19,7 +19,7 @@ void fragment() {
 	float yarn = smoothstep(-0.10, 0.17, curl);
 	float cover = 0.02 + 0.66 * threads + 0.43 * yarn + 0.24 * turned;
 	ALPHA = clamp(cover,0.02, 1.0);
-	ALPHA_SCISSOR_THRESHOLD = 0.415;
+	ALPHA_SCISSOR_THRESHOLD = 0.39;
 	metal = smoothstep(0.62, 0.85, fine) * open;
 	vec3 filament = mix(dye, vec3(1.0, 0.80, 0.47), 0.68 * smoothstep(0.03, 0.24, curl));
 	vec3 cloth = filament * (0.91 + 0.55 * curl + 0.09 * threads);

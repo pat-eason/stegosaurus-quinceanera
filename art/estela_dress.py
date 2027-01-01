@@ -52,14 +52,14 @@ def skirt(piece, size):
     # for both the gathered flounce and its separate gold underskirt.
     plan = {}
     for name, start_v, end_v, fullness, folds, stand, seed in (
-            ("net2",  .69, .968, 2.45, 40, .000, 2),
+            ("net2",  .69, .938, 2.45, 40, .000, 2),
             ("net2b", .70, .995, 2.35, 37, .013, 5),
-            ("net2c", .71, 1.00, 2.20, 34, .028, 15),
-            ("net1",  .31, .584, 2.50, 36, .029, 7),
-            ("net1b", .33, .605, 2.30, 33, .046, 8),
-            ("net1c", .34, .632, 2.05, 30, .061, 18)):
+            ("net2c", .71, 1.00, 2.45, 34, .028, 15),
+            ("net1",  .31, .554, 2.50, 36, .029, 7),
+            ("net1b", .33, .576, 2.30, 33, .046, 8),
+            ("net1c", .34, .596, 2.28, 30, .061, 18)):
         plan[name] = g.ruffle(name, start_v, end_v, fullness, full(folds), stand,
-                              rows=11, per=16, jitter=.38, seed=seed)
+                              rows=11, per=16, jitter=.46, seed=seed)
     plan["gold2"] = g.ruffle("gold2", .47, .84, 1.92, full(19), .062, 15, 24, jitter=.16,
                              seed=3, scallops=(full(19),.098))
     plan["gold1"] = g.ruffle("gold1", .105, .418, 1.90, full(16), .080, 13, 24, jitter=.17,
@@ -68,7 +68,7 @@ def skirt(piece, size):
                            seed=9, scallops=(full(15),.084))
     cloth = {"net": (0.0075, 0.9), "gold": (0.016, 0.9), "top": (0.016, 0.9)}
     hung = hang({n: dict(G=p["G"], H=p["H"], mass=cloth[n.rstrip("12bc")][0], bend=cloth[n.rstrip("12bc")][1], frames=24) for n, p in plan.items()})
-    tri = np.linspace(-1, 1, 120); G = np.stack([g.D(tri, v, -0.012) for v in np.linspace(0.02, 0.97, 16)]); G[..., 1] = np.maximum(G[..., 1], 0.02); V = np.repeat(np.linspace(0.02, 0.97, 16), 120); j, w = g.weigh(G, np.tile(tri, 16), V)
+    tri = np.linspace(-1, 1, 120); G = np.stack([g.D(tri, v, -0.012) for v in np.linspace(0.02, 0.78, 16)]); G[..., 1] = np.maximum(G[..., 1], 0.02); V = np.repeat(np.linspace(0.02, 0.78, 16), 120); j, w = g.weigh(G, np.tile(tri, 16), V)
     g.sheet("gauze", G, NET_DEEP * 1.15, w_.at("hips"), k=V, j=j, w=w)  # A plain petticoat closes it.
     # Turn the lining behind the forelegs and enclose the back feet.
     # Follow the inner wall of the hoop all the way around the seat.
@@ -90,9 +90,9 @@ def skirt(piece, size):
             depth = top_v + (hem_v-top_v)*k
             phase = 52*u + 1.25*np.sin(19*u) + k*.8
             edge = 6*np.sin(23*u)+3*np.cos(47*u)
-            x = 280+360*u + depth*(17+110*u)
+            x = 276+360*u + depth*(15+103*u) + 12*np.sin(phase)
             y = 604 + (245+edge)*depth + 8*np.cos(phase)
-            side = 149 + depth*(13+11*np.cos(phase)) + 7*np.sin(3*u)
+            side = 151 + depth*(19+9*np.cos(phase)) + 6*np.sin(3*u)
             panel = np.stack(q(x,y,sign*side),-1)
             j,w = w_.weigh(girl.body,panel.reshape(-1,3))
             g.sheet(cloth,panel,tint*.88,A(sign*1,0,0),k=np.repeat(k,len(u)),j=j,w=w)
@@ -103,10 +103,29 @@ def skirt(piece, size):
         v = p["v"]
         level = g.D(p["t"],v)[...,1]
         P[...,1] = level + (.23 if n.startswith("net") else .36)*(P[...,1]-level) + .009*np.sin(23*p["t"] + v*6)
-        r, m = P.shape[:2]; P[..., 1] = np.maximum(P[..., 1], 0.005); j, w = g.weigh(P, p["t"], p["v"]); k = np.repeat(np.linspace(0, 1, r), m); uv = np.stack([np.tile(p["S"], (r, 1)), np.linspace(0, 1, r)[:, None] * np.linalg.norm(np.diff(P, axis=0), axis=2).sum(0)[None]], -1).reshape(-1, 2)
+        r, m = P.shape[:2]
         if n.startswith("net"):
-            outer = n[-1] in "bc"; deep = (p["out"] / p["out"].max())[None, :] * np.ones((r, 1)); tone = NET_DEEP + (NET * (1.06 if outer else 0.96) - NET_DEEP) * (0.30 + 0.70 * smooth(deep, 0.05, 0.7))[..., None] * (0.90 + 0.10 * np.linspace(0, 1, r))[:, None, None]
-            g.sheet("net" if outer else "gauze", P, tone, w_.at("hips"), uv, k, j, w); continue
+            tip = np.linspace(0,1,r)[:,None]**1.6
+            phase = p["S"]*10 + p["t"]*23
+            P[...,1] += tip*(.012*np.cos(phase)+.008*np.sin(phase*1.67))
+        P[...,1] = np.maximum(P[...,1],.006)
+        # Keep a clear channel for the rear foot at full forward stride.
+        # A return fold can double back much further than the hoop.
+        safe = K*(115+74*smooth(v,.02,.72))*smooth(abs(p["t"]),.82,.94)
+        P[...,0] = np.sign(P[...,0])*np.maximum(abs(P[...,0]),safe)
+        j,w = g.weigh(P, p["t"], v)
+        k = np.repeat(np.linspace(0,1,r),m)
+        # Lay warp and weft out in cloth space before the final gathers.
+        run = np.r_[0,np.cumsum(np.linalg.norm(np.diff(P[-3],axis=0),axis=1))]
+        fall = np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=2).mean(1))]
+        uv = np.stack(np.meshgrid(run,fall),-1).reshape(-1,2)
+        if n.startswith("net"):
+            outer = n[-1] in "bc"
+            deep = smooth(p["out"]/p["out"].max(), .02, .65)
+            pale = (.30+.70*deep[None,:])*(.62+.38*k.reshape(r,m))
+            tone = NET_DEEP + (NET*(1.13 if outer else .97)-NET_DEEP)*pale[...,None]
+            g.sheet("net" if outer else "gauze", P, tone, w_.at("hips"), uv, k, j, w)
+            continue
         thin = smooth(wool(P, 11), 0.36, 0.66) * (0.22 if n != "top" else 1.0); tone = GOLD + (SHEER - GOLD) * thin[..., None] if n != "top" else hexa("fc9e9a") + (GOLD - hexa("fc9e9a")) * (0.18 * (1 - thin))[..., None]
         N = g.sheet("sheer", P, tone, w_.at("hips"), uv, k, j, w); g.hem(P, N, j, w, LIP, METAL, small=n=="top"); J, W = j.reshape(r, m, 4), w.reshape(r, m, 4); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[-1], axis=0), axis=1))])
         if n != "top":
@@ -133,22 +152,22 @@ def shoulders(g):
     """One gathered ribbon from the two sash ends across the bib."""
     # Control points in drawing pixels, from the middle of her chest
     # out over the seam at the top of each foreleg.
-    path = np.array([(215,701,0), (218,683,44), (222,647,73),
-                     (235,611,94), (267,588,116), (299,580,115),
+    path = np.array([(215,701,0), (201,661,39), (203,627,71),
+                     (225,604,98), (267,588,116), (299,580,115),
                      (329,564,114), (363,548,115)])
     t = np.linspace(-1, 1, 135)
     x, y, side = CubicSpline(np.linspace(0,1,len(path)), path)(abs(t)).T
     mid = np.column_stack(q(x, y, side*np.sign(t)))
     # Conform the bib to the neck, but leave room over the leg joint.
     n = unit(gradient(girl.loaf, mid))
-    mid += n*((.005-girl.loaf(mid))*(1-smooth(abs(t), .26, .55)))[:, None]
+    mid += n*((.005-girl.loaf(mid))*(1-smooth(abs(t), .23, .39)))[:, None]
     tangent = unit(np.gradient(mid, axis=0))
     width = unit(np.cross(tangent, n))
     n = unit(np.cross(width, tangent))
     cloth = []
     for h in np.linspace(-1, 1, 13):
         gather = .0035*np.sin(9*h+6*t) + .002*np.sin(15*h-23*t)
-        cloth.append(mid + .021*h*width + n*(.011*(1-h*h)+gather[:,None]))
+        cloth.append(mid + .018*h*width + n*(.011*(1-h*h)+gather[:,None]))
     G = np.stack(cloth)
     j,w = w_.weigh(girl.body, G.reshape(-1,3))
     g.sheet("ribbon", G, ROSE, w_.at("chest"), j=j, w=w)
