@@ -1,20 +1,22 @@
 shader_type spatial;
-// The loose top layer of the net ruffles: real holes, and a rolled hem.
-// UV2.x runs from 0 at the seam to 1 at the hem.
-render_mode cull_disabled, specular_disabled, depth_draw_always;
+// Square net, with a raw cut hem. Every fold has its own weave, so one
+// open layer shows the set and several layers build up a deeper pink.
+render_mode cull_disabled, specular_disabled;
 #include "cloth.gdshaderinc"
 
 void fragment() {
 	float open = FRONT_FACING ? UV2.y : COLOR.a;
 	vec3 dye = redye(COLOR.rgb, trim_dye, 0.75);
-	float threads = weave(UV, 165.0, 0.17);
-	float hem = smoothstep(0.978, 0.985, UV2.x);
-	// Net seen edge on is denser.
+	float threads = weave(UV, 117.0, 0.106);
 	float turned = 1.0 - abs(dot(NORMAL, VIEW));
-	ALBEDO = dye * mix(vec3(0.62, 0.48, 0.50), vec3(1.0), open) * (1.0 + 0.22 * hem);
-	ALPHA = mix(mix(threads, 1.0, turned * turned * 0.45), 0.92, hem) * smoothstep(0.02, 0.25, UV2.x);
-	ROUGHNESS = 1.0;
-	BACKLIGHT = ALBEDO * 0.45 * open;
+	float edge = smoothstep(0.989, 0.998, UV2.x);
+	float lightness = smoothstep(0.50, 1.0, UV2.x);
+	ALBEDO = dye * mix(vec3(0.61, 0.46, 0.48), vec3(1.0), open);
+	ALBEDO += (vec3(0.086, 0.063, 0.060) * lightness + edge * 0.04);
+	ALPHA = mix(threads * 0.94, 0.80, turned * turned * 0.63);
+	ALPHA = mix(ALPHA, 0.77, edge) * smoothstep(0.0, 0.12, UV2.x);
+	ROUGHNESS = 0.84;
+	BACKLIGHT = ALBEDO * 0.55;
 }
 
 void light() {

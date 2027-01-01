@@ -9,7 +9,9 @@ w = Workshop("estela", 3072 if len(sys.argv) < 2 or not sys.argv[1].isdigit() el
 def q(x, y, side=0.0): return (side * K, (866 - y) * K, (x - 392) * K)
 def px(P): return (P[:, 2] / K + 392, 866 - P[:, 1] / K, P[:, 0] / K)  # And back again: along, down, side.
 def rows(*r): return [(*q(x, y, side), radius * K) for x, y, side, radius in r]
-HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatches/felt.jpg", 0.60)
+HERE = os.path.dirname(os.path.abspath(__file__))
+# Garment cuts use the bind surfaces without baking the wool scan.
+WOOL = None if os.path.basename(sys.argv[0]) == "estela_dress.py" else Swatch(HERE + "/swatches/felt.jpg", 0.60)
 def felted(tone, mottle=1.0): return w.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105))
 def looped(tone, strand, mottle=0.65, warm=(1.06, 1.02, 0.90), cool=(0.93, 0.97, 1.02), fine=520, bold=360):
     """Felt with springy hairs in loops on top. fine and bold are meters of hair per square meter."""

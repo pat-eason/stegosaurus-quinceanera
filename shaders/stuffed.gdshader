@@ -14,6 +14,7 @@ uniform float blush = 0.0;
 // Ambient shadow inside the two felt folds between the brows.
 uniform float furrow = 0.0;
 // Blend in wool laid over the gathered mouth.
+uniform float pout = 0.0;
 uniform float purse = 0.0;
 
 void fragment() {
@@ -37,6 +38,10 @@ void fragment() {
 
 	base = mix(base, base * vec3(1.6, 0.55, 0.62) + vec3(0.30, 0.03, 0.05), smoothstep(0.05, 0.75, COLOR.r) * blush * 0.9);
 
+	float lip = 1.0 - COLOR.a;
+	vec3 edge = base * vec3(0.32, 0.45, 0.39);
+	vec3 inner = base * vec3(1.1, 0.33, 0.42) + vec3(0.14, 0.025, 0.035);
+	base = mix(base, mix(edge, inner, smoothstep(0.77, 0.94, lip)), pout * smoothstep(0.01, 0.16, lip));
 	base *= 1.0 - furrow * 0.55 * smoothstep(0.04, 0.86, COLOR.g);
 
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);

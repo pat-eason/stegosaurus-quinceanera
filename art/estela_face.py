@@ -349,13 +349,21 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     wall = smooth(r,0,1)*smooth(r,3.4,1.4)*t**3
     opened += move(-10*lining*h - (27+19*c)*wall, -7*lining*c + 10*wall,
                    8*lining*u - 19*wall*u)
+    # Gather the seam into a short pout. The centre rolls out and the
+    # sides retreat into the cheek. Compress two folds under the lower lip.
+    purse = smooth(r, 1, 5)*smooth(r, 11.6, 7.4)
+    chin_fold = np.exp(-((r-8.5)/1.68)**2)*h**3*~top
+    wrinkle = np.cos(3.95*(r-8.1)+1.7*t**2)*chin_fold
+    pout = move(purse*(23*t**2 - 2*h**5) + 2.1*wrinkle + 4*chin_fold*np.cos(side*.43),
+                -6*lip + 5*lower*h**6 + 2*chin_fold - 2*wrinkle,
+                -24*u*h*purse)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -5*upper), "lip_down":move(0, 5*lower),
                     "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
                     "bite":move(14*lower, 2*lower-5*fold),
                     "wide":move(2*fold, -3*fold, 7*influence*u),
                     "puff":move(-6*cheek, 0, 8*u*cheek),
-                    "chin":move(-5*lower, -4*lower),
+                    "chin":pout,
                     # A nervous wobble. Both lips ride the same wave, so they stay shut.
                     "wave":move(0, 5.5*smooth(r,2,5)*smooth(r,12,8)*np.sin(side*(1.6*np.pi/58))*smooth(np.abs(side),60,40))}
     for name, push in [("smile", move(1*fold, -3.5*fold, 1*u*fold)),
@@ -363,19 +371,33 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
                        ("cheek", move(-3*cheek, -8*cheek, 1*u*cheek))]:
         for end, sign in (("l",-1), ("r",1)):
             face.targets[name+"_"+end] = push*smooth(sign*side,-8,8)[:,None]
+    # Fill both pads on the embarrassed half-smile. Project the outer
+    # halves past the muzzle so the far blush survives foreshortening.
+    pad = np.exp(-((x-100)/41)**2-((y-502)/29)**2-((np.abs(side)-78)/29)**2)
+    face.targets["wave"] += move(-11*pad, 0, 11*u*pad)
     dome = np.exp(-((y-449)/17)**2 - (side/30)**2)*smooth(x,125,90)
     face.targets["furrow"] = move(dome*(11*np.exp(-((np.abs(side)-8)/4.8)**2)-6), 4*dome)
     face.targets["raise"] = move(1.6*dome*np.cos(y*.36), -4*dome)
-    face.targets["scrunch"] = move(0,-5*np.exp(-((r-9)/2.2)**2)*top*h)
+    # Push the soft cheek pad up against the lower lid when she laughs.
+    lift = np.exp(-((x-92)/32)**2-((y-490)/22)**2-((np.abs(side)-59)/27)**2)
+    face.targets["scrunch"] = move(-7*lift, -5*np.exp(-((r-9)/2.2)**2)*top*h - 15*lift, 3*lift*u)
     def blush(P):
         along, down, across = px(P)
-        rose = np.exp(-((along-96)/22)**2-((down-496)/20)**2-((np.abs(across)-76)/20)**2)
+        # Wrap each patch onto the front of the cheek so its inner half
+        # stays visible past the snout in a three-quarter portrait.
+        rose = np.exp(-((along-88)/24)**2-((down-496)/21)**2-((np.abs(across)-73)/23)**2)
+        rose *= smooth(along, 47, 65)
         # The same two pinches as the furrow shape, shaded only as they close.
         folds = np.exp(-((down-449)/14)**2-((np.abs(across)-8)/3.9)**2)*smooth(along,125,90)
         # Fade from the second wool layout back to the resting one
         # where the cheeks stop gathering. Both use the same dye border.
         crease = smooth(along,156,112)*smooth(down,454,486)
-        return np.column_stack([rose, folds, crease, rose*0+1])
+        # The inside of the turned-out lower lip is rose, fading to moss
+        # on the outer roll. Store its distance from the seam at rest.
+        level = down + .0049*across**2
+        pout = smooth(along, 81, 48)*smooth(level, 521, 529)*smooth(level, 562, 532)
+        pout *= .70 + .30*smooth(np.abs(across), 29, 13)
+        return np.column_stack([rose, folds, crease, 1-pout])
 
     # The tongue rides up the floor of the mouth. Keep it behind the lip
     # when closed. A central valley divides the two padded halves.
@@ -494,15 +516,16 @@ def eyelids(w, center, forward, radius, name, felt, dark):
     """
     up = np.array([0.,1.,0.])
     right = np.cross(forward, up)
-    for sign, bone, depth, start in [(1,"lid_",1.095,.095),(-1,"under_",1.075,.35)]:
+    for sign, bone, depth, start in [(1,"lid_",1.095,.23),(-1,"under_",1.075,.35)]:
         hinge = w.id(bone+name)
         def shell(profile, cloth):
             latitude = np.linspace(-1.56,1.56,33)
             a, _ = np.meshgrid(latitude, np.arange(len(profile)))
             beta, size = np.array(profile).T
+            beta = beta[:,None]
             along = np.sin(a)
-            vertical = np.cos(a)*np.cos(beta[:,None])*sign
-            ahead = np.cos(a)*np.sin(beta[:,None])
+            vertical = np.cos(a)*np.cos(beta)*sign
+            ahead = np.cos(a)*np.sin(beta)
             normal = (along[...,None]*right+vertical[...,None]*up+ahead[...,None]*forward)
             v = center+radius*(normal*size[:,None,None]).reshape(-1,3)
             n = len(latitude)
@@ -512,11 +535,19 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             p = Solid(v,t if sign<0 else t[:,::-1],hinge,cloth)
             # Sweep the outer corners back around the sphere while open.
             # Bring them forward to meet across the full eye on a blink.
-            back = 1.35*smooth(np.abs(a),.43,1.55)
-            open_lid = normal - back[...,None]*forward
+            back = 1.35*smooth(np.abs(a),.86 if sign > 0 else .43,1.55)
+            # On closing, arch the seam high at centre and dip the ends.
+            # The lower shell rises by the same amount under the dark yarn.
+            bend = sign * (.44*along**2 - .10) * smooth(beta, start-.8, start-.05)
+            shut = (along[...,None]*right + (sign*np.cos(a)*np.cos(beta+bend))[...,None]*up
+                    + (np.cos(a)*np.sin(beta+bend))[...,None]*forward)
+            # Let the wool follow the ball into both corners at rest.
+            eased = beta + .32*along**2*smooth(beta, start-.7, start) * (sign > 0)
+            open_lid = (along[...,None]*right + (sign*np.cos(a)*np.cos(eased))[...,None]*up
+                        + (np.cos(a)*np.sin(eased)-back)[...,None]*forward)
             open_lid /= np.linalg.norm(open_lid,axis=2,keepdims=True)
-            offset = radius*((normal-open_lid)*size[:,None,None]).reshape(-1,3)
-            p.v -= offset
+            offset = radius*((shut-open_lid)*size[:,None,None]).reshape(-1,3)
+            p.v = center+radius*(open_lid*size[:,None,None]).reshape(-1,3)
             p.targets = {"blink_"+name: offset}
             p.n = mesh_normals(p.v,p.t)
             p.face = lambda P: np.ones(len(P),bool)
@@ -527,12 +558,17 @@ def eyelids(w, center, forward, radius, name, felt, dark):
         profile = [(angle,depth) for angle in np.linspace(-2.15,start-.34,14)]
         profile += [(start-.24,depth+.02),(start-.16,depth+.055),(start-.08,depth+.065),(start-.03,depth+.04),
                     (start,depth-.014),(start+.015,depth-.05),(start-.01,.97)]
+        if sign > 0:
+            # Plush welt set back slightly from the opening.
+            profile[-7:] = [(start-d, size) for d,size in (
+                (.29,1.16), (.22,1.24), (.13,1.28), (.05,1.23),
+                (0,1.13), (-.015,1.055), (.02,.97))]
         shell(profile,felt)
         if sign>0:
             # A line of dark yarn follows the arc of the upper lid. Tuck it
             # beneath the rim while the eyes are open.
             arc = np.linspace(0,2*np.pi,8)
-            cord = shell([(start-.015+.061*np.sin(a),depth+.046+.060*np.cos(a)) for a in arc], dark)
+            cord = shell([(start+.034+.071*np.sin(a),depth+.089+.066*np.cos(a)) for a in arc], dark)
             offset = cord.v+cord.targets["blink_"+name]-center
-            cord.targets["blink_"+name] += offset*.12
-            cord.v -= offset*.12
+            cord.targets["blink_"+name] += offset*.21
+            cord.v -= offset*.21

@@ -44,12 +44,20 @@ func _ready() -> void:
 	wear("estela")
 	finish_bones()
 	var head := holder_at_origin("head")
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://shaders/estela_pupil.gdshader")
 	for side: int in [-1, 1]:
-		add_eye(head, Vector3(0.079360 * side, 0.807488, -0.571392), 0.048608, Vector3(0, -0.10 * side, 0), 1.0, 0.40)
+		var eye := add_eye(head, Vector3(0.079360 * side, 0.807488, -0.571392), 0.048608, Vector3(0, -0.10 * side, 0), 1.0, 0.40)
+		eye._pupil.material_override = glass
 	flop("tail2", "tail4", 0.16, 3.4, 0.35, 0.10, SkeletonModifier3D.BONE_DIRECTION_PLUS_Z)
 	for i in PLATES:
 		flop("plate%d" % i, "plate%d" % i, 0.2, 3.6, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	merge_parts()
+	# Hold the padded upper rims over the eyes, and roll both lids
+	# together higher on the globe for the laughing expression.
+	face.moods[&"rest"] = FaceRig.MOODS.rest.merged({"lid": 0.235}, true)
+	face.moods[&"apologetic"] = FaceRig.MOODS.apologetic.merged({"lid": 0.37}, true)
+	face.moods[&"laughing"] = FaceRig.MOODS.laughing.merged({"lid": 0.65, "under": 1.37, "scrunch": 1.0}, true)
 	add_child(face)
 	face.setup(self, [Vector3(-0.10, 0, -0.995), Vector3(0.10, 0, -0.995)])
 	gown = gown
@@ -73,6 +81,33 @@ func dress(look: Variant) -> void:
 			mat.set_shader_parameter(&"dyed", look.has("cloth"))
 			mat.set_shader_parameter(&"cloth_dye", look.get("cloth", Color.WHITE))
 			mat.set_shader_parameter(&"trim_dye", look.get("trim", Color.WHITE))
+
+
+## Reuse the fitted slipper as a loose prop. It belongs to the set,
+## so moving Estela never drags the second shoe along with her.
+func loose_slipper() -> MeshInstance3D:
+	var shoe := MeshInstance3D.new()
+	var mesh := ArrayMesh.new()
+	shoe.mesh = mesh
+	for key: String in _gown:
+		if not key.begins_with("dress_bow") or not _gown[key].visible:
+			continue
+		var piece := _gown[key]
+		for i in piece.mesh.get_surface_count():
+			var arrays := piece.mesh.surface_get_arrays(i)
+			var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var indices := PackedInt32Array()
+			for vertex: int in arrays[Mesh.ARRAY_INDEX]:
+				if piece.skin.get_bind_name(joints[vertex * 4]) == &"leg_fl":
+					indices.append(vertex)
+			if indices.is_empty():
+				continue
+			arrays[Mesh.ARRAY_INDEX] = indices
+			arrays[Mesh.ARRAY_BONES] = null
+			arrays[Mesh.ARRAY_WEIGHTS] = null
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, piece.get_surface_override_material(i))
+	return shoe
 
 
 ## Between poses, stay put even though the tween carries on underneath.

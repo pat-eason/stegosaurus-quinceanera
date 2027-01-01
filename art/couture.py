@@ -15,7 +15,9 @@ def candy(fullness, folds, per, jitter, seed):
     luck = np.random.default_rng(seed); w = 1 + luck.uniform(-jitter, jitter, folds); w /= w.sum(); top = brentq(lambda x: j0(x) - 1 / fullness, 0, 2.40)
     s = (np.arange(per) + 0.5) / per; X, Y, S = [0.0], [0.0], [0.0]
     for q in w:
-        a = top * luck.uniform(0.90, 1.06) * np.sin(2 * np.pi * s); d = fullness * q / per; x = np.cumsum(np.cos(a)) * d; x *= q / x[-1]
+        # Stiffer net alternates broad rolled folds with shallower ripples.
+        angle = top * (luck.uniform(.74, 1.09) if fullness > 2 else luck.uniform(.90, 1.06))
+        a = angle * np.sin(2*np.pi*s); d = fullness * q / per; x = np.cumsum(np.cos(a)) * d; x *= q / x[-1]
         X += list(X[-1] + x); Y += list(Y[-1] + np.cumsum(np.sin(a)) * d); S += list(S[-1] + d * np.arange(1, per + 1))
     return np.array(X), np.array(Y), np.array(S)
 
@@ -40,7 +42,7 @@ np.save(sys.argv[2], a.reshape(rows, cols, 3)[..., [0, 2, 1]] / Z)
 '''
 
 
-def hang(jobs, at_once=3):
+def hang(jobs, at_once=1):
     """Simulates many ruffles side by side. jobs: name to dict(G, H, mass, bend, frames)."""
     folder = tempfile.mkdtemp(); code = os.path.join(folder, "hang.py"); open(code, "w").write(HANG); out, left, live = {}, list(jobs), {}
     while left or live:
@@ -69,10 +71,15 @@ class Atelier:
 
     def D(self, t, v, off=0.0):
         """The hidden hoop: t round her, v from waist to hem."""
-        g = lambda a: np.stack([np.interp(t, self.t, a[:, k]) for k in range(3)], -1); W, H = g(self.W), g(self.H); v = np.broadcast_to(np.asarray(v, F), np.shape(t))[..., None]; o = np.maximum(v, 0) ** 0.94; f = np.maximum(v, 0) ** 1.06
-        P = W + (H - W) * np.concatenate([o, f, o], -1); return P if np.isscalar(off) and off == 0 else P + self.N(t, v[..., 0]) * np.broadcast_to(off, np.shape(t))[..., None]
+        g = lambda a: np.stack([np.interp(t, self.t, a[:, k]) for k in range(3)], -1); W, H = g(self.W), g(self.H); v = np.broadcast_to(np.asarray(v, F), np.shape(t))[..., None]; o = np.maximum(v, 0) ** .86; f = np.maximum(v, 0) ** 1.05
+        P = W + (H - W) * np.concatenate([o, f, o], -1)
+        # Pull the front gathers back behind the shoulder flower.
+        edge = smooth(np.abs(t), .68, .89)
+        P[...,2] += .107*edge*np.sin(np.pi*v[...,0])
+        P[...,0] += .028*np.sign(t)*edge*np.sin(np.pi*v[...,0])
+        return P if np.isscalar(off) and off == 0 else P + self.N(t, v[..., 0]) * np.broadcast_to(off, np.shape(t))[..., None]
     def N(self, t, v):
-        e = 0.004; v = np.clip(v, 0.03, 1.2); a = self.D(np.clip(t + e, -1, 1), v) - self.D(np.clip(t - e, -1, 1), v); b = self.D(t, v + e) - self.D(t, v - e); n = unit(np.cross(a, b)); return np.where((n * (self.D(t, v) - self.W.mean(0) * np.array([1, 0, 1])) * [1, 0, 1]).sum(-1, keepdims=True) < 0, -n, n)
+        e = 0.004; v = np.clip(v, 0.03, 1.2); a = self.D(np.clip(t + e, -1, 1), v) - self.D(np.clip(t - e, -1, 1), v); b = self.D(t, v + e) - self.D(t, v - e); n = unit(np.cross(a, b)); return -n  # Follow the turn under each shoulder, including the return.
     def around(self, v):
         P = self.D(self.t, v); return np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
 
@@ -128,35 +135,114 @@ class Atelier:
         X, Y, S = candy(fullness, folds, per, jitter, seed); run = self.around((v0 + v1) / 2); t = np.interp(ends + X * (1 - 2 * ends), run / run[-1], self.t); m = len(X); G, V = [], []
         cut = np.zeros(m)
         if scallops:
-            luck = np.random.default_rng(seed + 3); edges = np.cumsum(np.concatenate([[0], 1 + luck.uniform(-0.22, 0.22, scallops[0])])); edges /= edges[-1]; i = np.clip(np.searchsorted(edges, X, "right") - 1, 0, scallops[0] - 1); u = (X - edges[i]) / (edges[i + 1] - edges[i]); cut = scallops[1] * (1 - np.sin(np.pi * np.clip(u, 0, 1)) ** 0.70)
+            # Each lobe is cut on the bias between two inward folds.
+            # Use fabric distance around the turn so the high points stay
+            # sharp and the bottoms round after the cloth is gathered.
+            phase = np.arange(m)*scallops[0]/(m-1)
+            u = phase % 1
+            cut = scallops[1]*(1-np.sqrt(4*u*(1-u)))
         for k in np.linspace(0, 1, rows):
             v = v0 + (v1 - cut - v0) * k; long = np.interp(v, np.linspace(0, 1.1, 23), [self.around(q)[-1] for q in np.linspace(0, 1.1, 23)]); deep = 0.30 + 0.70 * smooth(k, 0, 0.75) * flare
-            tuck = smooth(np.abs(t), 0.935, 1.0)  # Both front edges turn under.
-            G.append(self.D(t, v) + self.N(t, v) * (((off * smooth(k, -0.25, 0.45) + 0.004) + (Y - Y.min() * 0.5) * long * deep) * (1 - tuck) - 0.055 * tuck * smooth(k, 0, 0.3))[:, None]); V.append(v + 0 * X)
-        G = np.stack(G); G[..., 1] = np.maximum(G[..., 1], 0.007); q = np.linspace(-1, 1, 90); bend = smooth(np.abs(q), 0.915, 1.0)[:, None]; H = np.stack([self.D(q, v) + self.N(q, np.full(90, v)) * ((off * smooth((v - v0) / (v1 - v0), -0.25, 0.45)) * (1 - bend) - 0.010 - 0.075 * bend * smooth((v - v0) / (v1 - v0), 0, 0.3)) for v in np.linspace(max(v0 - 0.03, 0.02), min(v1 + 0.05, 1.04), 16)])
+            tuck = smooth(np.abs(t), 0.73, .93)  # Both front edges turn under.
+            G.append(self.D(t, v) + self.N(t, v) * (((off * smooth(k, -.06, .75) + 0.004) + (Y - Y.min() * 0.5) * long * deep) * (1 - tuck) + 0.003 * tuck)[:, None]); V.append(v + 0 * X)
+        G = np.stack(G)
+        if name.startswith("net"):
+            # A gathered cut edge is free to twist and fan. Offset entire
+            # folds together so adjacent threads never reverse direction.
+            k = np.linspace(0,1,rows)[:,None]
+            phase = seed*1.73 + X*2*np.pi
+            sway = .024*np.sin(13*phase+k*1.6) + .012*np.sin(6*phase-k)
+            fall = .011*np.sin(11*phase+k*2) + .008*np.cos(24*phase-k)
+            tangent = unit(self.D(np.clip(t+.005,-1,1),v1)-self.D(np.clip(t-.005,-1,1),v1))
+            G += tangent[None]*(sway*k**1.6)[...,None]
+            G[...,1] += fall*k
+        G[..., 1] = np.maximum(G[..., 1], 0.007); q = np.linspace(-1, 1, 90); bend = smooth(np.abs(q), 0.73, .93)[:, None]; H = np.stack([self.D(q, v) + self.N(q, np.full(90, v)) * ((off * smooth((v - v0) / (v1 - v0), -.06, .75)) * (1 - bend) - 0.010 ) for v in np.linspace(max(v0 - 0.03, 0.02), min(v1 + 0.05, 1.04), 16)])
         return dict(G=G, H=H, t=np.tile(t, (rows, 1)), v=np.stack(V), S=S * run[-1], out=Y - Y.min())
-    def hem(self, P, N, t, v, j, w, felt, gold, cord=0.0068, gap=0.0138, size=0.0092):
-        """A bumpy felt lip under a row of sequins."""
-        rows, m = P.shape[:2]; edge_ = P[-1]; far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(edge_, axis=0), axis=1))]); n = N[-1]; J, W = j.reshape(rows, m, 4), w.reshape(rows, m, 4)
-        at = np.arange(0, far[-1], 0.0052); g = lambda a: np.stack([np.interp(at, far, a[:, k]) for k in range(a.shape[1])], 1); i = np.clip(np.searchsorted(far, at), 0, m - 1); line, nn = g(edge_), unit(g(n))
-        self.tube("fleece", line, cord * (0.80 + 0.34 * np.abs(np.sin(np.pi * at / 0.021))), felt[None] * (0.90 + 0.16 * np.abs(np.sin(np.pi * at / 0.021)))[:, None], 7, 0.75, nn, J[-1][i], W[-1][i])
-        for d in np.arange(0.01, far[-1] - 0.005, gap):
-            i = int(np.searchsorted(far, d)); back = self.luck.uniform(0.9, 1.3) * cord * 1.9; down = unit(P[-1, i] - P[-3, i]); self.sequin(P[-1, i] - down * back + n[i] * 0.0045, n[i], size * self.luck.uniform(0.86, 1.10), gold, J[-1][i], W[-1][i])
+    def hem(self, P, N, j, w, felt, gold, small=False):
+        """Couch the cord on the cut edge. Backstitch cupped sequins
+        on the row above it at uniform spacing in cloth arc length."""
+        rows, m = P.shape[:2]
+        J, W = j.reshape(rows,m,4), w.reshape(rows,m,4)
+        edge = P[-1]
+        far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(edge,axis=0),axis=1))]
+        def interpolate(points, at):
+            return np.column_stack([np.interp(at, far, col) for col in points.T])
+
+        cord = .0046 if small else .0073
+        at = np.linspace(0,far[-1],int(far[-1]/.0055)+2)
+        line, n = interpolate(edge,at), unit(interpolate(N[-1],at))
+        i = np.clip(np.searchsorted(far,at),0,m-1)
+        stitches = .5-.5*np.cos(2*np.pi*at/.019)
+        self.tube("fleece", line, cord*(.86+.30*stitches),
+                  felt*(.91+.19*stitches[:,None]), 6, .92, n, J[-1,i], W[-1,i])
+
+        radius = .0074 if small else .0101
+        at = np.arange(radius, far[-1]-.6*radius, radius*1.60)
+        i = np.searchsorted(far,at)
+        n = unit(interpolate(N[-1],at))
+        up = unit(interpolate(P[-3]-edge,at))
+        # The leading edge laps over its neighbour, with a small wobble
+        # where the cord bends. The centre hole stays above the seam.
+        centers = interpolate(edge,at) + up*(radius+.52*cord) + n*.004
+        tilt = unit(n + .27*unit(np.gradient(centers,axis=0)))
+        for k,col in enumerate(i):
+            self.sequin(centers[k], tilt[k], radius, gold, J[-1,col], W[-1,col], 9)
+            if small and k%3==0:
+                self.bead(centers[k]+n[k]*.003, .0027, gold, J[-1,col], W[-1,col], 5)
 
     # ------------------------------------------------ ribbon
-    def bow(self, at, n, up, size, color, j, w, tails=1.0, rows=9, drape=None, slant=0.5):
-        """A satin bow: two padded loops open at their ends, a pinched knot and two tails cut on a slant."""
-        n, up = unit(n), unit(up - unit(n) * (up @ unit(n))); x = np.cross(up, n); u = np.linspace(0, 1, 30); q = np.linspace(-1, 1, rows); on = lambda m: dict(j=np.tile(j, (m, 1)), w=np.tile(w, (m, 1)))
-        for side in (-1, 1):
-            out = np.sin(np.pi * u) ** 0.80; wide = size * (0.10 + 0.235 * np.sin(np.pi * u) ** 0.65); pleat = np.cos(q * 7.5)[:, None] * 0.020 * size * (1 - out)[None] ** 1.5
-            G = at + x * (side * size * (0.05 + 0.93 * out))[None, :, None] + up * ((q[:, None] * wide[None]) + size * 0.10 * out[None])[..., None] + n * (size * (0.10 + 0.17 * np.cos(np.pi * u) * (0.35 + out))[None] + pleat + size * 0.05 * (1 - q[:, None] ** 2) * out[None])[..., None]
-            self.sheet("ribbon", G, color, at, uv=np.stack([np.tile(u * size * 2, (rows, 1)), np.tile((q[:, None] + 1) / 2, (1, 30))], -1).reshape(-1, 2), k=size * 0.47, **on(rows * 30))
-            v = np.linspace(0, 1, 26); run = size * tails * v; line = at + x * (side * size * (0.06 + 0.34 * v ** 0.8))[:, None] - up * run[:, None] + n * (size * (0.08 + 0.07 * np.sin(v * 5.5 + side)))[:, None]
-            if drape is not None: line = drape(line, v, side)
-            T = unit(np.gradient(line, axis=0)); S = unit(np.cross(T, np.broadcast_to(n, T.shape))); wd = size * (0.085 + 0.095 * smooth(v, 0, 0.3)); K = np.stack([line + S * (k * wd)[:, None] + n * (size * 0.02 * np.cos(k * 2.2 + v * 4))[:, None] for k in np.linspace(-1, 1, 7)])
-            K[:, -1] += T[-1] * (np.linspace(-1, 1, 7) * side * slant * wd[-1])[:, None]; self.sheet("ribbon", K, color, at - n, uv=np.stack([np.tile(run, (7, 1)), np.tile((np.linspace(-1, 1, 7)[:, None] + 1) / 2, (1, 26))], -1).reshape(-1, 2), k=size * 0.36, **on(7 * 26))
-        a = np.linspace(-1.9, 1.9, 16); G = np.stack([at + x * (k * size * 0.105)[None] * 1.0 + 0 * n + (up * np.sin(a)[:, None] * size * 0.155 + n * (size * (0.10 + 0.14 * np.cos(a)) + 0.010 * size * np.cos(k * 8))[:, None]) for k in np.linspace(-1, 1, 9)])
-        self.sheet("ribbon", G, color, at, uv=np.stack([np.tile(a * size * 0.15, (9, 1)), np.tile((np.linspace(-1, 1, 9)[:, None] + 1) / 2, (1, 16))], -1).reshape(-1, 2), k=size * 0.2, **on(9 * 16))
+    def bow(self, at, n, up, size, color, j, w, tails=1., rows=9, drape=None):
+        """Turn a satin strip through an open loop at each end. The cross
+        section flattens only where it is tucked into the gathered knot."""
+        n = unit(n)
+        up = unit(up-n*(up@n))
+        x = np.cross(up,n)
+
+        def ribbon(grid, run, width):
+            r, m = grid.shape[:2]
+            uv = np.stack(np.meshgrid(run,np.linspace(0,1,r)),-1).reshape(-1,2)
+            self.sheet("ribbon", grid, color, at-n, uv, size*width,
+                       np.tile(j,(r*m,1)), np.tile(w,(r*m,1)))
+
+        u = np.linspace(0,1,32)
+        q = np.linspace(-1,1,rows)[:,None]
+        bulge = np.maximum(np.sin(np.pi*u),0)**.74
+        for side in (-1,1):
+            # Pleats fan out from the knot. A rounded turn with a dark
+            # underside catches a longer highlight along the grain.
+            reach = .045 + .94*bulge + .035*q*bulge**2
+            width = .13 + .265*bulge
+            lift = .20*bulge + q*width + .04*side*bulge
+            curl = (.21 + .27*np.cos(np.pi*u)*(.43+bulge)
+                    + .09*(1-q*q)*bulge + .045*np.cos(q*6.5)*(1-bulge))
+            G = at + size*(x*(side*reach)[...,None] + up*lift[...,None] + n*curl[...,None])
+            if rows > 9 and side < 0:
+                # Lift the forward loop over the higher flounce.
+                G += size*bulge[None,:,None]*(.16*up+.10*n)
+            ribbon(G, u*size*2.2, .66)
+            v = np.linspace(0,1,26)
+            fall = tails*size*(1-.06*side)
+            run = v*fall
+            line = (at + x*(size*side*(.08+.54*v**.84))[:,None] - up*run[:,None]
+                    + n*(size*(.095+.07*np.sin(v*4+side)))[:,None])
+            if drape is not None:
+                line = drape(line,v,side)
+            tangent = unit(np.gradient(line,axis=0))
+            across = unit(np.cross(tangent,n))
+            out = np.cross(across,tangent)
+            width = size*(.119+(.197 if rows>9 else .139)*smooth(v,0,.36))
+            R = np.stack([line + across*(h*width)[:,None] +
+                          out*(size*.050*np.cos(h*2.3+v*5+side))[:,None]
+                          for h in np.linspace(-1,1,7)])
+            R[:,-1] += tangent[-1]*(np.linspace(-1,1,7)*side*.64*width[-1])[:,None]
+            ribbon(R, run, .50)
+
+        # All the way around the knot, including the underside.
+        a = np.linspace(-np.pi,np.pi,21)
+        G = np.stack([at + size*(x*(h*.15) + up*(np.sin(a)*(.19+.025*h*h))[:,None]
+                       + n*(.17+.235*np.cos(a)+.016*np.sin(6*h+a))[:,None])
+                      for h in np.linspace(-1,1,9)])
+        ribbon(G, a*size*.2, .30)
 
     def blob(self, kind, f, low, high, grain, color, j, w, k=0.0):
         from skimage.measure import marching_cubes
