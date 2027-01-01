@@ -9,7 +9,7 @@ extends Node
 
 ## Each mood names only what differs from a blank face. Keys without _l or _r
 ## move both sides. up, inner and outer lift the brows, lid and under close the
-## lids, pupil is its size, jaw opens her mouth.
+## lids, droop hangs the lids' outer corners, pupil is its size, jaw opens her mouth.
 const MOODS := {
 	&"rest": {"smile": 0.5, "cheek": 0.15, "lid": 0.10},
 	&"happy": {"smile": 0.85, "cheek": 0.55, "under": 0.18, "up": 0.25},
@@ -49,6 +49,10 @@ var mood := &"rest"
 ## For lips that gather all the way round, from art/round_mouth.py. While they purse, a grin or a
 ## scowl lets go of the corners, and the jaw opens just as far as the shape was cut for.
 var gathers := false
+## How strongly a pouting lip is shaded. The shading was painted for Estela's lip, so new characters leave it off.
+var pout := 1.0
+## Half-closed lids stay round domes over the eye. Off, their corners fold back until she blinks.
+var domed := false
 ## Mixes a second mood in, from 0 to 1.
 var also := &"rest"
 var also_amount := 0.0
@@ -119,7 +123,7 @@ func act(delta: float) -> void:
 	_clock += delta
 	var goal := {}
 	for key: String in ["smile_l", "smile_r", "frown_l", "frown_r", "cheek_l", "cheek_r", "wide", "small", "round_o", "pucker", "lip_up", "lip_down", "press", "bite", "furrow", "raise", "scrunch", "chin", "puff", "wave",
-			"jaw", "lid_l", "lid_r", "under_l", "under_r", "up_l", "up_r", "inner_l", "inner_r", "outer_l", "outer_r", "blush", "pupil"]:
+			"jaw", "lid_l", "lid_r", "under_l", "under_r", "up_l", "up_r", "inner_l", "inner_r", "outer_l", "outer_r", "droop_l", "droop_r", "blush", "pupil"]:
 		goal[key] = _want(key)
 	var accent := 0.0
 	if is_talking():
@@ -195,6 +199,8 @@ func _show() -> void:
 	for side: String in ["_l", "_r"]:
 		var cover: float = LID * value.call("lid" + side) + UNDER * value.call("under" + side)
 		_now["blink" + side] = smoothstep(2.46, 2.61, cover)
+		if domed:
+			_now["blink" + side] = maxf(_now["blink" + side], 0.75 * smoothstep(0.15, 0.42, value.call("lid" + side)))
 	for mesh in _mesh:
 		for i in mesh.get_blend_shape_count():
 			var key := String(mesh.mesh.get_blend_shape_name(i))
@@ -205,7 +211,7 @@ func _show() -> void:
 			if mat:
 				mat.set_shader_parameter(&"blush", value.call("blush"))
 				mat.set_shader_parameter(&"furrow", value.call("furrow"))
-				mat.set_shader_parameter(&"pout", value.call("chin"))
+				mat.set_shader_parameter(&"pout", value.call("chin") * pout)
 				var purse := clampf(value.call("round_o") + value.call("pucker"), 0.0, 1.0)
 				if gathers: # The gathered cloth takes over early, or the old lip shows through inside the mouth.
 					purse = smoothstep(0.08, 0.50, purse)
@@ -218,7 +224,7 @@ func _show() -> void:
 	for i in 2:
 		var side: String = ["_l", "_r"][i]
 		var out := -1.0 if i == 0 else 1.0
-		bones.set_bone_pose_rotation(bones.find_bone("lid" + side), Quaternion(_axes[i], _roll(LID, value.call("lid" + side))))
+		bones.set_bone_pose_rotation(bones.find_bone("lid" + side), Quaternion(Vector3.BACK, -0.5 * out * value.call("droop" + side)) * Quaternion(_axes[i], _roll(LID, value.call("lid" + side))))
 		bones.set_bone_pose_rotation(bones.find_bone("under" + side), Quaternion(_axes[i], -_roll(UNDER, value.call("under" + side))))
 		var up: float = value.call("up" + side)
 		var inner: float = value.call("inner" + side)

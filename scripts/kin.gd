@@ -118,45 +118,57 @@ func shift(bone_name: String, by: Vector3) -> void:
 
 ## Puts a foot somewhere and bends the knee to reach it, until lift_off. by: how far it is from where
 ## it stands at rest, in the figure's own space, so a foot stays put while the hips dip, sway or tilt.
-## toe: turns the foot itself; x lifts the toes.
-func step(side: int, by: Vector3, toe := Vector3.ZERO) -> void:
-	_steps[side] = [by, toe]
+## toe: turns the foot itself; x lifts the toes. front: a front foot of somebody on all fours.
+func step(side: int, by: Vector3, toe := Vector3.ZERO, front := false) -> void:
+	_steps[side * (2 if front else 1)] = [by, toe]
 
 
 ## Lets a leg hang from the hips again.
-func lift_off(side: int) -> void:
-	if _steps.erase(side):
-		for joint: String in ["leg", "knee", "foot"]:
-			turn(joint + str(side), Vector3.ZERO)
-		shift("foot%d" % side, Vector3.ZERO)
+func lift_off(side: int, front := false) -> void:
+	if _steps.erase(side * (2 if front else 1)):
+		var joints := _leg(side * (2 if front else 1))
+		for joint in joints:
+			turn(joint, Vector3.ZERO)
+		shift(joints[2], Vector3.ZERO)
 
 
-func _reach(side: int) -> void:
-	if not _rest.has("leg%d" % side):
+## The three joints of a leg, from the top. Front legs count as 2 and -2.
+func _leg(which: int) -> Array[String]:
+	if absi(which) == 2:
+		return ["arm%d_1" % signi(which), "arm%d_2" % signi(which), "arm%d_3" % signi(which)]
+	return ["leg%d" % which, "knee%d" % which, "foot%d" % which]
+
+
+func _reach(which: int) -> void:
+	var names := _leg(which)
+	if not _rest.has(names[0]):
 		return
-	var hips := skeleton.get_bone_pose(skeleton.find_bone("hips"))
-	var hip: Vector3 = _rest["leg%d" % side] - _rest["hips"]
-	var shin: Vector3 = _rest["foot%d" % side] - _rest["knee%d" % side]
-	var thigh: Vector3 = _rest["knee%d" % side] - _rest["leg%d" % side]
-	var goal := hips.affine_inverse() * (_rest["foot%d" % side] + _steps[side][0] as Vector3)
+	var front := absi(which) == 2
+	var from := "chest" if front else "hips"
+	var body := skeleton.get_bone_global_pose(skeleton.find_bone(from))
+	var top: Vector3 = _rest[names[0]] - _rest[from]
+	var shin: Vector3 = _rest[names[2]] - _rest[names[1]]
+	var thigh: Vector3 = _rest[names[1]] - _rest[names[0]]
+	var goal := body.affine_inverse() * (_rest[names[2]] + _steps[which][0] as Vector3)
 	var long := thigh.length()
 	var low := shin.length()
-	var away := goal - hip
+	var away := goal - top
 	var far := clampf(away.length(), absf(long - low) + 0.02, (long + low) * 0.999)
 	var way := away.normalized() if away.length() > 0.001 else Vector3.DOWN
-	var ahead := Vector3(0.10 * side, 0, -1) # Knees point forward and a little out.
+	# Knees point forward and a little out, elbows back.
+	var ahead := Vector3(0.10 * signi(which), 0, 1 if front else -1)
 	if absf(way.dot(ahead.normalized())) > 0.9: # Kicking straight out: the knee goes up.
 		ahead = Vector3.UP
 	ahead = (ahead - way * ahead.dot(way)).normalized()
 	var bend := clampf((long * long + far * far - low * low) / (2.0 * long * far), -1.0, 1.0)
-	var knee := hip + (way * bend + ahead * sqrt(1.0 - bend * bend)) * long
-	var ankle := hip + way * far
-	var upper := Quaternion(thigh.normalized(), (knee - hip).normalized())
+	var knee := top + (way * bend + ahead * sqrt(1.0 - bend * bend)) * long
+	var ankle := top + way * far
+	var upper := Quaternion(thigh.normalized(), (knee - top).normalized())
 	var lower := Quaternion(shin.normalized(), (ankle - knee).normalized())
-	skeleton.set_bone_pose_rotation(skeleton.find_bone("leg%d" % side), upper)
-	skeleton.set_bone_pose_rotation(skeleton.find_bone("knee%d" % side), upper.inverse() * lower)
-	var foot := skeleton.find_bone("foot%d" % side)
-	var sole := hips.basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(_steps[side][1])
+	skeleton.set_bone_pose_rotation(skeleton.find_bone(names[0]), upper)
+	skeleton.set_bone_pose_rotation(skeleton.find_bone(names[1]), upper.inverse() * lower)
+	var foot := skeleton.find_bone(names[2])
+	var sole := body.basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(_steps[which][1])
 	skeleton.set_bone_pose_rotation(foot, lower.inverse() * sole)
 	# Felt legs stretch a little when the ground is further than they reach.
 	skeleton.set_bone_pose_position(foot, shin + lower.inverse() * (goal - ankle))

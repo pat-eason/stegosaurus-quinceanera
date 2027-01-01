@@ -30,7 +30,7 @@ void fragment() {
 	side *= smoothstep(0.98, 0.70, across) * smoothstep(0.35, 0.60, nap + 0.10);
 	float ends = smoothstep(0.02, 0.10, UV.y) * smoothstep(0.98, 0.86, UV.y);
 	base *= 1.0 - 0.20 * smoothstep(0.10, 0.02, abs(x));
-	base = mix(base, mix(COLOR.rgb, vec3(1.0, 0.86, 0.62), 0.62), max(rib * 0.85, side * 0.55) * ends);
+	base = mix(base, mix(COLOR.rgb, vec3(1.0, 0.86, 0.62), 0.62), max(rib * 0.75, side * 0.26) * ends);
 	ALBEDO = max(base, vec3(0.0)) * mix(0.44, 1.0, smoothstep(0.0, 0.56, UV.y));
 	ROUGHNESS = 1.0;
 }
