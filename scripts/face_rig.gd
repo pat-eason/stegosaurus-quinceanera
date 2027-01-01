@@ -11,7 +11,7 @@ extends Node
 ## move both sides. up, inner and outer lift the brows, lid and under close the
 ## lids, pupil is its size, jaw opens her mouth.
 const MOODS := {
-	&"rest": {"smile": 0.55, "cheek": 0.15, "lid": 0.24},
+	&"rest": {"smile": 0.5, "cheek": 0.15, "lid": 0.28},
 	&"happy": {"smile": 0.85, "cheek": 0.55, "under": 0.18, "up": 0.25},
 	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.95, "outer": -0.45, "furrow": 0.45, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
 	&"embarrassed": {"smile_r": 0.55, "frown_l": 0.22, "press": 0.6, "cheek": 0.55, "blush": 1.0, "inner": 0.8, "outer": -0.35, "raise": 0.30, "lid": 0.22, "under": 0.25, "look": Vector2(0.85, -0.25)},
@@ -19,7 +19,7 @@ const MOODS := {
 	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.45, "jaw": 0.80, "up": 0.95, "raise": 0.35, "under": 0.15, "pupil": 1.12},
 	&"startled": {"pucker": 0.75, "jaw": 0.42, "up": 1.3, "raise": 1.0, "lid": -0.3, "pupil": 0.55},
 	&"sad": {"frown": 0.85, "lip_down": 0.10, "chin": 0.9, "inner": 1.1, "outer": -0.65, "furrow": 0.6, "raise": 0.45, "lid": 0.38, "look": Vector2(0.0, -0.45)},
-	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.55, "jaw": 0.95, "lid": 0.96, "under": 0.45, "up": 0.7, "scrunch": 0.6},
+	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.55, "jaw": 0.95, "lid": 0.66, "under": 1.2, "up": 0.7, "scrunch": 0.6},
 	&"cross": {"frown": 0.5, "press": 0.55, "up": -0.55, "inner": -0.75, "outer": 0.25, "furrow": 1.0, "scrunch": 0.4, "lid": 0.30, "under": 0.25},
 }
 ## What her mouth does for each sound. The mood shows through underneath.
@@ -136,8 +136,8 @@ func act(delta: float) -> void:
 		_blink -= delta
 		shut = 1.0
 	for side: String in ["_l", "_r"]:
-		goal["lid" + side] = maxf(goal["lid" + side], shut * 0.98)
-		goal["under" + side] = maxf(goal["under" + side], shut * 0.35)
+		goal["lid" + side] = maxf(goal["lid" + side], shut * 1.02)
+		goal["under" + side] = maxf(goal["under" + side], shut * 0.5)
 	for key: String in goal:
 		var quick := 30.0 if key.begins_with("lid") or key.begins_with("under") else 24.0 if is_talking() and key in ["jaw", "wide", "pucker", "press", "bite", "lip_up", "lip_down"] else 11.0
 		_now[key] = lerpf(_now.get(key, goal[key]), goal[key], 1.0 - exp(-quick * delta))

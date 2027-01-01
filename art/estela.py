@@ -9,8 +9,8 @@ def px(P): return (P[:, 2] / K + 392, 866 - P[:, 1] / K, P[:, 0] / K)  # And bac
 def rows(*r): return [(*q(x, y, side), radius * K) for x, y, side, radius in r]
 HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatches/felt.jpg", 0.60)
 def felted(tone, mottle=1.0): return w.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105))
-GREEN = felted("75775c"); CREAM = felted("c6b88c", 0.55); JAW = felted("bdb285", 0.55); SPOT = felted("455a43", 0.8); BROW = felted("56624a", 0.6); NAIL = felted("dccdb0", 0.30); HORN = felted("c9b79c", 0.35)
-MANGO = felted("e08a20", 0.75); CORAL = felted("dd6549", 0.55); MOUTH = felted("a5261d", 0.45); TONGUE = felted("dc7474", 0.30)
+GREEN = felted("818367"); CREAM = felted("d9cb9c", 0.55); JAW = felted("cfc494", 0.55); SPOT = felted("4c644b", 0.8); BROW = felted("5f6d53", 0.6); NAIL = felted("f1e2c3", 0.30); HORN = felted("dcc9ad", 0.35)
+MANGO = felted("ec781e", 0.75); CORAL = felted("dd6549", 0.55); MOUTH = felted("a5261d", 0.45); TONGUE = felted("dc7474", 0.30)
 STITCH = dict(gap=0.0285, length=0.0235, thick=0.0031, color=tuple(hexa("e6d3a6")), slant=0.10)
 
 # ---------------------------------------------------------------- bones
@@ -77,7 +77,7 @@ def swing(P, a):  # Around the hinge of her jaw.
     Q = P - HINGE; c, s = np.cos(a), np.sin(a); return np.stack([Q[:, 0], Q[:, 1] * c - Q[:, 2] * s, Q[:, 1] * s + Q[:, 2] * c], 1) + HINGE
 px_ball = lambda x, y, side, rx, ry, rs: ball(q(x, y, side), (rs * K, ry * K, rx * K))
 muzzle_ = [px_ball(72, 501, 0, 52, 35, 47), px_ball(120, 498, 0, 47, 42, 48), px_ball(133, 452, 0, 42, 52, 43), px_ball(100, 512, 0, 60, 27, 51)]
-cheeks = [px_ball(127, 493, 46 * s, 26, 24, 19) for s in (-1, 1)]; hoods = [px_ball(125, 453, 32 * s, 27, 27, 24) for s in (-1, 1)]; nose = [px_ball(43, 492, 22 * s, 18, 16, 17) for s in (-1, 1)]
+cheeks = [px_ball(124, 494, 42 * s, 28, 25, 17) for s in (-1, 1)]; hoods = [px_ball(125, 453, 32 * s, 27, 27, 24) for s in (-1, 1)]; nose = [px_ball(43, 492, 22 * s, 18, 16, 17) for s in (-1, 1)]
 def upper(P, cut=True):
     d = muzzle_[0](P)
     for f in muzzle_[1:]: d = smin(d, f(P), 14 * K)
@@ -91,7 +91,7 @@ def upper(P, cut=True):
         for s in (-1, 1): d = smax(d, -px_ball(31, 487, 18 * s, 6.5, 6.0, 5.5)(P), 5 * K)
     return d
 palate = px_ball(80, 530, 0, 47, 15, 41); well = px_ball(82, 526, 0, 45, 22, 42)
-chin_ = [px_ball(74, 527, 0, 49, 36, 52), px_ball(103, 517, 0, 42, 42, 58)]
+chin_ = [px_ball(74, 527, 0, 49, 36, 52), px_ball(108, 517, 0, 46, 42, 57)]
 def lower(P, cut=True):  # Still shut.
     d = smin(chin_[0](P), chin_[1](P), 14 * K)
     if cut: x, y, side = px(P); d = smax(d, (lip(x, side) - 4.6 - y) * K * 0.9, 6 * K); d = smax(d, -well(P), 6 * K)
@@ -112,8 +112,9 @@ def of_jaw(P):
 
 def body_cloth(P, N):
     s, a = loaf.where(P); x, y, side = px(P); Q = swing(P, OPEN); up_, low, body_ = upper(P), lower(Q), neck(P); f = np.where((np.abs(a) < panel(s)) & (s < at_x(765)), CREAM, GREEN)
-    headed = (np.minimum(up_, low) < body_ + 3 * K) & (x < 185); chin = (low < up_ - 1.0 * K) & (x < interp(y, (470, 486, 500, 530, 575), (122, 126, 131, 139, 147)))
+    headed = (np.minimum(up_, low) < body_ + 3 * K) & (x < 185); chin = (low < up_ - 1.0 * K) & (x < interp(y, (466, 486, 500, 520, 545, 575), (98, 101, 105, 114, 130, 147)))
     f = np.where(headed & (up_ < body_) & ~chin, GREEN, f); f = np.where(headed & chin, JAW, f)  # Cream tapers to the corners of her smile.
+    f = np.where((x > interp(y, (466, 486, 500, 520), (98, 101, 105, 114))) & (x < 185) & (y < 503 + 0.85 * (x - 105)), GREEN, f)  # Her cheeks close round the ends of it.
     return np.where((x < 134) & (np.minimum(np.abs(palate(P)), np.abs(well(Q))) < 2.0 * K), MOUTH, f)
 
 spine_ = w.run("neck2", "head")[:1] + w.run("neck1", "neck2")[:1] + w.run("chest", "neck1")[:1] + w.run("chest", tip=q(415, 595)) + w.run("hips", tip=q(425, 595)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=q(775, 568))
@@ -202,7 +203,7 @@ def morphs(P, N, J):
     go = lambda dx=0, dy=0, ds=0: np.stack([np.broadcast_to(ds, x.shape) * s * 1.0, -np.broadcast_to(dy, x.shape) * 1.0, np.broadcast_to(dx, x.shape) * 1.0], 1) * K
     L, R = step(-side, -8, 8), step(side, -8, 8); out = {}; corner = near(126, 497, 48, 30); cheek = near(126, 480, 50, 20); front = step(-x, -118, -60) * step(-a, -60, -30)
     mouth = np.exp(-((y - lip(np.minimum(x, 134), side)) / 25) ** 2) * step(-x, -152, -118)
-    smile = go(corner * 7, -corner * 24 - cheek * 7, corner * 6 + cheek * 7); frown = go(-corner * 6, corner * 17 + near(110, 520, 48, 20) * 4, -corner * 1); cheeks_ = go(0, -cheek * 9, cheek * 8 + near(120, 497, 54, 18) * 3)
+    smile = go(corner * 7, -corner * 24 - cheek * 7, corner * 4 + cheek * 3); frown = go(-corner * 6, corner * 17 + near(110, 520, 48, 20) * 4, -corner * 1); cheeks_ = go(0, -cheek * 9, cheek * 4 + near(120, 497, 54, 18) * 3)
     for n, m in (("smile", smile), ("frown", frown), ("cheek", cheeks_)):
         for k, half in (("l", L), ("r", R)): out[n + "_" + k] = m * half[:, None]
     out["wide"] = go(corner * 9 + mouth * front * 3, corner * 1, corner * 9)
@@ -218,6 +219,6 @@ def morphs(P, N, J):
     c = near(38, 553, 0, 17) * J; out["chin"] = go(-c * 3, -c * 6 - l * 5, 0) + N * (c * 2.6 * (noise(P, 120, 5) + 0.5 * np.cos(side * 0.9)) * K)[:, None]
     out["puff"] = go(0, 0, near(112, 508, 50, 24) * 13)
     return out
-def blush(P): x, y, side = px(P); return np.exp(-(((x - 118) / 24) ** 2 + ((y - 500) / 17) ** 2 + ((np.abs(side) - 56) / 24) ** 2))
+def blush(P): x, y, side = px(P); return np.exp(-(((x - 118) / 28) ** 2 + ((y - 503) / 17) ** 2 + ((np.abs(side) - 52) / 22) ** 2))
 if __name__ == "__main__":
     w.finish(shut=("jaw", OPEN), morphs=morphs, blush=blush)

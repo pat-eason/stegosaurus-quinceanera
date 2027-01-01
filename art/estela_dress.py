@@ -7,7 +7,7 @@ from couture import *
 import estela as girl
 
 q, K, w_ = girl.q, girl.K, girl.w
-NET, NET_DEEP, GOLD, SHEER, ROSE, SATIN, PEACH, LIP, METAL, GEM, FELT_GOLD = (hexa(k) for k in ("eeaeaa", "c07874", "dfa145", "e8ab98", "ea9f9c", "f2b3b4", "ffbd9c", "f2a5a6", "e8b650", "d95f86", "dca53a"))
+NET, NET_DEEP, GOLD, SHEER, ROSE, SATIN, PEACH, LIP, METAL, GEM, FELT_GOLD = (hexa(k) for k in ("efaaa6", "c07874", "e59a45", "f0ab9c", "f3a6a4", "ee9fa5", "ffbd9c", "fbb2b4", "e8b650", "d95f86", "dca53a"))
 
 
 def waist(t):
@@ -66,7 +66,7 @@ def sash(g):
         u = np.linspace(-0.25, np.pi * 1.02, 60); c0 = A(*q(272, 690, 74 * side)); d = unit(np.stack([side * (0.95 - 0.75 * smooth(u, 1.6, 3.1)), 0.9 * np.sin(u), -np.cos(np.pi - u) * 0.9], 1)); both = lambda P: np.minimum(girl.loaf(P), girl.px_ball(272, 712, 80 * side, 41, 76, 42)(P)); line = lay(both, np.tile(c0, (60, 1)), d, far=0.3, many=120); nn = unit(gradient(both, line))
         from scipy.ndimage import gaussian_filter1d
         line = gaussian_filter1d(line, 2, axis=0, mode="nearest"); j1, w1 = w_.weigh(girl.body, line); g.tube("fleece", line + nn * 0.005, 0.0125, ROSE, 9, 0.7, nn, j1, w1)
-        i = 0 if side < 0 else 259; at, nn = G[7, i] + A(0, 0, -0.012), unit(n[i] + A(0, 0.1, -0.9)); j2, w2 = j[7 * 260 + i], w[7 * 260 + i]
+        i = 0 if side < 0 else 259; at, nn = G[7, i] + A(0.020 * side, 0, -0.050), unit(n[i] + A(0, 0.1, -0.9)); j2, w2 = j[7 * 260 + i], w[7 * 260 + i]
         if side < 0:
             g.flower(at + nn * 0.016, nn, 0.066, PEACH * 1.04, METAL, j2, w2, 7, 16); v = np.linspace(0, 1, 26)
             for k, (long, out) in enumerate(((0.215, 0.030), (0.150, 0.060))):  # Loose satin ends.
@@ -91,10 +91,10 @@ def small_bows(g):
 
 
 def bow(piece, kind):
-    g = start(); t, v = np.array([-0.22]), np.array([0.10]); at = g.D(t, v, 0.105)[0]; n = unit(A(-0.80, 0.30, 0.52)); j, w = g.weigh(at[None], t, v)
+    g = start(); t, v = np.array([-0.235]), np.array([0.20]); at = g.D(t, v, 0.150)[0]; n = unit(A(-0.80, 0.30, 0.52)); j, w = g.weigh(at[None], t, v)
     if kind < 2:
         size = 0.172 if kind == 0 else 0.085
-        def drape(line, v, side): return line + np.outer(v ** 1.3, A(-0.10, 0.03, 0.045))  # Over the skirt.
+        def drape(line, v, side): return line + np.outer(v ** 1.3, A(-0.17, 0.05, 0.03))  # Over the skirt.
         g.bow(at + n * 0.030, n, A(0, 1, 0), size, SATIN, j[0], w[0], tails=1.55, drape=drape)
     else:
         g.flower(at + n * 0.03, n, 0.085, PEACH * 1.03, METAL, j[0], w[0], 8, 16)
@@ -104,7 +104,7 @@ def bow(piece, kind):
 
 def crown(piece, kind):
     """Gold felt points round a stone, edged with beads."""
-    g = start(); c = A(*q(140, 413)); r = 0.066; tip = 0.10; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
+    g = start(); c = A(*q(147, 408)); r = 0.061; tip = 0.10; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
     points = (((0, 0.088, 0.026), (0.66, 0.070, 0.020), (-0.66, 0.070, 0.020), (1.22, 0.056, 0.018), (-1.22, 0.056, 0.018), (1.66, 0.042, 0.013), (-1.66, 0.042, 0.013)), ((0, 0.058, 0.040), (0.95, 0.050, 0.030), (-0.95, 0.050, 0.030)), tuple((a, 0.052, 0.016) for a in np.linspace(-1.5, 1.5, 7)))[kind]
     def flat(s, y):  # Her crown, unrolled.
         d = np.maximum(np.abs(y - 0.010) - 0.010, np.abs(s) - 1.75 * r)

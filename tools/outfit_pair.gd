@@ -43,15 +43,15 @@ func _initialize() -> void:
 		var away := Vector3(0, 0, -7.5).rotated(Vector3.RIGHT, deg_to_rad(s[1])).rotated(Vector3.UP, -turn)
 		cam.position = s[3] + away
 		cam.look_at(s[3])
-		cam.fov = s[2]
+		cam.fov = s[2] * (1.25 if root.size.y > root.size.x else 1.0)
 		girl.hold = {}
 		if not args.has("plain"):
 			girl.face.mood = "delighted"
 			match shot:
 				"front", "face":
-					girl.hold = {"leg_fr": Vector3(0.85, 0, -0.10), "neck2": Vector3(0.0, 0.16, 0.10), "head": Vector3(-0.05, 0.20, 0.14)}
+					girl.hold = {"leg_fr": Vector3(0.85, 0, -0.10), "neck1": Vector3(0.24, 0, 0), "neck2": Vector3(0.12, 0.16, 0.10), "head": Vector3(-0.16, 0.20, 0.14)}
 				"side":
-					girl.hold = {"neck2": Vector3(0.0, 0.10, 0.0), "head": Vector3(0.0, 0.20, 0.0)}
+					girl.hold = {"neck1": Vector3(0.24, 0, 0), "neck2": Vector3(0.12, 0.14, 0.0), "head": Vector3(-0.20, 0.24, 0.0)}
 		girl.look_at_point(cam.position)
 		for i in 16: await process_frame
 		RenderingServer.render_loop_enabled = true

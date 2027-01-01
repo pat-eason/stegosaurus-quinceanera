@@ -28,7 +28,7 @@ void fragment() {
 		cloth = mix(cloth, dye * 1.25 + 0.05, line * dash * fade * 0.8);
 		cloth *= mix(0.80, 1.0, smoothstep(0.0, 0.002 + blur, border));
 	}
-	ALBEDO = cloth * mix(vec3(0.58, 0.42, 0.42), vec3(1.0), open);
+	ALBEDO = cloth * mix(vec3(0.74, 0.58, 0.58), vec3(1.0), open);
 	sheen = open * (1.0 + warp) * (1.0 - gold);
 	ROUGHNESS = 0.35;
 	AO = mix(0.65, 1.0, open);
