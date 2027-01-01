@@ -8,8 +8,8 @@ const LOOKS := [{"mood": &"sly"}, {"mood": &"happy", "hold": {"outer_r": 0.9, "u
 	{"mood": &"startled", "hold": {"round_o": -0.9, "pucker": 0.7, "jaw": -0.28, "up": -0.5, "blush": -0.3}}, {"mood": &"teary", "hold": {"smile": 0.9, "frown": -0.35, "chin": -0.5, "inner": -0.4, "up": -0.2}},
 	{"mood": &"laughing", "hold": {"jaw": -0.18, "wide": -0.5, "smile": -0.2}}, {"mood": &"delighted", "hold": {"jaw": -0.1, "round_o": 0.45, "wide": -0.5, "smile": -0.35}}, {"mood": &"rest", "hold": {"pucker": 1.0, "jaw": 0.24, "up": 0.5, "smile": -0.4, "blush": -0.3}}]
 const OWN := {
-	&"sly": {"smile": 0.70, "cheek": 0.40, "lid": 0.52, "under": 0.20, "up": 0.10, "look": Vector2(0.55, 0.05)},
-	&"unimpressed": {"press": 0.45, "frown": 0.70, "lid": 0.66, "under": 0.20, "inner": -0.35, "outer_r": 0.7, "up": -0.10, "look": Vector2(0.7, 0.0)},
+	&"sly": {"smile": 0.70, "cheek": 0.40, "lid": 0.66, "under": 0.20, "up": 0.10, "look": Vector2(0.55, 0.05)},
+	&"unimpressed": {"press": 0.45, "frown": 0.70, "lid": 0.74, "under": 0.20, "inner": -0.35, "outer_r": 0.7, "up": -0.10, "look": Vector2(0.7, 0.0)},
 }
 
 
@@ -21,11 +21,34 @@ func _ready() -> void:
 	face.moods.merge(OWN, true)
 	for feeling: StringName in face.moods: # Round rosy cheeks, whatever she feels, and heavy lids.
 		face.moods[feeling] = face.moods[feeling].duplicate()
-		face.moods[feeling].blush = 0.6
+		face.moods[feeling].blush = 0.8
+		face.moods[feeling].lid = minf(float(face.moods[feeling].get("lid", 0.0)) + 0.20, 1.02)
 	for i in 4:
 		flop("plate%d" % i, "plate%d" % i, 0.14, 3.4, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	flop("bun", "bun", 0.10, 3.0, 0.24, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
+	for side: int in [-1, 1]:
+		flop("pin%d" % side, "pin%d" % side, 0.10, 3.2, 0.18, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_X if side > 0 else SkeletonModifier3D.BONE_DIRECTION_MINUS_X)
+	for i in 12:
+		flop("shawl%d" % i, "shawl%d" % i, 0.20, 1.5, 0.20, 0.0, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
 	merge_parts()
+
+
+## Her hairpins shoot up when she is surprised, rattle when she is annoyed and sag when she is sad.
+## The shawl stirs a little by itself, and swings when she moves.
+func react(_delta: float) -> void:
+	var fright := clampf(shows("raise") + 0.3 * shows("jaw"), 0.0, 1.0)
+	var sad := clampf(shows("inner"), 0.0, 1.0) * clampf(shows("chin") + shows("frown"), 0.0, 1.0)
+	var cross := clampf(shows("frown") + shows("press") * 0.5, 0.0, 1.0) * (1.0 - clampf(shows("inner"), 0.0, 1.0))
+	var rattle := cross * smoothstep(-0.2, 0.5, sin(clock * 2.3)) * 0.13 # In bursts, like a snake.
+	if shows("jaw") > 0.3:
+		rattle += 0.05 * shows("smile")
+	for side: int in [-1, 1]:
+		turn("pin%d" % side, Vector3(0, rattle * sin(clock * 37.0 + side), (0.42 * fright - 0.55 * sad + rattle * sin(clock * 43.0 + 2.0 * side)) * side))
+		shift("pin%d" % side, Vector3(0.030 * side, 0.016, 0) * fright)
+	for i in 12:
+		var around := (i + 0.5) * TAU / 12.0
+		var stir := 0.022 * sin(clock * 1.3 + around * 2.0) + 0.012 * sin(clock * 2.9 - around)
+		turn("shawl%d" % i, Vector3(stir * cos(around), 0, stir * sin(around)))
 
 
 ## Her sewing. Hidden when her hands are needed for something else.

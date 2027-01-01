@@ -55,6 +55,19 @@ func pose(delta: float) -> void:
 	for tear: Node3D in _tears:
 		tear.visible = weeping or face.mood == &"teary"
 	face.act(delta)
+	react(delta)
+
+
+## Small things on a face that join in with it: a mustache, hairpins.
+func react(_delta: float) -> void:
+	pass
+
+
+## How strongly the face shows something right now: both sides, averaged.
+func shows(key: String) -> float:
+	if key in face._now:
+		return face._now[key] + float(face.hold.get(key, 0.0))
+	return 0.5 * (shows(key + "_l") + shows(key + "_r")) if key + "_l" in face._now else 0.0
 
 
 ## Moves a bone from where it was built.

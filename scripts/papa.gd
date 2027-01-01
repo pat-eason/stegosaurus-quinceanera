@@ -8,16 +8,42 @@ const ROSE := Color("ee6d8d")
 const LOOKS := [{"mood": &"proud"}, {"mood": &"teary", "hold": {"inner": -0.3, "up": -0.3, "outer": -0.25}}, {"mood": &"laughing", "hold": {"round_o": 0.25, "wide": -0.3}, "tears": true}, {"mood": &"happy", "hold": {"up": 0.3}},
 	{"mood": &"delighted", "hold": {"lid_l": 1.0, "under_l": 0.9}}, {"mood": &"startled", "hold": {"round_o": -1.0, "jaw": -0.49, "press": 0.4, "frown": 0.4}}, {"mood": &"rest", "hold": {"jaw": 0.55, "up": 0.5}}, {"mood": &"rest", "hold": {"pucker": 1.0, "jaw": 0.24, "up": 0.6}}]
 
+const OWN := {
+	&"teary": {"frown": 0.85, "chin": 0.8, "press": 0.15, "inner": 0.90, "outer": -0.40, "up": 0.10, "raise": 0.4, "furrow": 0.5, "lid": 0.44, "under": 0.45, "look": Vector2(0, 0.35)},
+}
+
 
 func _ready() -> void:
 	wear("papa")
 	finish_bones()
 	add_eyes(Vector3(0.06968, 0.974, -0.110), 0.04472)
+	face.moods.merge(OWN, true)
 	for i in 8:
 		flop("plate%d" % i, "plate%d" % i, 0.14, 3.4, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	merge_parts()
 	for side: int in [-1, 1]:
-		flop("brush%d" % side, "brush%d" % side, 0.13, 1.8, 0.24, 0.05)
+		flop("brush%d" % side, "curl%d" % side, 0.06, 2.6, 0.26, 0.03)
+
+
+## His mustache has feelings too. It perks up with a smile or a fright, droops when he is sad,
+## bristles when he is cross, and puffs while he sleeps.
+func react(_delta: float) -> void:
+	var glad := shows("smile") - 0.55
+	var sad := clampf(shows("frown") + 0.4 * shows("chin") - 0.5 * shows("furrow") * maxf(-shows("inner"), 0.0), 0.0, 1.3)
+	var cross := clampf(maxf(-shows("inner"), 0.0) * shows("furrow") + 0.3 * shows("scrunch") * (1.0 - shows("jaw")), 0.0, 1.0)
+	var fright := clampf(shows("raise") * (1.0 - sad), 0.0, 1.0)
+	var lift := 0.16 * glad + 0.14 * fright + 0.10 * cross - 0.30 * sad
+	var curl := 0.55 * glad + 0.65 * fright + 0.50 * cross - 0.85 * sad
+	if face.is_talking():
+		lift += 0.07 * sin(clock * 13.0) + 0.10 * shows("pucker")
+	elif shows("jaw") > 0.3: # Jiggles along with a laugh.
+		curl += 0.16 * sin(clock * 15.0) * shows("smile")
+	var puff := 0.10 * sin(clock * 1.7) if face.mood == &"asleep" else 0.0
+	for side: int in [-1, 1]:
+		var quiver := 0.05 * cross * sin(clock * 41.0 + side)
+		turn("brush%d" % side, Vector3(0, -puff * side, (lift + quiver) * side))
+		turn("curl%d" % side, Vector3(0, -puff * 1.6 * side, (curl + quiver * 2.0) * side))
+		skeleton.set_bone_pose_scale(skeleton.find_bone("brush%d" % side), Vector3(1.0, 1.0 + 0.22 * cross, 1.0 + 0.28 * cross))
 
 
 ## The cushion and slipper. Hidden when his hands are needed for something else.

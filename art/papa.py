@@ -6,7 +6,7 @@ w = Kin("papa", "778062", "cbc797", "d2c292")
 SUIT = w.looped("4a2029", "94585c", 0.55, (1.15, 0.98, 0.86), (0.92, 0.94, 1.08), fine=420, bold=240); VELVET = w.cloth(plain("45102c", "74284c")); WHITE = w.cloth(plain("eadfc8", "fbf4e4")); SATIN = w.cloth(plain("9a5a7c", "c08aa6"))
 HAIR = w.felted("452a20", 0.8); CORAL, MANGO = w.felted("dd6549", 0.55), w.looped("e8862c", "fbcb7c", 0.60); TIE = w.cloth(spotted("d99022", "fdf2d8", 0.032)); ROSE, LEAF = w.felted("e88f98", 0.4), w.felted("65744a", 0.6)
 WOODEN = w.cloth(wood("b07845")); SHOE = w.cloth(wood("54301c")); SOLE = w.cloth(wood("7a4a28")); TAPE = w.cloth(plain("ecd9a4")); CUSHION = w.cloth(plain("d4717f", "eb9aa2")); SLIPPER = w.cloth(wood("eeb4ae"))
-for n, up, at in (("box", "chest", (0.05, 0.47, -0.37)), ("shoe", "arm1_3", (0.315, 0.33, -0.06)), ("brush1", "head", (0.03, 0.865, -0.29)), ("brush-1", "head", (-0.03, 0.865, -0.29))): w.bone(n, up, at)
+for n, up, at in (("box", "chest", (0.05, 0.47, -0.37)), ("shoe", "arm1_3", (0.315, 0.33, -0.06)), ("brush1", "head", (0.010, 0.886, -0.300)), ("brush-1", "head", (-0.010, 0.886, -0.300)), ("curl1", "brush1", (0.088, 0.861, -0.288)), ("curl-1", "brush-1", (-0.088, 0.861, -0.288))): w.bone(n, up, at)
 
 # ---------------------------------------------------------------- body and shirt
 gap = lambda y: np.where(y > 0.405, 0.40 * (y - 0.405), 0.105 * np.clip((0.405 - y) / 0.125, 0, 1.2) ** 2.2)  # Half of how far the jacket stands open.
@@ -110,7 +110,7 @@ w.kin_face((0, 0.974, -0.110), 0.00208, head_of(crown=((146, 466, 0), (58, 68, 7
 for rib, n in zip(w.brows, "lr"): w.curls(rib, "brow_" + n, 90, size=0.0045, seed=ord(n), turn=(-1.8, 1.8))
 for s in (-1, 1):
     r = [(0.004 * s, 0.893, -0.322, 0.015), (0.030 * s, 0.890, -0.327, 0.0225), (0.064 * s, 0.872, -0.312, 0.0255), (0.098 * s, 0.858, -0.278, 0.0205), (0.126 * s, 0.866, -0.246, 0.0130), (0.143 * s, 0.890, -0.234, 0.0085), (0.137 * s, 0.908, -0.238, 0.0045)]
-    tash = Chain(r, many=90, belly=A(0, 0, -1)); w.part(tash, A(*r)[:, :3].min(0) - 0.045, A(*r)[:, :3].max(0) + 0.045, 2200, [(w.id("brush%d" % s), A(*r[0][:3]), A(*r[-1][:3]))], HAIR, voxel=0.0034, lumps=0.0040); w.curls(tash, "brush%d" % s, 420, size=0.0085, thick=0.0013, seed=5 + s)
+    tash = Chain(r, many=90, belly=A(0, 0, -1)); p = w.part(tash, A(*r)[:, :3].min(0) - 0.045, A(*r)[:, :3].max(0) + 0.045, 2200, [(w.id("brush%d" % s), A(*r[0][:3]), A(*r[2][:3])), (w.id("curl%d" % s), A(*r[3][:3]), A(*r[-1][:3]))], HAIR, voxel=0.0034, lumps=0.0040, soft=0.020); w.curls(tash, p, 420, size=0.0085, thick=0.0013, seed=5 + s)
 
 # ---------------------------------------------------------------- what he carries: her slipper on a cushion, and a handkerchief
 c = A(0.05, 0.485, -0.37); pad = lambda P: (((np.abs((P[:, 0] - c[0]) / 0.105) ** 3.2 + np.abs((P[:, 2] - c[2]) / 0.085) ** 3.2) ** (2 / 3.2) + np.abs((P[:, 1] - c[1]) / 0.030) ** 2) ** 0.5 - 1) * 0.030

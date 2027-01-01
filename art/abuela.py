@@ -78,16 +78,24 @@ def stitch(P):
     a, r = round_(P); down = np.interp(P[:, 1], (0.34, 0.48, 0.60, 0.74), (0.310, 0.170, 0.030, -0.120)) / 0.0205 + 0.15 * np.sin(5 * a); row = np.floor(down); v = down - row - 0.5; around = 82
     u = a * around / (2 * np.pi) + 0.5 * (row % 2) + 0.55 * v * (1 - 2 * (row % 2)); c = (u - np.floor(u) - 0.5); return np.clip(1 - (c / 0.50) ** 2 * 0.95 - (v / 0.50) ** 2 * 0.80, 0, 1) ** 0.5 + 0.10 * np.sin(c * 20 + v * 9)
 p = w.part(shawl, (-0.38, 0.32, -0.38), (0.38, 0.77, 0.38), 16000, [(w.id("chest"), A(0, 0.50, 0), A(0, 0.62, 0)), (w.id("neck"), A(0, 0.66, -0.03), A(0, 0.76, -0.05))], lambda P, N: np.where(stitch(P) < 0.42, DEEP, WINE), voxel=0.0036, soft=0.03, folds=lambda P: 0.0078 * stitch(P), lumps=0.0006); p.shape = shawl
+RING = 12; TURN = 2 * np.pi / RING; ROOT = 0.600
+for i in range(RING): b = (i + 0.5) * TURN; r = drape(np.array([ROOT]), np.array([b]))[0] * 0.92; w.bone("shawl%d" % i, "chest", (np.sin(b) * r, ROOT, mid(ROOT) - np.cos(b) * r))
+def sway(P, base=w.weigh, p=p):
+    """The shawl hangs free below her shoulders, except in front where the brooch holds it."""
+    j, k = base(p, P); order = np.argsort(-k, 1); j, k = np.take_along_axis(j, order, 1), np.take_along_axis(k, order, 1); a_, _ = round_(P); free = 0.95 * smooth(-P[:, 1], -ROOT, -0.44) * smooth(np.abs(a_), 0.15, 0.75); u = (a_ / TURN - 0.5) % RING; i = np.floor(u).astype(int) % RING; f = u - np.floor(u); first = w.id("shawl0")
+    k[:, :2] *= ((1 - free) / np.maximum(k[:, :2].sum(1), 1e-9))[:, None]; j[:, 2], j[:, 3] = first + i, first + (i + 1) % RING; k[:, 2], k[:, 3] = free * (1 - f), free * f; return j, k
+w.weigh = lambda q, P, shawl_=p, base=w.weigh: sway(np.atleast_2d(P)) if q is shawl_ else base(q, P)
+SHAWL = p
 a = np.linspace(0.10, 2 * np.pi - 0.10, 900); a = np.where(a > np.pi, a - 2 * np.pi, a); y = edge_low(a); ring_ = np.stack([np.sin(a), 0 * a, -np.cos(a)], 1); rim = np.stack([np.sin(a) * drape(y, a), y, mid(y) - np.cos(a) * drape(y, a)], 1)
 t_ = np.linspace(0, 1, 900) * 2 * np.pi * 20
-for k, (r, d0, big) in enumerate(((0.0062, 0.019, 0.004), (0.0068, 0.008, 0.010), (0.0068, -0.005, 0.0165), (0.0052, 0.001, 0.0190))):  # A border of fat pink scallops.
-    lace = rim + ring_ * (0.012 + 0.0045 * np.cos(t_ * 4 + k * 2))[:, None] + A(0, 1, 0) * (d0 - big * np.abs(np.sin(t_ / 2)) + 0.5 * big + 0.0046 * np.sin(t_ * 4 + k * 2.1))[:, None]; w.yarn(lace, np.full(900, r), np.array(yarn_["pink"]) * (1.0, 0.92, 1.06, 0.80)[k], "chest", up=(0.1, 1, 0.1), around=5)
+for k, (r, d0, big) in enumerate(((0.0066, 0.018, 0.004), (0.0074, 0.002, 0.020), (0.0076, -0.006, 0.0350), (0.0066, -0.011, 0.0460))):  # A border of fat pink scallops.
+    lace = rim + ring_ * (0.012 + 0.0045 * np.cos(t_ * 4 + k * 2))[:, None] + A(0, 1, 0) * (d0 - big * np.abs(np.sin(t_ / 2)) + 0.5 * big + 0.0046 * np.sin(t_ * 4 + k * 2.1))[:, None]; w.yarn(lace, np.full(900, r), np.array(yarn_["pink"]) * (1.0, 0.92, 1.06, 0.80)[k], SHAWL, up=(0.1, 1, 0.1), around=5)
 luck = np.random.default_rng(8)
 for i in np.linspace(12, 888, 62).astype(int):  # The fringe: tassels of five strands.
     if abs(a[i]) > np.pi - 0.10 or 0.80 < abs(a[i]) < 1.42: continue
     for j in range(5):
-        k = np.linspace(0, 1, 6); long = luck.uniform(0.105, 0.135); way = luck.normal(0, 0.012); tan = unit(np.cross(A(0, 1, 0), ring_[i])); line = rim[i] + ring_[i] * (0.010 + 0.004 * np.cos(j * 1.3) + 0.026 * k * (1 if y[i] > 0.42 else 0.3))[:, None] + tan * ((j - 2) * 0.0040 + way * k + 0.003 * np.sin(k * 7 + j))[:, None] - A(0, 1, 0) * (0.010 + long * k)[:, None]
-        w.yarn(line, 0.0036 * np.array([0.9, 1, 1, 1, 1, 0.8]), np.array(yarn_["wine"]) * luck.uniform(0.8, 1.3), "chest", up=ring_[i], around=5)
+        k = np.linspace(0, 1, 6); long = luck.uniform(0.105, 0.135); way = luck.normal(0, 0.012); tan = unit(np.cross(A(0, 1, 0), ring_[i])); line = rim[i] + ring_[i] * (0.010 + 0.004 * np.cos(j * 1.3) + 0.026 * k * (1 if y[i] > 0.42 else 0.3))[:, None] + tan * ((j - 2) * 0.0040 + way * k + 0.003 * np.sin(k * 7 + j))[:, None] - A(0, 1, 0) * (0.030 + long * k)[:, None]
+        w.yarn(line, 0.0036 * np.array([0.9, 1, 1, 1, 1, 0.8]), np.array(yarn_["wine"]) * luck.uniform(0.8, 1.3), SHAWL, up=ring_[i], around=5)
 c = A(0, 0.518, mid(0.518) - drape(np.array([0.518]), np.array([0.0]))[0] - 0.018); n = unit(A(0, 0.30, -1)); x, up, _ = (k[0] for k in frame(n[None])); B = np.stack([x, up, n], 1)
 w.lump("chest", c, (0.032, 0.032, 0.0100), BRASS, 700, basis=B, voxel=0.0028, lumps=0.0002); w.lump("chest", c + n * 0.009, 0.0145, PEARL, 400, voxel=0.0028, lumps=0.0)
 for r, m, size in ((0.0205, 18, 0.0030), (0.0300, 28, 0.0032)): q = np.linspace(0, 2 * np.pi, 120, endpoint=False); w.beads(c + n * (0.0075 if r < 0.025 else 0.0035) + r * (x * np.cos(q)[:, None] + up * np.sin(q)[:, None]), np.tile(n, (120, 1)), "chest", size=size, gap=2 * np.pi * r / m, closed=True)
@@ -133,7 +141,7 @@ for j_, (i, r) in enumerate(strands):
     for j in range(46):  # Long combed hairs lying along each strand, a few sprung loose.
         k = np.linspace(0, 1, 8); run = luck.uniform(0.06, 0.13); s0 = luck.uniform(0, max(L - run, 0.01)); u = np.clip(s0 + run * k, 0.001, L - 0.001); g = lambda A_: np.stack([np.interp(u, c_.length, A_[:, q]) for q in range(3)], 1); ang = luck.uniform(-np.pi, np.pi) + 0.5 * k + 0.06 * np.sin(k * 7 + j); d = unit(g(c_.b) * np.cos(ang)[:, None] + g(c_.x) * np.sin(ang)[:, None]); rr = np.interp(u, c_.length, c_.r)
         w.yarn(g(c_.c) + d * (rr + 0.0004 * np.sin(k * np.pi) + (0.006 * k ** 3 if j % 8 == 0 else 0))[:, None], 0.0013 * np.array([0.4, 1, 1, 1, 1, 1, 1, 0.4]), np.array(yarn_["hair"]) * luck.uniform(0.88, 1.06), b, up=d[4], around=3)
-for a_, b_ in (((0.135, 1.120, -0.030), (-0.035, 1.030, 0.045)), ((-0.195, 1.030, 0.020), (0.045, 1.020, 0.060))): w.cord("bun", [(*a_, 0.0062), (*((A(*a_) + A(*b_)) / 2), 0.0056), (*b_, 0.0050)], WOODEN, 260, voxel=0.0028, lumps=0.0); w.lump("bun", a_, 0.0170, WOODEN, 300, voxel=0.0030, lumps=0.0)
+for pin, a_, b_ in (("pin1", (0.135, 1.120, -0.030), (-0.035, 1.030, 0.045)), ("pin-1", (-0.195, 1.030, 0.020), (0.045, 1.020, 0.060))): w.bone(pin, "bun", A(*a_) * 0.35 + A(*b_) * 0.65); w.cord(pin, [(*a_, 0.0062), (*((A(*a_) + A(*b_)) / 2), 0.0056), (*b_, 0.0050)], WOODEN, 260, voxel=0.0028, lumps=0.0); w.lump(pin, a_, 0.0170, WOODEN, 300, voxel=0.0030, lumps=0.0)
 
 # ---------------------------------------------------------------- glasses on a chain of pearls
 for s in (-1, 1):
