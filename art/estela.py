@@ -10,7 +10,7 @@ def rows(*r): return [(*q(x, y, side), radius * K) for x, y, side, radius in r]
 HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatches/felt.jpg", 0.60)
 def felted(tone, mottle=1.0): return w.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105))
 GREEN = felted("818367"); CREAM = felted("d9cb9c", 0.55); JAW = felted("cfc494", 0.55); SPOT = felted("4c644b", 0.8); BROW = felted("5f6d53", 0.6); NAIL = felted("f1e2c3", 0.30); HORN = felted("dcc9ad", 0.35)
-MANGO = felted("ec781e", 0.75); CORAL = felted("dd6549", 0.55); MOUTH = felted("621921", 0.45); TONGUE = felted("df767f", 0.30)
+MANGO = felted("ec781e", 0.75); CORAL = felted("dd6549", 0.55); MOUTH = felted("531216", 0.45); TONGUE = felted("df767f", 0.30)
 STITCH = dict(gap=0.0285, length=0.0235, thick=0.0031, color=tuple(hexa("e6d3a6")), slant=0.10)
 
 # ---------------------------------------------------------------- bones
@@ -18,11 +18,11 @@ HINGE = A(*q(139, 513))
 w.bone("hips", "", q(500, 600)); w.bone("chest", "hips", q(330, 600)); w.bone("neck1", "chest", q(238, 606)); w.bone("neck2", "neck1", q(188, 570)); w.bone("head", "neck2", q(152, 528)); w.bone("jaw", "head", HINGE)
 w.bone("tail1", "hips", q(575, 590)); w.bone("tail2", "tail1", q(632, 590)); w.bone("tail3", "tail2", q(688, 588)); w.bone("tail4", "tail3", q(732, 580))
 for n, parent, x, y, side in (("leg_fl", "chest", 272, 672, -72), ("leg_fr", "chest", 272, 672, 72), ("leg_bl", "hips", 512, 620, -80), ("leg_br", "hips", 512, 620, 80)): w.bone(n, parent, q(x, y, side))
-EYE = [A(*q(85, 460, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
+EYE = [A(*q(96, 460, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
-    w.bone("brow_" + n, "head", q(83, 414, 36 * s)); w.bone("brow_in_" + n, "brow_" + n, q(79, 412, 24 * s)); w.bone("brow_out_" + n, "brow_" + n, q(93, 422, 51 * s))
+    w.bone("brow_" + n, "head", q(96, 414, 36 * s)); w.bone("brow_in_" + n, "brow_" + n, q(95, 412, 24 * s)); w.bone("brow_out_" + n, "brow_" + n, q(104, 422, 51 * s))
 
 
 # ---------------------------------------------------------------- body
