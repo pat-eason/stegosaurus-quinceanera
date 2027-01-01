@@ -15,7 +15,7 @@ def looped(tone, strand, mottle=0.65, warm=(1.06, 1.02, 0.90), cool=(0.93, 0.97,
     """Felt with springy hairs in loops on top. fine and bold are meters of hair per square meter."""
     return w.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105, strand=hexa(strand), warm=A(*warm), cool=A(*cool), loops=((fine, 0.0052, 0.00055), (bold, 0.0060, 0.00072))))
 GREEN = looped("778062", "cbc797", 0.70, (1.17, 1.05, 0.78), (0.85, 0.94, 1.04)); CREAM = looped("d6c594", "f2e6c2", 0.50); JAW = looped("d2c292", "f0e3be", 0.50)
-SPOT = felted("4c644b", 0.8); BROW = felted("5f6d53", 0.6); NAIL = felted("f1e2c3", 0.30); HORN = felted("dcc9ad", 0.35)
+SPOT = felted("4c644b", 0.8); BROW = felted("505a49", 0.6); NAIL = felted("f1e2c3", 0.30); HORN = felted("dcc9ad", 0.35)
 MANGO = looped("e8862c", "fbcb7c", 0.60); CORAL = felted("dd6549", 0.55); MOUTH = felted("531216", 0.45); TONGUE = felted("df767f", 0.30)
 STITCH = dict(gap=0.0245, length=0.0175, thick=0.0027, color=tuple(hexa("e6d3a6")), slant=0.10)
 
@@ -24,11 +24,11 @@ HINGE = A(*q(134, 513))
 w.bone("hips", "", q(500, 600)); w.bone("chest", "hips", q(330, 600)); w.bone("neck1", "chest", q(238, 606)); w.bone("neck2", "neck1", q(188, 570)); w.bone("head", "neck2", q(152, 528)); w.bone("jaw", "head", HINGE)
 w.bone("tail1", "hips", q(575, 590)); w.bone("tail2", "tail1", q(632, 590)); w.bone("tail3", "tail2", q(688, 588)); w.bone("tail4", "tail3", q(732, 580))
 for n, parent, x, y, side in (("leg_fl", "chest", 272, 672, -72), ("leg_fr", "chest", 272, 672, 72), ("leg_bl", "hips", 512, 620, -80), ("leg_br", "hips", 512, 620, 80)): w.bone(n, parent, q(x, y, side))
-EYE = [A(*q(112, 459, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
+EYE = [A(*q(112, 459, 40 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
-    w.bone("brow_" + n, "head", q(103, 427, 40 * s)); w.bone("brow_in_" + n, "brow_" + n, q(99, 428, 26 * s)); w.bone("brow_out_" + n, "brow_" + n, q(115, 434, 55 * s))
+    w.bone("brow_" + n, "head", q(103, 414, 36 * s)); w.bone("brow_in_" + n, "brow_" + n, q(99, 410, 24 * s)); w.bone("brow_out_" + n, "brow_" + n, q(115, 422, 52 * s))
 
 
 # ---------------------------------------------------------------- body
@@ -47,7 +47,7 @@ class Loaf:
     def ray(self, along, angle):
         g = lambda a: np.interp(along, self.length, a); return np.stack([g(self.c[:, k]) for k in range(3)], 1), unit(A(0, -1, 0) * (np.cos(angle) * g(self.h))[:, None] + A(1, 0, 0) * (np.sin(angle) * g(self.w))[:, None])
 
-loaf = Loaf([(101, 519, 563, 34), (112, 492, 586, 42), (128, 478, 610, 46), (140, 480, 624, 48), (160, 493, 642, 53), (180, 518, 672, 60), (200, 533, 695, 69), (220, 530, 711, 80), (240, 515, 721, 90), (260, 503, 728, 99), (300, 463, 735, 108), (340, 432, 738, 117), (380, 404, 737, 122), (420, 393, 731, 124),
+loaf = Loaf([(101, 519, 563, 34), (112, 492, 586, 42), (128, 478, 610, 46), (140, 455, 624, 50), (156, 429, 638, 60), (172, 433, 660, 67), (186, 452, 680, 72), (202, 479, 697, 77), (220, 500, 711, 82), (240, 508, 721, 90), (260, 500, 728, 99), (300, 463, 735, 108), (340, 432, 738, 117), (380, 404, 737, 122), (420, 393, 731, 124),
              (460, 395, 720, 122), (500, 408, 701, 117), (540, 443, 680, 106), (580, 496, 657, 94), (620, 531, 642, 76), (660, 547, 630, 60), (700, 555, 616, 49), (740, 558, 599, 38), (765, 563, 587, 26), (778, 570, 579, 9)])
 at_x = lambda x: np.interp((np.asarray(x) - 392) * K, loaf.c[:, 2], loaf.length)
 panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 580, 615, 646, 660)), (1.35, 1.26, 1.05, 0.88, 0.76, 0.76, 0.77, 0.73, 0.61, 0.50, 0.34, 0.0))
@@ -81,10 +81,10 @@ morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE, STIT
 LASH = w.cloth(plain("291e19"))
 for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
     eyelids(w, EYE[i], EYE_WAY[i], EYE_R, n, GREEN, LASH)
-    way_ = np.array([(22, 426), (29, 423), (36, 422), (43, 425), (49, 429), (54, 433)], F)
-    girth = np.array([4.1, 6.2, 6.6, 5.8, 4.6, 2.9]) * K
+    way_ = np.array([(19, 413), (26, 411), (34, 412.5), (41, 416.5), (48, 422), (54, 428)], F)
+    girth = np.array([6.1, 7.2, 7.5, 7.2, 6.5, 5.2]) * K
     at = forehead(way_[:, 0] * s, way_[:, 1])
-    at[:, 1] += K
+    at[:, 1] += K; at[:, 2] = np.polyval(np.polyfit(way_[:, 0], at[:, 2], 2), way_[:, 0]) - 3.0 * K  # One clean arch over the dome.
     brow = np.concatenate([at - A(0, 0, 0.38) * girth[:, None], girth[:, None]], 1)
     rib = Chain(brow, many=50, belly=A(0, 0, -1))
     w.part(rib, brow[:, :3].min(0) - 0.02, brow[:, :3].max(0) + 0.02, 1500, [(w.id("brow_in_" + n), brow[0, :3], brow[1, :3]), (w.id("brow_" + n), brow[2, :3], brow[3, :3]), (w.id("brow_out_" + n), brow[4, :3], brow[5, :3])], BROW, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 9
@@ -114,16 +114,18 @@ def spade(wd, h):
     side = spline([(0.33 * wd, -0.030), (0.42 * wd, 0.14 * h), (0.50 * wd, 0.42 * h), (0.40 * wd, 0.68 * h), (0.20 * wd, 0.88 * h), (0.0, h)], 16)
     return np.concatenate([side, side[:-1][::-1] * A(-1, 1)])
 PLATES = []
-# Root, tilt, height and width as the side drawing shows them. They take turns on each side of the seam and lean out,
-# so that from the front they open around the biggest one like a fan. side is how far each leans.
-for i, (x0, slope, tall, wd, side) in enumerate(((208, -0.42, 58, 68, 0.85), (256, -0.34, 80, 92, -0.90), (314, -0.24, 92, 96, 0.60), (378, -0.14, 98, 100, -0.66), (456, 0.06, 122, 128, 0.0), (534, 0.40, 98, 104, 0.58), (589, 0.52, 94, 98, -0.68), (637, 0.44, 54, 60, 0.46))):
-    s = np.sign(side); lean = side; tall *= K * np.sqrt(1 + side * side / (1 + slope * slope)); turned = A(1, 0, -0.85 * s or 0.58); wd *= 1.18 if s else 1.06  # Each row also faces halfway forward, so the front sees petals and not edges.
-    deep = np.interp(x0, loaf.c[:, 2] / K + 392, 866 - loaf.c[:, 1] / K); base = lay(loaf, np.array([q(x0, deep)]), np.array([[side * 0.38, 1, 0]]), far=0.5, many=160)[0] - A(0, 0.014, 0)
+# Root, tilt, height and width as the side drawing shows them. They stand in pairs down both sides of the seam and lean out,
+# so that from the front they open around the biggest one like a fan. side is how far each leans. A pair moves together.
+ROWS = ((212, -0.40, 54, 56, 0.95), (256, -0.30, 80, 80, 0.86), (314, -0.24, 92, 94, 0.70), (378, -0.14, 98, 98, 0.50), (456, 0.06, 122, 128, 0.0), (534, 0.40, 98, 102, 0.50), (589, 0.52, 92, 96, 0.68), (637, 0.44, 54, 60, 0.85))
+for i, x0, slope, tall, wd, side in [(i, *r[:4], r[4] * s) for i, r in enumerate(ROWS) for s in ((1, -1) if r[4] else (1,))]:
+    s = np.sign(side); lean = side; tall *= K * np.sqrt(1 + side * side / (1 + slope * slope)); turned = A(1, 0, -0.70 * s or 0.58); wd *= 1.14 if s else 1.06  # Each row also faces halfway forward, so the front sees petals and not edges.
+    deep = np.interp(x0, loaf.c[:, 2] / K + 392, 866 - loaf.c[:, 1] / K); base = lay(loaf, np.array([q(x0, deep)]), np.array([[side * 0.42, 1, 0]]), far=0.5, many=160)[0] - A(0, 0.014, 0)
     grow_ = unit(A(lean, 1, slope)); parent = "neck2" if x0 < 220 else "neck1" if x0 < 270 else "chest" if x0 < 420 else "hips" if x0 < 560 else "tail1" if x0 < 620 else "tail2"
-    w.bone("plate%d" % i, parent, base); rim = interp(tall, (0.08, 0.22), (0.0085, 0.0125))
+    if side >= 0: w.bone("plate%d" % i, parent, base * A(0, 1, 1))
+    rim = interp(tall, (0.08, 0.22), (0.0085, 0.0125))
     f, edge_, creases = slab(base, grow_, turned, spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024)), cup=2.6 * s); PLATES.append((base, grow_, turned, tall, f))
     reach = tall / 2 + 0.05; mid = base + grow_ * tall / 2
-    p = w.part(f, mid - reach, mid + reach, 4200 if tall > 0.13 else 2400, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0038, lumps=0.0010)
+    p = w.part(f, mid - reach, mid + reach, 3000 if tall > 0.13 else 1700, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0038, lumps=0.0010)
     for line in creases: w.seam(p, line, closed=True, puff=0.0006, dent=0.0026, sew=False)
 for s in (-1, 1):
     for r in (((694, 566, 12, 17), (700, 538, 24, 20), (707, 507, 38, 15.5), (713, 474, 50, 5.5)), ((734, 574, 12, 16), (750, 558, 28, 19), (773, 540, 46, 14.5), (795, 521, 60, 5.5))):

@@ -11,7 +11,7 @@ extends Node
 ## move both sides. up, inner and outer lift the brows, lid and under close the
 ## lids, pupil is its size, jaw opens her mouth.
 const MOODS := {
-	&"rest": {"smile": 0.5, "cheek": 0.15, "lid": 0.28},
+	&"rest": {"smile": 0.5, "cheek": 0.15},
 	&"happy": {"smile": 0.85, "cheek": 0.55, "under": 0.18, "up": 0.25},
 	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.85, "outer": -0.12, "up": 0.32, "furrow": 0.65, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
 	&"embarrassed": {"smile_r": 0.55, "frown_l": 0.22, "press": 0.6, "cheek": 0.55, "blush": 1.0, "inner": 0.8, "outer": -0.08, "up": 0.26, "raise": 0.30, "lid": 0.22, "under": 0.25, "look": Vector2(0.85, -0.25)},
@@ -38,6 +38,8 @@ const LETTERS := {"b": "m", "m": "m", "p": "m", "f": "f", "v": "f", "e": "e", "i
 const JAW := 0.18
 const LID := deg_to_rad(84.0)
 const UNDER := deg_to_rad(76.0)
+## How far open lids roll back behind the globe, so the whole round eye shows from the side.
+const TUCK := deg_to_rad(50.0)
 
 var mood := &"rest"
 ## Mixes a second mood in, from 0 to 1.
@@ -163,6 +165,10 @@ func act(delta: float) -> void:
 		eye.squeeze = _now.pupil + float(hold.get("pupil", 0.0))
 
 
+func _roll(reach: float, shut: float) -> float:
+	return reach * shut - TUCK * (1.0 - smoothstep(0.0, 0.25, shut))
+
+
 func _show() -> void:
 	var value := func(key: String) -> float: return _now[key] + float(hold.get(key, hold.get(key.trim_suffix("_l").trim_suffix("_r"), 0.0)))
 	for side: String in ["_l", "_r"]:
@@ -188,8 +194,8 @@ func _show() -> void:
 	for i in 2:
 		var side: String = ["_l", "_r"][i]
 		var out := -1.0 if i == 0 else 1.0
-		bones.set_bone_pose_rotation(bones.find_bone("lid" + side), Quaternion(_axes[i], LID * value.call("lid" + side)))
-		bones.set_bone_pose_rotation(bones.find_bone("under" + side), Quaternion(_axes[i], -UNDER * value.call("under" + side)))
+		bones.set_bone_pose_rotation(bones.find_bone("lid" + side), Quaternion(_axes[i], _roll(LID, value.call("lid" + side))))
+		bones.set_bone_pose_rotation(bones.find_bone("under" + side), Quaternion(_axes[i], -_roll(UNDER, value.call("under" + side))))
 		var up: float = value.call("up" + side)
 		var inner: float = value.call("inner" + side)
 		var outer: float = value.call("outer" + side)

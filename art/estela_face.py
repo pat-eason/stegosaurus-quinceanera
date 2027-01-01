@@ -37,17 +37,17 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         [523, 551, 515,  21,  35,  84, 61],
         [513, 557, 513,  24,  43,  81, 68],
         [500, 561, 511,  32,  54,  84, 73],
-        [486, 563, 509,  42,  67,  93, 77],
-        [474, 564, 507,  56,  81, 104, 79],
-        [458, 565, 505,  72,  95, 116, 79],
-        [444, 566, 503,  84, 108, 126, 77],
-        [429, 567, 501,  96, 120, 135, 78],
-        [419, 566, 500, 107, 132, 144, 78],
-        [428, 563, 500, 122, 143, 151, 71],
-        [451, 558, 501, 138, 152, 158, 55],
-        [472, 552, 504, 151, 160, 164, 45],
-        [491, 542, 509, 163, 167, 169, 30],
-        [514, 516, 515, 172, 172, 172,  1],
+        [487, 563, 509,  42,  67,  93, 77],
+        [476, 564, 507,  55,  81, 104, 79],
+        [464, 565, 505,  69,  95, 116, 79],
+        [446, 566, 503,  82, 108, 126, 79],
+        [428, 567, 501,  95, 120, 135, 80],
+        [410, 566, 499, 113, 132, 145, 85],
+        [398, 563, 498, 138, 143, 155, 84],
+        [412, 558, 498, 162, 152, 163, 75],
+        [433, 552, 500, 176, 160, 170, 57],
+        [473, 542, 506, 186, 167, 176, 38],
+        [514, 516, 515, 180, 172, 177,  1],
     ], float)
     count = 112
     # Twice the radial resolution over the turn from lining to cheek.
@@ -62,7 +62,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     side = (width-3*np.exp(-((r-6)/2.0)**2))*u
     # The two lips meet on a shallow arc. Keep the seam at the back of
     # the roll. Its ends turn into the dimples well inside the cheeks.
-    y = corner + (np.where(top, up, down)-corner)*h**(1.8-.8*smooth(r,5,8))
+    y = corner + (np.where(top, up, down)-corner)*h**(1.8-.8*smooth(r,5,8)-.25*smooth(r,11.5,14)*smooth(r,19.5,17.5)*top)
     center = np.where(top, nose, chin)
     x = center + (edge-center)*t**2.15
     # Sweep the upper loops over the bulb, back into the crease beside it,
@@ -122,7 +122,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # Grow a pair of round cheek pads outside the smile. Keep the
     # snout narrow and tuck the very ends of the seam behind the pads.
     roundness = np.exp(-((r-12.1)/3.0)**2)*t**1.5*smooth(r,6,9)
-    side += 17*roundness*u*(1+.55*c)
+    side += 6*roundness*u*(1+.55*c)
     x -= 10*np.exp(-((r-10.8)/2.1)**2)*t**6
     y -= roundness*c*np.where(top,21,10)
     y += 2.8*np.exp(-((r-9)/2.3)**2)*t**6*smooth(r,6,9)
@@ -130,25 +130,21 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     shelf = np.exp(-((r-12.7)/2.1)**2)*top*smooth(r,16,13)
     x += 16*shelf*np.sin(np.pi*t)**2
     y += 8*shelf*np.sin(np.pi*t)**2
-    # The skull rises between the eyes and rounds over the sockets.
-    # Keep the cross section domed as it slopes back to meet the neck.
-    arch = smooth(r,13,15.8)*smooth(r,20,17)*top*h
-    y -= 40*arch*t**2
-    x -= 18*arch*t**2
     # Recess the sockets behind the eyes, keeping the centre of the
     # bridge on the rising line from the nose.
     socket = np.exp(-((np.abs(side)-45)/28)**2-((y-458)/26)**2)
     x += 20*socket*top*smooth(r,10,13)*smooth(r,17,15)
-    # Narrow the temples so the globes stand proud of the head at
-    # the sides. Leave the cheek full underneath.
+    # Keep the cheek full underneath the temples.
     temple = smooth(r,10,14)*smooth(r,20,17)*top
-    side *= 1 - .32*temple*smooth(y,431,453)*np.exp(-((y-452)/24)**2)
     y += 6*temple*np.exp(-((x-139)/22)**2)*h
-    # Tuck the felt under the outer edge of each globe.
-    orbit = smooth(y,434,447)*smooth(y,494,472)*smooth(np.abs(side),12,42)
-    orbit *= np.exp(-((x-119)/29)**2)
-    side -= 11*orbit*np.sign(side)
-    y += 3*orbit*smooth(y,452,474)
+    # Cut a notch for each globe, open to the front and to the side, so that
+    # the whole round eye shows from both. Felt comes up to its edge.
+    off = np.abs(side)
+    rim_ = smooth(r,10,12)*smooth(r,18.5,17)*top
+    beside = np.maximum(off-(40+50*smooth(np.hypot(x-112,(y-459)*.96),21,42)),0)
+    side -= .92*rim_*beside*np.sign(side)
+    ahead = np.maximum(116-95*smooth(np.hypot((off-46)*.9,y-459),19,58)-x,0)
+    x += .92*rim_*ahead*smooth(off,20,34)
     # Take the cheek back towards the hinge. The jaw turns up inside
     # the pad, leaving the dark lining visible in profile.
     x += 23*np.exp(-((r-9.5)/3.25)**2)*t**4
@@ -163,7 +159,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # beneath the cheek pads.
     span = np.abs(side)
     turn = smooth(r,2,5)*smooth(r,12,9)
-    smile_arc = -4 + 8*smooth(span,22,48) - 14*smooth(span,47,72)
+    smile_arc = -4 + 8*smooth(span,22,48) - 10*smooth(span,47,72)
     y += turn*smile_arc
     # Bring the lower roll out to meet the nose. Sweep the chin back
     # underneath it, tapering the cream towards either end.
@@ -219,7 +215,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         ring, height, hollow = pattern.T
         # Follow the roll down and back under each cheek. The last part
         # of the turn mixes the two dyes rather than cutting across the pad.
-        rim = .13 + .52*smooth(ring, 7.7, 11.4)
+        rim = .10 + .32*smooth(ring, 7.7, 11.4)
         border = smooth(-height-rim, -.31, .27) * smooth(ring, 15.5, 14)
         if pose is not face:
             # Let the cream lip climb at the corners of a pucker. Feather

@@ -418,14 +418,21 @@ def rasterize(uv, t, size):
 
 
 def unwrap(v, n, t, size, padding=6):
+    """Lays the cloth flat. A big curved chart can come out stretched on one side, which smears the wool there,
+    so cut it into more pieces until every place gets a fair share of the picture."""
     import xatlas
-    atlas = xatlas.Atlas()
-    atlas.add_mesh(v.astype(np.float32), t.astype(np.uint32), n.astype(np.float32))
-    chart = xatlas.ChartOptions(); chart.max_iterations = 4; chart.normal_deviation_weight = 1.2; chart.max_cost = 6.0
-    pack = xatlas.PackOptions(); pack.resolution = size; pack.padding = padding; pack.bilinear = True; pack.rotate_charts = True
-    atlas.generate(chart, pack)
-    keep, t2, uv = atlas[0]
-    print("  charts", atlas.chart_count, "use", round(atlas.utilization, 2), atlas.width, atlas.height, "atlases", atlas.atlas_count)
+    for cost in (6.0, 4.0, 2.5, 1.6):
+        atlas = xatlas.Atlas()
+        atlas.add_mesh(v.astype(np.float32), t.astype(np.uint32), n.astype(np.float32))
+        chart = xatlas.ChartOptions(); chart.max_iterations = 4; chart.normal_deviation_weight = 1.2; chart.max_cost = cost
+        pack = xatlas.PackOptions(); pack.resolution = size; pack.padding = padding; pack.bilinear = True; pack.rotate_charts = True
+        atlas.generate(chart, pack)
+        keep, t2, uv = atlas[0]
+        a, b = v[t][:, 1:] - v[t][:, :1], uv[t2][:, 1:] - uv[t2][:, :1]
+        area = np.linalg.norm(np.cross(a[:, 0], a[:, 1]), axis=1); flat = np.abs(b[:, 0, 0] * b[:, 1, 1] - b[:, 0, 1] * b[:, 1, 0]); share = np.sqrt(flat / np.maximum(area, 1e-12)); share /= np.median(share)
+        smeared = area[share < 0.5].sum() / area.sum()
+        print("  charts", atlas.chart_count, "use", round(atlas.utilization, 2), atlas.width, atlas.height, "atlases", atlas.atlas_count, "smeared", round(smeared, 4))
+        if smeared < 0.002: break
     return keep.astype(np.int64), t2.astype(np.int64), uv.astype(F)
 
 
