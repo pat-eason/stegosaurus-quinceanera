@@ -13,6 +13,10 @@ const OWN := {
 }
 
 
+## Nothing in his hands any more. It's all in the air.
+var dropped := false
+
+
 func _ready() -> void:
 	wear("papa")
 	finish_bones()
@@ -88,7 +92,7 @@ func act(delta: float) -> void:
 		return
 	var rise := 0.0
 	face.mood = &"proud"
-	carry(mood != Mood.UNMET and mood != Mood.LIMP)
+	carry(mood != Mood.UNMET and mood != Mood.LIMP and not dropped)
 	wave_hanky(mood == Mood.UNMET or mood == Mood.MET)
 	aim("hips", Vector3.ZERO)
 	aim_arm(-1, 0.55, -0.20, 0.80, 0.55)

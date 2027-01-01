@@ -6,6 +6,7 @@ extends Relative
 const WOOD := Color("c98a4b")
 const BONE_WHITE := Color("f1e2c3")
 
+var _last_position := Vector3.INF
 var cheering := false
 ## Something terrible just happened, and she did it.
 var sorry := false

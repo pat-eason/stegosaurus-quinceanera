@@ -88,6 +88,10 @@ func pose(delta: float) -> void:
 	react(delta)
 
 
+func _still() -> bool:
+	return posing
+
+
 ## Small things on a face that join in with it: a mustache, hairpins.
 func react(_delta: float) -> void:
 	pass

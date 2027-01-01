@@ -103,7 +103,7 @@ func _in_the_way(except: Array) -> Array:
 		if node == _bowl:
 			list.append([node.position, 0.85, 0.6])
 		elif node == _estela:
-			list.append([node.position, 0.6, 1.3])
+			list.append([node.position, 0.9, 1.3]) # And all that gown.
 		else:
 			list.append([node.position, 0.65 if node == _nodes.get(&"tia") else 0.45, 1.3]) # All that hair.
 	return list
@@ -799,7 +799,62 @@ func _clash(take: int) -> void:
 	_trouble(&"clash", take)
 
 
-## Papá tries every way out, then goes over the top. All four heels go up.
+## Sets off, gets there, and leans into both ends of it.
+func _walk(guest: Guest, to: Vector3, seconds: float, turn := true) -> void:
+	var way := to - guest.position
+	if turn:
+		_tween(guest).tween_property(guest, "rotation:y", guest.rotation.y + angle_difference(guest.rotation.y, atan2(-way.x, -way.z)), _secs(0.22)) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween(guest).tween_property(guest, "position", to, _secs(seconds)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+const CROUCH := {"hips_at": Vector3(0, -0.085, 0.03), "chest": Vector3(-0.34, 0, 0), "neck": Vector3(0.22, 0, 0), "head": Vector3(0.20, 0, 0),
+	"arm1_1": Vector3(-0.9, 0, 0.35), "arm-1_1": Vector3(-0.9, 0, -0.35), "arm1_2": Vector3(0.3, 0, 0), "arm-1_2": Vector3(0.3, 0, 0)}
+const SOAR := {"chest": Vector3(0.16, 0, 0), "neck": Vector3(0.10, 0, 0), "arm1_1": Vector3(0.3, 0, 2.3), "arm-1_1": Vector3(0.3, 0, -2.3),
+	"foot1_at": Vector3(0.06, 0.03, 0.04), "foot-1_at": Vector3(-0.06, 0.05, -0.05), "foot1": Vector3(-0.5, 0, 0.3), "foot-1": Vector3(-0.3, 0, -0.3)}
+const ABSORB := {"hips_at": Vector3(0, -0.10, 0.02), "chest": Vector3(-0.30, 0, 0), "neck": Vector3(-0.10, 0, 0), "arm1_1": Vector3(0.5, 0, 0.9), "arm-1_1": Vector3(0.5, 0, -0.9)}
+
+
+## Down, up, over and down again: knees first, and the arms last.
+func _leap(guest: Guest, to: Vector3, seconds: float, height: float, take: int, windup := 0.24) -> bool:
+	guest.gesture(CROUCH)
+	if not await _beat(windup, take):
+		return false
+	guest.hold_feet(true)
+	guest.gesture(SOAR)
+	guest.boing(2.4)
+	var from := guest.position
+	_tween(guest).tween_method(func(t: float) -> void:
+		guest.position = from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * height, 0), 0.0, 1.0, _secs(seconds))
+	if not await _beat(seconds, take):
+		return false
+	guest.hold_feet(false)
+	guest.gesture(ABSORB)
+	guest.boing(-3.4)
+	return true
+
+
+## Everybody near a thump feels it, and the nearest feel it most.
+func _jolt(at: Vector3, force: float, except: Array = []) -> void:
+	for piece: StringName in _nodes:
+		var who: Node3D = _nodes[piece]
+		if who in except:
+			continue
+		var way := who.position - at
+		way.y = 0.0
+		var much := force / maxf(way.length(), 0.7)
+		if who is Guest:
+			who.shove(way.normalized() * much)
+		who.boing(-1.4 * much)
+
+
+## Tipped over their own toes, `angle` toward `way`, having slid a bit.
+func _toppled(toes: Vector3, facing: Basis, way: Vector3, angle: float, slide: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP.cross(way).normalized(), angle) * facing, toes + way * slide + Vector3(0, sin(angle) * 0.20, 0))
+
+
+## Papá tries every way out, takes a run at it, catches a toe, and nearly saves it.
+## All four heels go up.
 func _trip(take: int) -> void:
 	var papa: Guest = _nodes[&"papa"]
 	var home := room.center(plan[&"papa"])
@@ -807,97 +862,243 @@ func _trip(take: int) -> void:
 	closed.assign(_found[0][2])
 	var points: Array[Vector3] = [papa.position, _estela.position, papa.position + Vector3(0, 1.2, -0.6)]
 	_frame_on(points, 0.8, 1.8)
-	var filmed := stage().film.rolling
+	var film := stage().film
+	var filmed := film.rolling
+	closed.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - rules.mark).length() > (b - rules.mark).length())
+	var blocker: Vector2i = closed[-1] if not closed.is_empty() else plan[&"papa"] + Vector2i(0, 1)
+	var over := room.center(blocker) - home
+	over.y = 0.0
+	var way := over.normalized()
+	var heart := home + way * 0.25 + Vector3(0, 0.56, 0)
 	if filmed:
-		var heart := home + Vector3(0, 0.72, 0)
-		_look_in(heart, Vector2(3.5, 2.9), [heart, home + FACE], [papa], Vector2(36, 34), 2.4)
+		_look_in(heart, Vector2(4.0, 3.6), [home + FACE, home + Vector3(0, 0.1, 0)], [papa], Vector2(35, 34), 3.6)
 	_watched = Vector3.INF
 	_flying = papa
-	closed.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - rules.mark).length() > (b - rules.mark).length())
-	for cell in closed:
-		var way := room.center(cell) - home
-		var go := _tween(papa)
-		go.tween_property(papa, "rotation:y", lerp_angle(papa.rotation.y, atan2(-way.x, -way.z), 1.0), _secs(0.18))
-		go.tween_property(papa, "position", home + way * 0.42, _secs(0.25))
-		go.tween_property(papa, "position", home, _secs(0.25))
-		if not await _beat(0.45, take):
-			return
-		Sounds.play(&"pat", 0.7)
-		papa.boing(-3.0)
-		if _nodes.get(_who(cell, plan)):
-			_nodes[_who(cell, plan)].boing(-2.0)
-		if not await _beat(0.4, take):
-			return
-	var blocker: Vector2i = closed[-1] if not closed.is_empty() else plan[&"papa"]
-	var over := room.center(blocker) - home
-	Sounds.play(&"hmm")
-	if not await _beat(0.35, take):
+	# There she is. He fills up.
+	papa.look(&"moved", true)
+	papa.gesture({"chest": Vector3(0.16, 0, 0), "neck": Vector3(0.14, 0, 0), "hips_at": Vector3(0, 0.012, 0)})
+	if not await _beat(0.55, take):
 		return
-	hop(papa, home + over * 0.8 + Vector3(0, 0.45, 0), _secs(0.45), 0.55)
-	Sounds.play(&"boing")
+	papa.gesture()
+	for cell: Vector2i in closed.slice(maxi(closed.size() - 3, 0), closed.size() - 1) if closed.size() > 1 else closed.slice(0, 1):
+		var toward := room.center(cell) - home
+		toward.y = 0.0
+		var look := angle_difference(papa.rotation.y, atan2(-toward.x, -toward.z))
+		papa.gesture({"neck": Vector3(0, clampf(look, -0.7, 0.7), 0), "head": Vector3(0.1, clampf(look, -0.4, 0.4), 0)}) # Eyes, head, then the rest of him.
+		if not await _beat(0.2, take):
+			return
+		papa.gesture()
+		_walk(papa, home + toward * 0.40, 0.5)
+		if not await _beat(0.46, take):
+			return
+		# Bump. His feet stop and the rest of him doesn't.
+		Sounds.play(&"pat", 0.7)
+		papa.boing(-1.6)
+		papa.shove(toward.normalized() * 1.5)
+		papa.look(&"startled")
+		var there: Node3D = _nodes.get(_who(cell, plan))
+		if there is Guest:
+			there.shove(toward.normalized() * 1.9)
+		elif there:
+			there.boing(-2.0)
+		if not await _beat(0.24, take):
+			return
+		_walk(papa, home, 0.5, false)
+		if not await _beat(0.42, take):
+			return
+	# Only one thing for it. He backs up as far as he can.
+	papa.look(&"proud")
+	_tween(papa).tween_property(papa, "rotation:y", papa.rotation.y + angle_difference(papa.rotation.y, atan2(-way.x, -way.z)), _secs(0.3)).set_trans(Tween.TRANS_SINE)
+	if not await _beat(0.34, take):
+		return
+	var back := home - way * 0.55
+	var room_for := room.bounds().grow(-0.35)
+	back.x = clampf(back.x, room_for.position.x, room_for.end.x)
+	back.z = clampf(back.z, room_for.position.y, room_for.end.y)
+	_walk(papa, back, 0.62, false)
+	if not await _beat(0.70, take):
+		return
+	Sounds.play(&"hmm")
+	papa.gesture(CROUCH.merged({"hips_at": Vector3(0, -0.10, 0.06)}, true))
+	papa.boing(-0.8)
+	if filmed: # Nearly side on, and low enough to see his feet.
+		var side := Vector3(-way.z, 0, way.x)
+		var middle := home + way * 0.42 + Vector3(0, 0.52, 0)
+		var best := Vector3.INF
+		for hand: float in [1.0, -1.0]: # From whichever side is clearer.
+			var wanted := side * hand + Vector3(0, 0, 0.45)
+			var eye := film.stand(middle, 3.9, 0.95, wanted, [back + FACE, home + Vector3(0, 0.15, 0), home + FACE], _in_the_way([papa]), 3.0)
+			var off := (eye - middle).normalized().dot(wanted.normalized()) - (0.4 if eye.y > 1.3 else 0.0)
+			if best == Vector3.INF or off > (best - middle).normalized().dot((side * -hand + Vector3(0, 0, 0.45)).normalized()) - (0.4 if best.y > 1.3 else 0.0):
+				best = eye
+		film.shot(func(t: float) -> Vector3: return best.lerp(middle, 0.12 * t), func(t: float) -> Vector3: return middle + way * 0.15 * t, Vector2(36, 35), 2.6)
+	if not await _beat(0.52, take):
+		return
+	# The run-up, three steps long.
+	(papa.puppet() as Relative).arm_swing = 1.0
+	papa.gesture({"chest": Vector3(-0.20, 0, 0)})
+	papa.look(&"delighted")
+	Sounds.play(&"whoosh", 1.2)
+	var toes := home - way * 0.08
+	_tween(papa).tween_property(papa, "position", toes, _secs(0.44)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if not await _beat(0.44, take):
+		return
+	# The toe stays. He doesn't. Round go the arms.
+	Sounds.play(&"pat", 0.6)
+	Controls.buzz(0.4, 0.1)
+	papa.look(&"startled")
+	papa.shove(way * 2.2)
+	(papa.puppet() as Papa).dropped = true
+	film.speed(0.6)
+	var facing := Basis(Vector3.UP, atan2(-way.x, -way.z))
+	var shoes := _heels(papa, way)
+	papa.hold_feet(true)
+	_tween(papa).tween_method(func(t: float) -> void:
+		var sway := sin(t * PI * 3.0) * (1.0 - t)
+		papa.transform = _toppled(toes, facing, way, 0.10 + 0.13 * sway + 0.26 * t * t * t, 0.0)
+		papa.gesture({"chest": Vector3(0.28 * (1.0 - t) - 0.1, 0, 0.16 * sway), "neck": Vector3(0.3, 0, -0.2 * sway), "hips_at": Vector3(0, -0.03, 0),
+			"arm1_1": Vector3(0.6 + t * TAU * 2.0, 0, 1.0), "arm-1_1": Vector3(t * TAU * 2.0 - 0.9, 0, -1.0), "arm1_2": Vector3(0.1, 0, 0), "arm-1_2": Vector3(0.1, 0, 0),
+			"foot1_at": Vector3(0, 0.02 + 0.05 * t, 0.10 * t), "foot1": Vector3(-0.9 * t, 0, 0), "foot-1": Vector3(-0.3, 0, 0)}), 0.0, 1.0, _secs(0.72))
+	if not await _beat(0.72, take):
+		return
+	# Down he goes, flat as a tamal.
+	var lower := papa.puppet() as Relative
+	lower.unwind()
+	film.speed(1.0)
+	papa.gesture({"chest": Vector3(0.10, 0, 0), "neck": Vector3(0.45, 0, 0), "arm1_1": Vector3(2.5, 0, 0.35), "arm-1_1": Vector3(2.5, 0, -0.35),
+		"tail1": Vector3(-0.5, 0, 0), "foot1_at": Vector3(0.03, 0.03, 0.05), "foot-1_at": Vector3(-0.03, 0.0, 0.05)})
+	_tween(papa).tween_method(func(t: float) -> void:
+		papa.transform = _toppled(toes, facing, way, lerpf(0.36, PI / 2.0, t * t), 0.05 * t), 0.0, 1.0, _secs(0.25))
+	if not await _beat(0.25, take):
+		return
+	Sounds.play(&"deep_pat", 0.8)
+	Sounds.play(&"bonk", 1.2)
+	Controls.buzz(1.0, 0.3)
+	film.hit()
+	papa.flat = true
+	papa.boing(-5.0)
+	# Arms, tail and feet bounce after the rest of him has stopped.
+	papa.gesture({"chest": Vector3(-0.05, 0, 0), "neck": Vector3(-0.15, 0, 0), "head": Vector3(-0.1, 0, 0), "arm1_1": Vector3(2.9, 0, 0.7), "arm-1_1": Vector3(2.9, 0, -0.7),
+		"tail1": Vector3(0.6, 0, 0), "foot1_at": Vector3(0.05, 0.02, 0.13), "foot-1_at": Vector3(-0.05, 0.02, 0.10), "foot1": Vector3(-0.9, 0, 0), "foot-1": Vector3(-0.9, 0, 0)})
+	_tween(papa).tween_method(func(t: float) -> void:
+		papa.transform = _toppled(toes, facing, way, PI / 2.0 - 0.10 * sin(minf(t * 2.2, 1.0) * PI), lerpf(0.05, 0.24, 1.0 - pow(1.0 - t, 3.0)))
+		papa.position.y += 0.07 * sin(minf(t * 2.2, 1.0) * PI), 0.0, 1.0, _secs(0.55))
+	var under: Node3D = _nodes.get(_who(blocker, plan))
+	_jolt(papa.position + way * 0.6, 1.9, [papa, under])
+	_estela.flash(&"startled", 1.6)
+	if under is Guest and under.position.y < 0.2: # Straight up, and there's only one place to come down.
+		under.look(&"startled")
+		Sounds.play(&"gasp", 1.2)
+		if not await _leap(under, toes + way * (0.24 + 0.55) + Vector3(0, 0.33, 0), 0.5, 0.62, take, 0.12):
+			return
+		Sounds.play(&"boing", 0.8)
+		papa.boing(-5.0)
+		papa.look(&"stuffed" if papa.puppet().face.moods.has(&"stuffed") else &"startled")
+		papa.gesture({"chest": Vector3(0.16, 0, 0), "neck": Vector3(0.5, 0, 0), "head": Vector3(0.3, 0, 0), "arm1_1": Vector3(2.4, 0, 1.2), "arm-1_1": Vector3(2.4, 0, -1.2),
+			"tail1": Vector3(-0.5, 0, 0), "foot1_at": Vector3(0.06, 0.02, 0.16), "foot-1_at": Vector3(-0.06, 0.02, 0.16)})
+		film.hit(0.5)
+		if not await _beat(0.22, take):
+			return
+		under.gesture()
+		under.shove(way * 1.3)
+	elif under:
+		under.boing(-5.0)
+		if not await _beat(0.84, take):
+			return
+	papa.gesture({"chest": Vector3(-0.05, 0, 0), "neck": Vector3(-0.25, 0, 0), "arm1_1": Vector3(2.7, 0, 0.9), "arm-1_1": Vector3(2.7, 0, -0.9)})
+	# One heel for every head in reach, the rest for the floor.
+	_estela.feel(&"happy") # Smiling, and very nearly crying.
+	_estela.face.also = &"sad"
+	_estela.face.also_amount = 0.38
+	var wearers: Array = shoes[1]
+	_flying = null
+	for i in 4:
+		var shoe: Node3D = shoes[0][i]
+		var wearer: Guest = wearers[i] if i < wearers.size() else null
+		if wearer:
+			_watched = shoe.position
+			if filmed: # Who's next? They've seen it coming.
+				_close_up(wearer, Vector3(0.15, 0, 1), Vector2(2.7, 2.5), Vector2(31, 30), HEEL_GAP + 0.1, _crown_of(wearer).y - wearer.position.y - 0.22)
+				wearer.look(&"startled")
+				wearer.gesture({"neck": Vector3(0.22, 0, 0), "head": Vector3(0.22, 0, 0)})
+		var left: float = shoe.get_meta(&"due") - _shoe_clock
+		while left > 0.0:
+			_watched = shoe.position
+			if not await _beat(minf(left, 0.05), take):
+				return
+			left = shoe.get_meta(&"due") - _shoe_clock
+		Sounds.play(&"pat", 1.0 + i * 0.12)
+		if wearer: # It's a hat now. Down goes the head, then up it comes.
+			wearer.boing(-2.6)
+			wearer.gesture({"hips_at": Vector3(0, -0.07, 0), "chest": Vector3(-0.14, 0, 0), "neck": Vector3(-0.34, 0, 0.10), "head": Vector3(-0.20, 0, 0)})
+			var head := wearer.puppet().holder("head")
+			_stuck.append(head)
+			shoe.position = _crown_of(wearer)
+			shoe.rotation = Vector3(0, 0, 0.12)
+			shoe.reparent(head)
+			if not await _beat(0.16, take):
+				return
+			wearer.gesture()
+	_watched = Vector3.INF
 	if not await _beat(0.45, take):
 		return
-	Sounds.play(&"bonk", 1.2)
-	papa.feel(Puppet.Mood.LIMP)
-	var under: Node3D = _nodes.get(_who(blocker, plan))
-	if under:
-		under.boing(-6.0)
-	_tween(papa).tween_property(papa, "rotation:x", -PI * 0.42, _secs(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	# One heel for every head in reach, the rest for the floor.
-	var landings: Array[Vector3] = []
+	# Up comes one hand, and then the face.
+	_estela.sorry = true
+	if filmed:
+		var chin := papa.global_transform * Vector3(0, 0.95, 0) + Vector3(0, 0.12, 0)
+		var both := chin.lerp(under.position, 0.35) + Vector3(0, 0.48, 0) if under is Guest else chin + Vector3(0, 0.2, 0)
+		var across := Vector3(-way.z, 0, way.x)
+		var eye := film.stand(both, 3.7, 0.85, way * 0.8 + across * (0.9 if across.dot(Vector3(-_estela.position.x + papa.position.x, 0, 1)) > 0.0 else -0.9) + Vector3(0, 0, 0.3),
+			[chin, both], _in_the_way([papa, under]))
+		film.shot(func(t: float) -> Vector3: return eye.lerp(both, 0.16 * t), func(_t: float) -> Vector3: return both, Vector2(34, 32), 2.0)
+	papa.gesture({"chest": Vector3(0.34, 0, 0), "neck": Vector3(0.55, 0, 0), "head": Vector3(0.42, 0, 0), "arm-1_1": Vector3(1.9, 0, -0.5), "arm1_1": Vector3(3.0, 0, 0.4), "arm1_2": Vector3(0.2, 0, 0)})
+	papa.look(&"moved", true)
+	if not await _beat(0.5, take):
+		return
+	for wave in 2:
+		for lean: float in [0.75, 0.1]:
+			papa.puppet().gesture["arm1_1"] = Vector3(3.0, 0, lean)
+			if not await _beat(0.2, take):
+				return
+	if not await _beat(0.5, take):
+		return
+	_leave_mark(home)
+	_loose_thread(home, room.center(blocker))
+	_trouble(&"tripped", take)
+
+
+const HEEL_GAP := 0.78
+var _shoe_clock := 0.0
+
+
+## Sends up four heels, one for each head in reach. Each says when it's due back.
+func _heels(papa: Guest, way: Vector3) -> Array:
 	var wearers: Array[Guest] = []
-	var shoes: Array[Node3D] = []
 	for piece: StringName in _nodes:
 		if _nodes[piece] != papa and _nodes[piece] is Guest:
 			wearers.append(_nodes[piece])
 	wearers.sort_custom(func(a: Guest, b: Guest) -> bool: return a.position.distance_to(papa.position) < b.position.distance_to(papa.position))
-	for guest in wearers:
-		landings.append(_crown_of(guest))
-	var gap := 0.62 if filmed else 0.24
-	landings.append(_estela.position + Vector3(0, 1.22, 0.55))
-	for i in range(landings.size(), 4):
-		landings.append(home + Vector3(cos(i * 2.2) * 0.8, 0.0, 0.5 + sin(i * 2.2) * 0.4))
-	# Smiling, and very nearly crying.
-	_estela.feel(&"happy")
-	_estela.face.also = &"sad"
-	_estela.face.also_amount = 0.38
+	_shoe_clock = 0.0
+	var shoes: Array[Node3D] = []
+	var clock := _tween(_leftovers)
+	clock.tween_property(self, "_shoe_clock", 8.0, 8.0)
 	for i in 4:
 		var shoe := Node3D.new()
 		_leftovers.add_child(shoe)
 		shoes.append(shoe)
 		(papa.puppet() as Papa)._add_shoe(shoe, Vector3.ZERO, Vector3(0, 40 + i * 70, 0), 3.0)
-		var from := papa.position + Vector3(0, 0.6, 0)
-		var to := landings[i]
+		var from := papa.position + Vector3(0, 0.55, 0) + way * 0.25
+		var spare := _estela.position + Vector3(0, 1.22, 0.55) if i == wearers.size() else papa.position + Vector3(cos(i * 2.2) * 0.8, 0.0, 0.5 + sin(i * 2.2) * 0.4)
+		var due := 2.35 + i * HEEL_GAP
+		shoe.set_meta(&"due", due)
 		shoe.position = from
 		_tween(shoe).tween_method(func(t: float) -> void:
 			if shoe.get_parent() != _leftovers:
 				return
-			shoe.position = from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * 1.5, 0)
-			shoe.rotation.x = t * TAU * 2.0, 0.0, 1.0, _secs(0.8 + i * gap))
-	if not await _beat(0.55 if filmed else 0.8, take):
-		return
-	for i in 4:
-		if filmed: # Who's next?
-			if i < wearers.size():
-				_close_up(wearers[i], Vector3(0.15, 0, 1), Vector2(2.5, 2.35), Vector2(30, 30), gap + 0.1, landings[i].y - wearers[i].position.y - 0.16)
-			if not await _beat(0.25, take):
-				return
-		Sounds.play(&"pat", 1.0 + i * 0.12)
-		if i < wearers.size(): # It's a hat now.
-			wearers[i].boing(-4.0)
-			wearers[i].look(&"startled")
-			var head := wearers[i].puppet().holder("head")
-			_stuck.append(head)
-			shoes[i].position = _crown_of(wearers[i])
-			shoes[i].reparent(head)
-		if not await _beat(gap - 0.25 if filmed else gap, take):
-			return
-	_estela.sorry = true
-	if not await _beat(0.8, take):
-		return
-	_leave_mark(home)
-	_loose_thread(home, room.center(blocker))
-	_trouble(&"tripped", take)
+			var to := _crown_of(wearers[i]) if i < wearers.size() else spare
+			shoe.position = from.lerp(to, smoothstep(0.1, 0.9, t)) + Vector3(0, 4.0 * t * (1.0 - t) * 2.4, 0)
+			shoe.rotation.x = t * TAU * (2.0 + i), 0.0, 1.0, _secs(due))
+	return [shoes, wearers]
 
 
 ## Tía fetches the striped balloons herself. They have other plans.
