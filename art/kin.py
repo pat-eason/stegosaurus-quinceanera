@@ -4,6 +4,7 @@ import json
 from guests import *
 import estela_face
 from estela_face import make_face, eyelids
+from muzzle import head_of_balls, muzzle_face, small_teeth
 from round_mouth import keep_inside, round_mouth, show_face
 
 HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatches/felt.jpg", 0.60)
@@ -58,7 +59,7 @@ class Kin(Relative):
         return super().part(shape, low, high, tris, skin, *more, **extra)
 
     # ------------------------------------------------ face
-    def kin_face(self, at, size, form, eye, brow, brow_cloth, mouth="531216", tongue="df767f", stitches=True, girth=(6.1, 7.2, 7.5, 7.2, 6.5, 5.2), lash="291e19", lids=None, stretch=(1, 1, 1), lips=None, gather=True, purse=(1.0, 0.0), snout=None):
+    def kin_face(self, at, size, form, eye, brow, brow_cloth, mouth="531216", tongue="df767f", stitches=True, girth=(6.1, 7.2, 7.5, 7.2, 6.5, 5.2), lash="291e19", lids=None, stretch=(1, 1, 1), lips=None, gather=True, purse=(1.0, 0.0), snout=None, muzzle=None):
         """at: the middle between her eyes. size: meters to a pixel of Estela's drawing. eye: its place and size in those pixels."""
         K, (ex, ey, es), er = size, *eye; c = A(*at); self.K, self.eye_size = K, er * K
         X, Y, S = (K * v for v in stretch)  # stretch: along the snout, up, and across.
@@ -71,15 +72,18 @@ class Kin(Relative):
             h = 1.0 if er > 20 else er / 24.5  # Small eyes, small brows.
             self.bone("brow_" + n, "head", q(ex, ey - 45 * h, 36 * h * s)); self.bone("brow_in_" + n, "brow_" + n, q(ex - 4 * h, ey - 49 * h, 24 * h * s)); self.bone("brow_out_" + n, "brow_" + n, q(ex + 12 * h, ey - 37 * h, 52 * h * s))
         self.MOUTH, self.TONGUE = self.felted(mouth, 0.45), self.felted(tongue, 0.30)
-        self.morphs, self.blush, self.forehead = make_face(self, K, q, px, self.skin, self.belly, self.MOUTH, self.TONGUE, STITCH["color"] if stitches is True else None)
-        if gather: keep_inside(*[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px)
-        if gather: round_mouth(self, *[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px, K, *purse)
+        if muzzle:  # A mouth of her own, for long and big muzzles. See muzzle.py.
+            self.morphs, self.blush, self.forehead = muzzle_face(self, form, K, q, px, eye, wool=self.skin, cream=self.belly, mouth=self.MOUTH, pink=self.TONGUE, **{k: v for k, v in muzzle.items() if k not in ("oo", "brow", "brow_back")})
+            round_mouth(self, *[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px, K, *purse, **muzzle.get("oo", {}))
+        else: self.morphs, self.blush, self.forehead = make_face(self, K, q, px, self.skin, self.belly, self.MOUTH, self.TONGUE, STITCH["color"] if stitches is True else None)
+        if gather and not muzzle: keep_inside(*[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px)
+        if gather and not muzzle: round_mouth(self, *[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px, K, *purse)
         if snout is not None:
             face = next(p for p in self.parts if hasattr(p, "pattern")); self.dye_snout(face, hexa(snout))
             if hasattr(face, "second_pose"): self.dye_snout(face.second_pose, hexa(snout))
         if os.environ.get("FACE"): show_face(self, K)
         if stitches == "snout":  # One long seam, from behind her nostrils over the top of her head.
-            f = next(p for p in self.parts if hasattr(p, "pattern")); ridge, up = f.v[::112], f.n[::112]; i = np.arange(50, 72); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ridge[i], axis=0), axis=1))]); arc = np.linspace(-1, 1, 6)[:, None]
+            f = next(p for p in self.parts if hasattr(p, "pattern")); ridge, up = f.v[::112], f.n[::112]; i = np.arange(41, 76) if muzzle else np.arange(50, 72); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ridge[i], axis=0), axis=1))]); arc = np.linspace(-1, 1, 6)[:, None]
             for u in np.arange(0, far[-1], 9.5 * K):
                 p, n = (A(*[np.interp(u, far, k[i, j]) for j in range(3)]) for k in (ridge, up)); n = unit(n); self.yarn(p + K * (arc * A(5.5, 0, 0) + (1.3 - 2.6 * arc ** 2) * n), np.full(6, 1.5 * K), STITCH["color"], "head", up=n, around=5)
         elif stitches:  # Cream stitches from between the eyes up over the dome.
@@ -93,8 +97,11 @@ class Kin(Relative):
         dark = self.cloth(plain(lash)); self.brows = []
         for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
             eyelids(self, self.eyes[i], ways[i], er * K, n, self.skin if lids is None else lids, dark)
-            way = np.array(brow, F); g = np.array(girth) * K; on = self.forehead(way[:, 0] * s, way[:, 1])
-            on[:, 1] += K; on[:, 2] = np.polyval(np.polyfit(way[:, 0], on[:, 2], 2), way[:, 0]) - 3.0 * K
+            way = np.array(brow, F); g = np.array(girth) * K
+            if muzzle: # They lie on the ball of her eye, a little above it.
+                d = A(1, 0) * (way[:, :1] - es) + A(0, 1) * (way[:, 1:] - ey); over = er * muzzle.get("brow", 1.42); on = np.column_stack(q(ex + muzzle.get("brow_back", 0) - np.sqrt(np.maximum(over ** 2 - (d ** 2).sum(1), 4)), way[:, 1], way[:, 0] * s))
+            else:
+                on = self.forehead(way[:, 0] * s, way[:, 1]); on[:, 1] += K; on[:, 2] = np.polyval(np.polyfit(way[:, 0], on[:, 2], 2), way[:, 0]) - 3.0 * K
             r = np.concatenate([on - A(0, 0, 0.38) * g[:, None], g[:, None]], 1); rib = Chain(r, many=50, belly=A(0, 0, -1)); self.brows.append(rib)
             room = max(0.02, 1.4 * g.max()); self.part(rib, r[:, :3].min(0) - room, r[:, :3].max(0) + room, 1500, [(self.id("brow_in_" + n), r[0, :3], r[1, :3]), (self.id("brow_" + n), r[2, :3], r[3, :3]), (self.id("brow_out_" + n), r[4, :3], r[5, :3])], brow_cloth, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 99
 
@@ -146,7 +153,7 @@ class Kin(Relative):
     def notes(self):
         """What the game has to know about her, beside her model: where her eyes are, and whatever her file says about moods and soft parts."""
         eye, size = self.eyes[1] * self.grow, self.eye_size * self.grow
-        json.dump(dict(eyes=[round(float(v), 6) for v in eye], eye=round(float(size), 6), pupil=getattr(self, "pupil", 0.40), head=round(230 * self.K * self.grow, 4), four_legs=any(b[0] == "arm1_1" for b in self.bones) and getattr(self, "on_fours", False), **(self.acts or {})),
+        json.dump(dict(eyes=[round(float(v), 6) for v in eye], eye=round(float(size), 6), pupil=getattr(self, "pupil", 0.40), swing=getattr(self, "swing", 0.18), head=round(230 * self.K * self.grow, 4), four_legs=any(b[0] == "arm1_1" for b in self.bones) and getattr(self, "on_fours", False), **(self.acts or {})),
                   open(os.path.join(self.out, self.name + ".json"), "w"), indent="\t")
 
     def finish(self):

@@ -8,12 +8,11 @@ import sys
 import numpy as np
 from estela_face import smooth
 
-ANGLE = 0.18  # FaceRig.JAW
 OPEN = dict(round_o=0.50, pucker=0.24)
 COUNT = 112  # Columns round the mouth, as in estela_face.
 
 
-def round_mouth(w, face, tongue, form, q, px, K, size=1.0, drop=0.0, lip=0.36):
+def round_mouth(w, face, tongue, form, q, px, K, size=1.0, drop=0.0, lip=0.36, heart=(78.0, 512.0), nose=505.0, most=None):
     """Replaces round_o and pucker on a face from make_face. size: how wide they open, drop: how far down they sit, in pixels."""
     r, c = face.pattern[:, 0], face.pattern[:, 1]; rows = len(r) // COUNT
     psi = np.arctan2(np.tile(np.sin(np.arange(COUNT) * 2 * np.pi / COUNT), rows), c); top = c > 0; h = np.abs(c)
@@ -27,7 +26,7 @@ def round_mouth(w, face, tongue, form, q, px, K, size=1.0, drop=0.0, lip=0.36):
             if hit.all(): break
         return np.minimum(s, far)
     # How much room there is under her nose, measured on her.
-    probe = np.array([[78.0, 512.0, 0.0]]) * scale; nose = 505 * scale[1]
+    probe = np.array([[*heart, 0.0]]) * scale; nose = nose * scale[1]; ANGLE = getattr(w, "swing", 0.18)
     down = probe + np.array([0, 1.0, 0]) * cast(probe, np.array([[0, 1.0, 0]]))[:, None]; room = down[0, 1] - nose
     pivot = w.at("jaw"); jaw = np.zeros(len(r)); jaw = face.w[:, 1]
     def unswing(points, amount):
@@ -39,7 +38,7 @@ def round_mouth(w, face, tongue, form, q, px, K, size=1.0, drop=0.0, lip=0.36):
     at = to(face.v)[face.pattern[:, 2] < face.pattern[:, 2].min() + 0.4]; spot = np.abs(at).mean(0)
     for key, share in (("round_o", 0.30), ("pucker", 0.16)):
         opening = OPEN[key]; R = np.clip(share * room, 8 if key == "pucker" else 12, 21 if key == "round_o" else 11) * size
-        C = np.array([72 * scale[0], nose + 0.45 * room + drop, 0.0]); base = face.v + opening * face.targets["jaw"]; rest = to(swing(face.v, opening))
+        C = np.array([(heart[0] - 6) * scale[0], nose + 0.45 * room + drop, 0.0]); base = face.v + opening * face.targets["jaw"]; rest = to(swing(face.v, opening))
         front = cast(C[None], np.array([[-1.0, 0, 0]]))[0]; wide = np.arctan2(R, front)
         # Where each column leaves the resting head. Her nostrils stay where they are.
         last = np.where(top, 14.0 - 2.9 * h ** 2, 14.2); grid = np.arange(rows); rr = r.reshape(rows, COUNT); edge = np.zeros((COUNT, 3))
@@ -69,7 +68,9 @@ def round_mouth(w, face, tongue, form, q, px, K, size=1.0, drop=0.0, lip=0.36):
         tx, ty, tz = tongue.pattern.T; long, deep = 0.9 * R, (0.35 if key == "round_o" else 1.6) * R
         sill = tube[(np.abs(r - 5.2) < 0.5) & (c < -0.9), 0].mean()
         lies = np.stack([sill + deep + long * (1 + tz), C[1] + 0.66 * R - 0.40 * R * ty, 0.76 * R * tx], 1)
-        tongue.targets[key] = np.column_stack(q(*(lies / scale).T)) - tongue.v - opening * tongue.targets["jaw"]
+        goal = np.column_stack(q(*(lies / scale).T))
+        if tongue.j[0, 0] == w.id("jaw"): a = goal - pivot; co, si = np.cos(ANGLE * opening), np.sin(ANGLE * opening); goal = np.stack([a[:, 0], a[:, 1] * co - a[:, 2] * si, a[:, 1] * si + a[:, 2] * co], 1) + pivot
+        tongue.targets[key] = goal - tongue.v - opening * tongue.targets["jaw"]
         if key == "round_o":
             shown = swing(posed, opening); rolled = face.second_pose; rolled.v = shown + [2, 0, 0]; rolled.pattern = np.column_stack([r, c, np.where(amount > 0.5, 0.8 * pit, face.pattern[:, 2])])
             # How many rings of lip make an even band round the hole, for lipstick.

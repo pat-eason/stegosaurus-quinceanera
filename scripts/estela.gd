@@ -82,11 +82,13 @@ func dress(look: Variant) -> void:
 		piece.visible = false
 	if look == null:
 		return
-	for piece: String in ["dress_" + look.get("skirt", "bell"), "dress_bow%d" % look.get("bow", 0), "dress_crown%d" % look.get("crown", 0)]:
+	var cloth := "dress_" + String(look.get("skirt", "bell"))
+	for piece: String in [cloth, "dress_bow%d" % look.get("bow", 0), "dress_crown%d" % look.get("crown", 0)]:
 		if piece not in _gown:
 			_gown[piece] = wear("estela", piece)
 		_gown[piece].visible = true
-		skirt.setup(self)
+		if piece == cloth:
+			skirt.setup(self, _gown[piece])
 		for i in _gown[piece].mesh.get_surface_count():
 			var mat: ShaderMaterial = _gown[piece].get_surface_override_material(i)
 			mat.set_shader_parameter(&"dyed", look.has("cloth"))

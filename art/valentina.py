@@ -5,30 +5,36 @@ from girls import *
 w = Girl("valentina", "3f7276", "aacdc4", "e2d0a4", 1.0, 1.4)
 TEAL, CREAM = w.skin, w.belly; CLAW = w.NAIL; BUTTON = w.cloth(wood("d9a05c")); BROW, LIDS = w.felted("274d52", 0.4), w.felted("56707a", 0.4)
 CALICO = w.cloth(cotton("f6ead2", "e23a7c", "f2923c", "e8605f")); CHECK = w.cloth(gingham("fbf0d8", "e2467f", 0.0155)); SPOT = w.cloth(spotted("f2b13c", "fff3d6"))
-MANGO, MAGENTA, CORAL, PEACH, LEAF = hexa("e09a30"), hexa("d02f6e"), hexa("ea5555"), hexa("eb9a6e"), hexa("3a6e70")
+AMBER = hexa("e88420"); MANGO, MAGENTA, CORAL, PEACH, LEAF = hexa("f0a22e"), hexa("dc2468"), hexa("f05a4a"), hexa("eb9a6e"), hexa("3a6e70")
 
 # ---------------------------------------------------------------- bones
-w.bone("hips", "", (0, 0.555, 0.03)); w.bone("chest", "hips", (0, 0.61, -0.12))
-w.bone("neck1", "chest", (0, 0.74, -0.205)); w.bone("neck2", "neck1", (0, 0.88, -0.215)); w.bone("head", "neck2", (0, 1.02, -0.185))
-w.bone("tail1", "hips", (0, 0.59, 0.15)); w.bone("tail2", "tail1", (0, 0.602, 0.25)); w.bone("tail3", "tail2", (0, 0.62, 0.34)); w.bone("tail4", "tail3", (0, 0.645, 0.42)); w.bone("plume", "tail4", (0, 0.66, 0.455))
-for i, p in enumerate(((1.190, -0.225), (1.196, -0.180), (1.175, -0.135), (1.135, -0.105), (1.080, -0.090))): w.bone("crest%d" % i, "head", (0, *p))
+w.bone("hips", "", (0, 0.555, 0.03)); w.bone("chest", "hips", (0, 0.61, -0.085))
+w.bone("neck1", "chest", (0, 0.74, -0.148)); w.bone("neck2", "neck1", (0, 0.88, -0.150)); w.bone("head", "neck2", (0, 1.01, -0.165))
+w.bone("tail1", "hips", (0, 0.59, 0.15)); w.bone("tail2", "tail1", (0, 0.604, 0.26)); w.bone("tail3", "tail2", (0, 0.622, 0.36)); w.bone("tail4", "tail3", (0, 0.647, 0.455)); w.bone("plume", "tail4", (0, 0.662, 0.515))
+CREST = [(np.radians(a), np.radians(d), long, wide, hue, lean) for a, d, long, wide, hue, lean in (  # Where each feather grows on her crown, which way it points, both from straight up, and how far it leans to a side.
+    (-12, 14, 0.165, 0.050, 0, -0.42), (-3, 40, 0.265, 0.066, 1, 0.16), (9, 58, 0.250, 0.060, 0, -0.34), (21, 68, 0.270, 0.060, 2, 0.34), (33, 80, 0.250, 0.060, 1, -0.16), (46, 94, 0.245, 0.060, 0, 0.34), (59, 110, 0.235, 0.058, 1, -0.32), (73, 130, 0.225, 0.058, 2, 0.20), (87, 150, 0.210, 0.056, 1, -0.10))]
+crown = lambda a, out=0.0: A(0, 1.079 + (0.098 + out) * np.cos(a), -0.165 + (0.104 + out) * np.sin(a))
+for i, c in enumerate(CREST): w.bone("crest%d" % i, "head", crown(c[0], -0.006))  # A bone each, so every feather can act.
 w.bone("ruff", "chest", (0, 0.76, -0.12))
 for s in (-1, 1):
-    w.bone("arm%d_1" % s, "chest", (0.112 * s, 0.700, -0.150)); w.bone("arm%d_2" % s, "arm%d_1" % s, (0.163 * s, 0.585, -0.135)); w.bone("arm%d_3" % s, "arm%d_2" % s, (0.190 * s, 0.490, -0.205))
-    w.bone("fan%d" % s, "arm%d_2" % s, (0.182 * s, 0.560, -0.140))
+    w.bone("arm%d_1" % s, "chest", (0.098 * s, 0.700, -0.128)); w.bone("arm%d_2" % s, "arm%d_1" % s, (0.155 * s, 0.590, -0.112)); w.bone("arm%d_3" % s, "arm%d_2" % s, (0.180 * s, 0.522, -0.208))
+    w.bone("fan%d" % s, "arm%d_2" % s, (0.172 * s, 0.568, -0.125))
     w.bone("leg%d_1" % s, "hips", (0.098 * s, 0.500, 0.030)); w.bone("leg%d_2" % s, "leg%d_1" % s, (0.113 * s, 0.285, 0.100)); w.bone("leg%d_3" % s, "leg%d_2" % s, (0.158 * s, 0.095, 0.075))
     w.bone("claw%d" % s, "leg%d_3" % s, (0.121 * s, 0.10, 0.045))
 
 # ---------------------------------------------------------------- body
-sock = Chain([(0, 1.085, -0.190, 0.060), (0, 1.02, -0.184, 0.078), (0, 0.93, -0.198, 0.072), (0, 0.84, -0.218, 0.070), (0, 0.75, -0.203, 0.086), (0, 0.665, -0.155, 0.110),
-              (0, 0.605, -0.080, 0.126), (0, 0.575, 0.005, 0.126), (0, 0.578, 0.090, 0.108), (0, 0.595, 0.175, 0.083), (0, 0.610, 0.260, 0.062), (0, 0.630, 0.350, 0.046), (0, 0.652, 0.430, 0.032), (0, 0.660, 0.460, 0.020)], flat=0.93, many=240)
+class Torso(Chain):  # Slim from the front, with a deep round belly from the side.
+    def __call__(self, P): return smin(super().__call__(P), belly_(P), 0.05)
+belly_ = ball((0, 0.560, -0.070), (0.088, 0.122, 0.108))
+sock = Torso([(0, 1.085, -0.180, 0.050), (0, 1.02, -0.157, 0.061), (0, 0.95, -0.146, 0.061), (0, 0.87, -0.144, 0.064), (0, 0.78, -0.147, 0.075), (0, 0.68, -0.120, 0.086), (0, 0.605, -0.050, 0.098),
+              (0, 0.580, 0.020, 0.100), (0, 0.588, 0.110, 0.092), (0, 0.602, 0.210, 0.079), (0, 0.618, 0.320, 0.062), (0, 0.637, 0.420, 0.046), (0, 0.657, 0.500, 0.030), (0, 0.666, 0.530, 0.018)], flat=0.95, many=240)
 L = sock.length[-1]
 panel = lambda s: interp(s, [0.0, 0.12, 0.30, 0.45, 0.62, 0.80, L * 0.93], [1.25, 1.05, 0.98, 1.02, 0.92, 0.72, 0.18])
 def body_cloth(P, N):
     s, a = sock.where(P); return np.where((np.abs(a) < panel(s)) & (s < L * 0.93), CREAM, TEAL)
-body = w.part(sock, (-0.16, 0.42, -0.33), (0.16, 1.17, 0.50), 9000,
+body = w.part(sock, (-0.16, 0.38, -0.33), (0.16, 1.17, 0.58), 9000,
               w.run("head", tip=(0, 1.1, -0.18)) + w.run("neck2", "head")[:1] + w.run("neck1", "neck2")[:1] + w.run("chest", "neck1")[:1] + w.run("chest", tip=(0, 0.58, -0.05))
-              + w.run("hips", tip=(0, 0.575, -0.03)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=(0, 0.67, 0.47)), body_cloth, soft=0.028)
+              + w.run("hips", tip=(0, 0.575, -0.03)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=(0, 0.67, 0.53)), body_cloth, soft=0.028)
 s_ = np.linspace(0.150, L * 0.93, 200)
 for side in (-1, 1): w.seam(body, lay(sock, *sock.ray(s_, side * panel(s_))), slant=0.0, thick=0.0024, gap=0.0205)
 s_ = np.linspace(0.12, L * 0.985, 200)
@@ -42,30 +48,37 @@ SPLAY = 0.034
 def splay(P, s):
     k = np.clip((P[:, 1] - 0.10) / 0.28, 0, 1); Q = P.copy(); Q[:, 0] -= s * SPLAY * (1 - k * k * (3 - 2 * k)); return Q
 
-K_ = 0.0021; EYE = ((104, 459, 44.5), 26.0); AT = (0, 1.108, -0.262)
-w.kin_face(AT, K_, head_of(crown=((136, 462, 0), (48, 57, 62)), snout=((60, 501, 0), (54, 25, 36)), jaw=((80, 515, 0), (58, 25, 45)), cheek=((112, 502, 46), (30, 29, 27)), bridge=((90, 476, 0), (38, 28, 18)), eye=EYE, rim=5.0), EYE, [(15, 421), (22, 411), (30, 406), (39, 406), (48, 411), (55, 421)], BROW, girth=(3.2, 4.8, 5.4, 5.2, 4.4, 2.8), lids=LIDS, stretch=(1.42, 0.95, 0.85), stitches="snout")
-w.pegs([(0.0230, 0.0270), (0.0230, 0.0280), (0.0225, 0.0270), (0.0215, 0.0250), (0.0205, 0.0230), (0.0190, 0.0200)], spread=1.04)
+K_ = 0.0021; EYE = ((104, 459, 38.6), 24.0); AT = (0, 1.108, -0.262)  # Measured on her sheet and her turnaround with tools/likeness.py.
+SKULL = head_of_balls([(-46, 14, 0, 52, 51, 57, 1), (4, 22, 0, 40, 20, 24, 16), (16, 40, 0, 46, 17, 46, 16), (54, 35, 0, 42, 14, 29, 14), (82, 44, 0, 19, 13, 23, 12), (40, 55, 0, 56, 12, 34, 9), (-30, 46, 30, 34, 26, 30, 16), (-54, 72, 0, 36, 48, 32, 20)], EYE, rim=4.0)
+SMILE = [(3, 516), (40, 511), (85, 503), (112, 496), (126, 490)]
+def jaw_cream(P):  # Her whole jaw, curling up round the ends of her smile.
+    x, y, s = P.T; line = np.interp(x, *zip(*SMILE)); return np.maximum(np.maximum(np.minimum(y - line, 135 - x), 11.5 - np.hypot(x - 127, y - 487)), np.minimum(y - 515, 30 - np.abs(s)))
+w.kin_face(AT, K_, SKULL, EYE, [(18, 433), (24, 427), (32, 424), (41, 424), (50, 427), (58, 434)], BROW, girth=(3.0, 4.0, 4.6, 4.6, 4.0, 2.8), lids=LIDS, stitches="snout", purse=(0.62, 0.0),
+           muzzle=dict(line=SMILE, nape=(162, 536), nostril=(13, 487, 11, 4.4), hinge=(131, 486), swing=0.50, tilt=0.05, cream_at=jaw_cream, brow=1.5, brow_back=7, oo=dict(heart=(26, 516), nose=508)))
+FACE_ = next(p for p in w.parts if hasattr(p, "pattern")); IVORY = w.cloth(wool("f5e6c6"))
+small_teeth(w, FACE_, [(0.05 + 0.105 * i, 0.0165 - 0.0006 * i, 0.0195 - 0.0010 * i) for i in range(8)], [(0.06, 0.0115, 0.0105), (0.18, 0.0110, 0.0105), (0.31, 0.0105, 0.0100), (0.45, 0.0100, 0.0095), (0.60, 0.0095, 0.0085)], IVORY, taper=0.35)
+if os.environ.get("HEAD"): w.finish(); sys.exit()
 
 # ---------------------------------------------------------------- limbs
 for s in (-1, 1):
     flip = A(s, 1, 1); m = lambda f, s=s: (lambda P: f(P * A(s, 1, 1)))
-    ar = Chain([(0.085, 0.742, -0.152, 0.026), (0.112, 0.700, -0.150, 0.039), (0.142, 0.635, -0.140, 0.034), (0.163, 0.585, -0.140, 0.0315), (0.178, 0.535, -0.172, 0.0290), (0.190, 0.488, -0.208, 0.0290)], belly=A(1, 0, 0))
-    palm = ball((0.193, 0.472, -0.218), (0.033, 0.034, 0.033))
-    digits = [Chain([(0.193, 0.475, -0.218, 0.020), (x, 0.440, z, 0.0185), (x2, 0.412, z2, 0.0180)], many=24) for x, z, x2, z2 in ((0.176, -0.245, 0.168, -0.262), (0.212, -0.238, 0.219, -0.252))]
-    thumb = Chain([(0.180, 0.488, -0.222, 0.016), (0.164, 0.468, -0.242, 0.0145), (0.154, 0.450, -0.252, 0.0135)], many=24)
+    ar = Chain([(0.070, 0.738, -0.128, 0.024), (0.098, 0.700, -0.128, 0.035), (0.132, 0.640, -0.114, 0.032), (0.154, 0.592, -0.116, 0.0300), (0.168, 0.556, -0.162, 0.0280), (0.180, 0.522, -0.210, 0.0280)], belly=A(1, 0, 0))
+    HAND = A(-0.010, 0.034, -0.006); palm = ball(A(0.193, 0.472, -0.218) + HAND, (0.033, 0.034, 0.033))
+    digits = [Chain([(*(A(0.193, 0.475, -0.218) + HAND), 0.020), (*(A(x, 0.440, z) + HAND), 0.0185), (*(A(x2, 0.412, z2) + HAND), 0.0180)], many=24) for x, z, x2, z2 in ((0.176, -0.245, 0.168, -0.262), (0.212, -0.238, 0.219, -0.252))]
+    thumb = Chain([(*(A(0.180, 0.488, -0.222) + HAND), 0.016), (*(A(0.164, 0.468, -0.242) + HAND), 0.0145), (*(A(0.154, 0.450, -0.252) + HAND), 0.0135)], many=24)
     def arm_shape(P, ar=ar, palm=palm, d3=digits + [thumb]):
         d = smin(ar(P), palm(P), 0.02)
         for f in d3: d = smin(d, f(P), 0.010)
         return d
-    arm = w.part(m(arm_shape), (0.03 * s, 0.37, -0.31), (0.27 * s, 0.79, -0.08), 2800, w.run("arm%d_1" % s, "arm%d_2" % s, "arm%d_3" % s, tip=A(0.193, 0.44, -0.235) * flip), TEAL, voxel=0.0031, soft=0.016)
+    arm = w.part(m(arm_shape), (0.03 * s, 0.37, -0.31), (0.27 * s, 0.79, -0.08), 2800, w.run("arm%d_1" % s, "arm%d_2" % s, "arm%d_3" % s, tip=A(0.183, 0.474, -0.241) * flip), TEAL, voxel=0.0031, soft=0.016)
     u = np.linspace(0.05, ar.length[-1] - 0.02, 70)
     for angle in (0.5, 3.0):
         c, d = ar.ray(u, np.full(70, angle)); w.seam(arm, lay(m(arm_shape), c * flip, d * flip, far=0.1), slant=0.0, length=0.0145)
-    for f, (dx, dy, dz) in zip(digits + [thumb], ((-0.008, -0.058, -0.014), (0.008, -0.058, -0.010), (-0.012, -0.050, -0.016))):
+    for f, (dx, dy, dz) in zip(digits + [thumb], ((-0.006, -0.046, -0.010), (0.006, -0.046, -0.008), (-0.009, -0.038, -0.012))):
         end = f.c[-1]; tip = Chain([(*(end + A(0, 0.006, 0)), 0.0190), (*(end + A(dx, dy, dz) * 0.50 + A(0, 0, -0.005)), 0.0175), (*(end + A(dx, dy, dz) * 1.05 + A(0, 0, 0.004)), 0.0095)], many=24)
         w.part(m(tip), (0.09 * s, 0.31, -0.32), (0.27 * s, 0.50, -0.20), 260, [(w.id("arm%d_3" % s), A(0, 0, 0), A(0, 0, 1))], CLAW, voxel=0.0028)
         x, y, _ = frame(f.t[-3][None]); a = np.linspace(0, 6.283, 40, endpoint=False)
-    w.button(A(0.1525, 0.7135, -0.1575) * flip, (0.93 * s, 0.22, -0.22), 0.0235, "arm%d_1" % s, BUTTON, "e23a7c")
+    w.button(lay(m(arm_shape), A(0.098, 0.700, -0.128) * flip, A([0.93 * s, 0.22, -0.22]), far=0.15)[0], (0.93 * s, 0.22, -0.22), 0.0235, "arm%d_1" % s, BUTTON, "e23a7c")
 
     lg = Chain([(0.078, 0.575, 0.025, 0.055), (0.096, 0.510, 0.022, 0.068), (0.100, 0.430, 0.014, 0.050), (0.104, 0.355, 0.050, 0.0395), (0.109, 0.292, 0.108, 0.0375), (0.115, 0.215, 0.104, 0.0290), (0.121, 0.140, 0.082, 0.0305), (0.123, 0.085, 0.075, 0.0400)], belly=A(1, 0, 0))
     toes = [Chain([(0.123, 0.055, 0.05, 0.036), ((0.123 + x) / 2, 0.044, 0.005, 0.0315), (x, 0.036, z_, 0.0305)], many=30) for x, z_ in ((0.090, -0.038), (0.160, -0.034))]
@@ -93,22 +106,20 @@ for s in (-1, 1):
 
     # Wing feathers in three layers along the arm, opening like a hand of cards.
     on = lambda t: ar.ray(np.array([ar.length[-1] * t]), np.array([0.0]))[0][0] * flip
-    for many, hue, tip, long, wide, out, t0, t1, up_ in ((6, MAGENTA, CORAL, 0.172, 0.070, 0.004, 0.46, 0.97, 0.0), (5, MANGO, PEACH, 0.128, 0.064, 0.014, 0.36, 0.86, 0.10), (3, LEAF, None, 0.074, 0.044, 0.023, 0.30, 0.66, 0.15)):
+    for many, hue, tip, long, wide, out, t0, t1, up_ in ((6, MAGENTA, None, 0.172, 0.070, 0.004, 0.46, 0.97, 0.0), (5, MANGO, AMBER, 0.130, 0.066, 0.014, 0.36, 0.86, 0.10), (3, LEAF, None, 0.074, 0.044, 0.023, 0.30, 0.66, 0.15)):
         for i in range(many):
             k = i / (many - 1); a = 1.20 - 1.05 * k + up_  # From straight out behind to straight down.
             w.feather("fan%d" % s, on(t0 + (t1 - t0) * k) + A(0.70 * s, 0.10, -0.40) * out + A(0.010 * s, 0, 0.014), (0.95 * s * np.sin(a) + 0.14 * s, -np.cos(a), 0.55 * np.sin(a) + 0.08), (0.66 * s, 0.20, -0.72), long * (0.90 + 0.16 * np.sin(k * 3.1)), wide, hue, tip, bend=0.14, twist=w.luck.uniform(-0.12, 0.12))
 
 # ---------------------------------------------------------------- crest and tail
-for i in range(18):  # A fan swept back over her head, in two leaning halves, so both sides of her show whole feathers.
-    k = i / 17; s = 1 if i % 2 else -1; a = 0.34 + 2.20 * k; o = s * (0.10 + 0.34 * np.sin(np.pi * min(k * 1.25, 1)) + 0.06 * (i % 3)); long = interp(k, (0, 0.12, 0.45, 0.8, 1), (0.230, 0.345, 0.335, 0.290, 0.220)) * w.luck.uniform(0.95, 1.06)
-    d = A(o * 0.9, np.cos(a), np.sin(a)); root = A(o * 0.07, 1.085 + 0.092 * np.cos(a), -0.200 + 0.092 * np.sin(a)); hue = (MAGENTA, MANGO, MANGO, MAGENTA, MAGENTA, CORAL)[i % 6]
-    w.feather("crest%d" % min(int(k * 5), 4), root, d, (0.82 * s, 0.10, -0.60), long, 0.076, hue, MANGO if hue is CORAL else (CORAL if hue is MAGENTA else None), bend=0.42)
-for row, (many, hues, long, wide, back) in enumerate(((8, (MAGENTA, CORAL, MANGO, PEACH, MAGENTA, PEACH, CORAL, MAGENTA), 0.345, 0.086, 0.440), (7, (MANGO, MAGENTA, MANGO, PEACH, MANGO, CORAL, MANGO), 0.250, 0.076, 0.415), (6, (LEAF,) * 6, 0.125, 0.052, 0.375))):
+for i, (a, d, long, wide, hue, lean) in enumerate(CREST):
+    way = A(np.sin(lean) * 0.9, np.cos(d), np.sin(d)); w.feather("crest%d" % i, crown(a, -0.010) + A(0.010 * np.sign(lean), 0, 0), way, (0.80 * np.sign(lean) * (1 if abs(lean) > 0.14 else -1), 0.25, -0.55), long, wide, (MAGENTA, MANGO, CORAL)[hue], (CORAL, AMBER, CORAL)[hue], bend=0.10, notches=2, sweep=A(0, -0.20 * np.sin(d) - 0.06, 0.10 * np.cos(d)) * long)
+for row, (many, hues, long, wide, back) in enumerate(((8, (MAGENTA, CORAL, MANGO, PEACH, MAGENTA, PEACH, CORAL, MAGENTA), 0.270, 0.074, 0.505), (7, (MANGO, MAGENTA, MANGO, PEACH, MANGO, CORAL, MANGO), 0.205, 0.066, 0.475), (6, (LEAF,) * 6, 0.110, 0.046, 0.435))):
     for i in range(many):
         k = (i / (many - 1) * 2 - 1); a = k * 1.85
         o = A(np.sin(a), np.cos(a) * 0.85, 0)
-        w.feather("plume" if row < 2 else "tail4", A(0, interp(back, (0.35, 0.46), (0.630, 0.660)), back) + o * (0.012 + 0.012 * row), o * A(0.42, 0.60, 0) * (1 - 0.12 * row) + A(0, 0.06, 1.0), o + A(0, 0.15, 0), long * w.luck.uniform(0.92, 1.07), wide, hues[i], None if row else CORAL, bend=-0.06)
+        w.feather("plume" if row < 2 else "tail4", A(0, interp(back, (0.42, 0.53), (0.637, 0.666)), back) + o * (0.012 + 0.012 * row), o * A(0.42, 0.60, 0) * (1 - 0.12 * row) + A(0, 0.06, 1.0), o + A(0, 0.15, 0), long * w.luck.uniform(0.92, 1.07), wide, hues[i], None if row else CORAL, bend=-0.06)
     if row < 2:
-        for k in (-0.5, 0.5): w.feather("plume", A(k * 0.02, interp(back, (0.35, 0.46), (0.618, 0.648)), back), (k * 0.6, -0.32, 1.0), (k * 0.4, -1, 0), long * 0.9, wide, (MANGO, MAGENTA)[row], bend=0.06)
+        for k in (-0.5, 0.5): w.feather("plume", A(k * 0.02, interp(back, (0.42, 0.53), (0.625, 0.654)), back), (k * 0.6, -0.32, 1.0), (k * 0.4, -1, 0), long * 0.9, wide, (MANGO, MAGENTA)[row], bend=0.06)
 if __name__ == "__main__":
     w.finish()

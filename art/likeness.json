@@ -1,0 +1,174 @@
+{
+	"valentina": {
+		"front": {
+			"drawing": "valentina-turnaround.png",
+			"box": [
+				600,
+				180,
+				940,
+				860
+			],
+			"turn": 0,
+			"tilt": 3,
+			"eyes": [
+				[
+					805,
+					312
+				],
+				[
+					725,
+					314
+				]
+			],
+			"size": 480,
+			"skip": [
+				[
+					0,
+					48,
+					110
+				],
+				[
+					320,
+					360,
+					90
+				]
+			]
+		},
+		"side": {
+			"drawing": "valentina-turnaround.png",
+			"box": [
+				10,
+				180,
+				670,
+				860
+			],
+			"turn": 61,
+			"tilt": 3,
+			"eyes": [
+				[
+					152,
+					314
+				],
+				[
+					113,
+					313
+				]
+			],
+			"size": 480,
+			"skip": [
+				[
+					0,
+					48,
+					110
+				],
+				[
+					320,
+					360,
+					90
+				]
+			]
+		},
+		"rest": {
+			"drawing": "expressions/valentina-expressions.png",
+			"box": [
+				30,
+				50,
+				460,
+				530
+			],
+			"turn": 42,
+			"tilt": 5,
+			"eyes": [
+				[
+					231,
+					250
+				],
+				[
+					130,
+					250
+				]
+			],
+			"size": 840,
+			"skip": [
+				[
+					0,
+					48,
+					110
+				],
+				[
+					320,
+					360,
+					90
+				]
+			]
+		}
+	},
+	"renata": {
+		"front": {
+			"drawing": "renata-turnaround.png",
+			"box": [
+				610,
+				160,
+				980,
+				860
+			],
+			"turn": 0,
+			"tilt": 3,
+			"eyes": [
+				[
+					828,
+					235
+				],
+				[
+					770,
+					235
+				]
+			],
+			"size": 476
+		},
+		"side": {
+			"drawing": "renata-turnaround.png",
+			"box": [
+				10,
+				160,
+				660,
+				860
+			],
+			"turn": 60,
+			"tilt": 3,
+			"eyes": [
+				[
+					197,
+					236
+				],
+				[
+					164,
+					226
+				]
+			],
+			"size": 476
+		},
+		"rest": {
+			"drawing": "expressions/renata-expressions.png",
+			"box": [
+				30,
+				50,
+				510,
+				512
+			],
+			"turn": 40,
+			"tilt": 6,
+			"eyes": [
+				[
+					274,
+					153
+				],
+				[
+					199,
+					138
+				]
+			],
+			"size": 648
+		}
+	}
+}

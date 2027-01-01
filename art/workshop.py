@@ -200,11 +200,12 @@ class Workshop:
                 T.t += [[o + j, o + i, o + around + j], [o + i, o + around + i, o + around + j]]
         T.count += m * around; T.key += [key] * (m * around)
 
-    def tooth(self, c, out, w, h, bone, fabric, down=True):
+    def tooth(self, c, out, w, h, bone, fabric, down=True, taper=0.0):
         """A soft round peg. Its root sits at c, inside the lip."""
         rows, around, v = 11, 14, []
         for k in np.linspace(0, 1, rows):
             k = np.sin(k * np.pi / 2); g = 0.97 if k < 0.5 else np.sqrt(max(1 - ((k - 0.5) / 0.52) ** 2, 0.0))  # Straight, then a round end.
+            g *= 1 - taper * k
             a = np.linspace(0, 2 * np.pi, around, endpoint=False)
             v.append(np.stack([np.cos(a) * w / 2 * g, np.full(around, -k * h), np.sin(a) * w * 0.42 * g], 1))
         v = np.concatenate(v + [A([0, -h * 1.01, 0])])
@@ -233,8 +234,8 @@ class Workshop:
                 self.tooth(p - n * inset, n, w * self.luck.uniform(0.95, 1.05), h * self.luck.uniform(0.94, 1.07), bone, fabric, down)
 
     # ------------------------------------------------ feathers
-    def feather(self, bone, root, up, face, long, wide, hue, tip=None, bend=0.25, cup=0.15, twist=0.0, notches=0, thick=0.0058, stiff=1.0):
-        """Cut from two layers of felt, with a stitched vein. Grows along up."""
+    def feather(self, bone, root, up, face, long, wide, hue, tip=None, bend=0.25, cup=0.15, twist=0.0, notches=0, thick=0.0058, stiff=1.0, sweep=None):
+        """Cut from two layers of felt, with a stitched vein. Grows along up. sweep: where its tip is carried off to, in meters, like a plume in the wind."""
         fl = self.luck; up = unit(A(*up)); face = A(*face); face = unit(face - up * (face @ up)); side = np.cross(up, face)
         side, face = side * np.cos(twist) + face * np.sin(twist), face * np.cos(twist) - side * np.sin(twist)
         ts = np.concatenate([np.linspace(0, 0.90, 14), [0.94, 0.965, 0.985, 0.995, 1.0]]); cuts = [np.sort(fl.uniform(0.35, 0.88, notches)) for _ in range(2)]
@@ -254,7 +255,7 @@ class Workshop:
                 full = thick * (1 - abs(c) ** 4) * (0.35 + 0.65 * np.sin(np.pi * np.clip(ts, 0.05, 0.95)))
                 out = layer * full - (0.0012 if c == 0 and layer > 0 else 0)
                 t = ts * long + np.abs(x) * 0.12; g = bend * ts
-                pts.append(A(*root) + up * (t * np.cos(g * 0.7))[:, None] + face * (out - cup * np.abs(x) - t * np.sin(g) * 0.7)[:, None] + side * x[:, None])
+                pts.append(A(*root) + up * (t * np.cos(g * 0.7))[:, None] + face * (out - cup * np.abs(x) - t * np.sin(g) * 0.7)[:, None] + side * x[:, None] + (0 if sweep is None else A(*sweep) * (ts ** 2)[:, None]))
             sheets.append(np.stack(pts, 1))
         for layer, v in zip((1, -1), sheets):
             t = []
@@ -276,6 +277,14 @@ class Workshop:
         if p.jaw is None: return j, w
         k = p.jaw(P); w[:, 3] = 0; w *= ((1 - k) / np.maximum(w.sum(1), 1e-9))[:, None]; j[:, 3], w[:, 3] = self.id("jaw"), k; return j, w
 
+    def clay(self, at, many):
+        """Every feeling her face can pull, for tools/likeness.py."""
+        out = {}
+        for p, o in zip(self.parts, at):
+            for name, d in getattr(p, "targets", {}).items():
+                if not name.startswith("blink"): out.setdefault("m:" + name, np.zeros((many, 3), np.float32))[o:o + len(p.v)] = d
+        return out
+
     def finish(self, shut=None, morphs=None, blush=None):
         """shut: a jaw bone and the turn that closes it, when she is sculpted with her mouth open."""
         say, parts, thread, SIZE = self.say, self.parts, self.thread, self.size
@@ -287,10 +296,15 @@ class Workshop:
                 if sm["sewing"]: thread.sew(p, sm["raw"], p, closed=sm["closed"], **sm["sewing"])
         say("sculpted")
         if os.environ.get("SKETCH"):  # Stop at the shapes, for a quick look.
-            tint = lambda p: np.array([np.asarray(c.get("base", c.get("ground"))) for c in self.cloths])[p.fabrics(p.v, p.n)]
+            hue = np.array([np.asarray(c.get("base", c.get("ground"))) for c in self.cloths])
+            def tint(p):
+                if not hasattr(p, "pattern"): return hue[p.fabrics(p.v, p.n)]
+                k = hue[p.paint(p.pattern)]; return k * getattr(p, "tint", 1)
             at = np.cumsum([0] + [len(p.v) for p in parts]); TV, TN, TT, TC, TK = thread.mesh(); v = np.concatenate([p.v for p in parts] + [TV])
-            np.savez(os.environ["SKETCH"], v=v, n=np.concatenate([p.n for p in parts] + [TN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1]]), c=np.concatenate([tint(p) for p in parts] + [TC]),
-                     k=np.concatenate([p.jaw(p.v) if p.jaw else np.where(p.j == self.id("jaw"), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV))]), n0=len(parts[0].v), **(dict(eye=np.mean(self.eyes, 0), head=230 * self.K) if hasattr(self, "K") else {}))
+            F_ = self.plumes; extra = len(F_["v"]) > 0; FV, FN, FT, FC = (np.concatenate(F_[k]) for k in "vntc") if extra else (np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3), int), np.zeros((0, 4)))
+            jaws = np.concatenate([p.jaw(p.v) if p.jaw else np.where((p.j == self.id("jaw")) | (p.j == (self.id("teeth_low") if any(b[0] == "teeth_low" for b in self.bones) else -1)), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV) + len(FV))]) if any(b[0] == "jaw" for b in self.bones) else np.zeros(len(v) + len(FV))
+            np.savez(os.environ["SKETCH"], v=np.concatenate([v, FV]), n=np.concatenate([p.n for p in parts] + [TN, FN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1], FT + len(v)]), c=np.concatenate([tint(p) for p in parts] + [TC, FC[:, :3]]), k=jaws, n0=len(parts[0].v), **self.clay(at, len(v) + len(FV)),
+                     **(dict(eye=np.mean(self.eyes, 0), head=230 * self.K, eyes=np.array(self.eyes), eye_size=self.eye_size, pivot=self.at("jaw"), swing=getattr(self, "swing", 0.18)) if hasattr(self, "K") else {}))
             say({i: len(p.t) for i, p in enumerate(parts)}); return
         # Bake an optional second pose into the same atlas. Its triangles
         # correspond one for one to the original part and are never exported.
