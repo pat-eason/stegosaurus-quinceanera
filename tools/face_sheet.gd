@@ -22,14 +22,14 @@ func _initialize():
 	var middle := (girl.eyes[0].global_position + girl.eyes[1].global_position) / 2.0
 	cam.position = middle + Vector3(0, 0.02, 2.35)
 	cam.look_at(middle + Vector3(0, -0.055, 0))
-	var face: Face = girl.face
+	var face: FaceRig = girl.face
 	var shots: Array[Image] = []
-	for mood: StringName in Face.MOODS:
+	for mood: StringName in FaceRig.MOODS:
 		face.mood = mood
 		shots.append(await _shoot())
 	face.mood = &"rest"
 	for sound: String in ["m", "f", "e", "a", "o", "u"]:
-		var set_: Dictionary = Face.SOUNDS[sound].duplicate()
+		var set_: Dictionary = FaceRig.SOUNDS[sound].duplicate()
 		face.hold = set_
 		shots.append(await _shoot())
 	var wide := shots[0].get_width()

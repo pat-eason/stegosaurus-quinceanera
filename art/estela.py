@@ -23,7 +23,7 @@ EYE = [A(*q(116, 463, 41 * s)) for s in (-1, 1)]; EYE_R = 24.5 * K; EYE_WAY = [u
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
-    w.bone("brow_" + n, "head", q(97, 420, 38 * s)); w.bone("brow_in_" + n, "brow_" + n, q(94, 422, 24 * s)); w.bone("brow_out_" + n, "brow_" + n, q(107, 424, 53 * s))
+    w.bone("brow_" + n, "head", q(92, 419, 38 * s)); w.bone("brow_in_" + n, "brow_" + n, q(90, 423, 26 * s)); w.bone("brow_out_" + n, "brow_" + n, q(97, 424, 50 * s))
 
 
 # ---------------------------------------------------------------- body
@@ -72,12 +72,12 @@ panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 600, 6
 
 # ---------------------------------------------------------------- head, drawn with her mouth shut
 _lip = lambda x: interp(x, (18, 60, 80, 100, 115, 128, 138, 150), (532, 532, 529, 521, 510, 496, 484, 470))
-def lip(x, side=0.0): return _lip(x) - 19 * (np.abs(side) / 48) ** 2 * np.clip((128 - x) / 60, 0, 1)  # Curls up into her cheeks, for a smile at rest.
+def lip(x, side=0.0): return _lip(x) - 27 * (np.abs(side) / 48) ** 2.4 * np.clip((132 - x) / 34, 0, 1)  # Curls up into her cheeks, for a smile at rest.
 def swing(P, a):  # Around the hinge of her jaw.
     Q = P - HINGE; c, s = np.cos(a), np.sin(a); return np.stack([Q[:, 0], Q[:, 1] * c - Q[:, 2] * s, Q[:, 1] * s + Q[:, 2] * c], 1) + HINGE
 px_ball = lambda x, y, side, rx, ry, rs: ball(q(x, y, side), (rs * K, ry * K, rx * K))
-muzzle_ = [px_ball(72, 501, 0, 52, 35, 50), px_ball(120, 498, 0, 47, 42, 47), px_ball(134, 460, 0, 40, 46, 41), px_ball(100, 512, 0, 60, 27, 55)]
-cheeks = [px_ball(128, 494, 47 * s, 23, 25, 20) for s in (-1, 1)]; hoods = [px_ball(125, 453, 32 * s, 27, 27, 24) for s in (-1, 1)]; nose = [px_ball(43, 492, 22 * s, 18, 16, 17) for s in (-1, 1)]
+muzzle_ = [px_ball(72, 501, 0, 52, 35, 47), px_ball(120, 498, 0, 47, 42, 48), px_ball(133, 452, 0, 42, 52, 43), px_ball(100, 512, 0, 60, 27, 51)]
+cheeks = [px_ball(127, 493, 46 * s, 26, 24, 19) for s in (-1, 1)]; hoods = [px_ball(125, 453, 32 * s, 27, 27, 24) for s in (-1, 1)]; nose = [px_ball(43, 492, 22 * s, 18, 16, 17) for s in (-1, 1)]
 def upper(P, cut=True):
     d = muzzle_[0](P)
     for f in muzzle_[1:]: d = smin(d, f(P), 14 * K)
@@ -90,8 +90,8 @@ def upper(P, cut=True):
         for c in EYE: d = smax(d, -(np.linalg.norm(P - c, axis=1) - EYE_R * 1.12), 4 * K)
         for s in (-1, 1): d = smax(d, -px_ball(31, 487, 18 * s, 6.5, 6.0, 5.5)(P), 5 * K)
     return d
-palate = px_ball(80, 530, 0, 47, 15, 41); well = px_ball(82, 526, 0, 45, 22, 40)
-chin_ = [px_ball(74, 527, 0, 48, 36, 49), px_ball(104, 522, 0, 40, 38, 51)]
+palate = px_ball(80, 530, 0, 47, 15, 41); well = px_ball(82, 526, 0, 45, 22, 42)
+chin_ = [px_ball(74, 527, 0, 49, 36, 52), px_ball(103, 517, 0, 42, 42, 58)]
 def lower(P, cut=True):  # Still shut.
     d = smin(chin_[0](P), chin_[1](P), 14 * K)
     if cut: x, y, side = px(P); d = smax(d, (lip(x, side) - 4.6 - y) * K * 0.9, 6 * K); d = smax(d, -well(P), 6 * K)
@@ -141,14 +141,16 @@ w.part(lambda P: tongue(swing(P, OPEN)), q(20, 640, -60), q(160, 500, 60), 2600,
 # ---------------------------------------------------------------- lids and brows
 for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
     c, z = EYE[i], EYE_WAY[i]; x = unit(np.cross(A(0, 1, 0), z)); y = np.cross(z, x); B = np.stack([x, y, z], 1)
-    for bone, r0, r1, lean in (("lid_", 1.035, 1.17, np.radians(162)), ("under_", 1.02, 1.13, np.radians(-160))):
+    for bone, r0, r1, lean in (("lid_", 1.035, 1.13, np.radians(162)), ("under_", 1.02, 1.10, np.radians(-160))):
         n_ = y * np.sin(lean) + z * np.cos(lean)  # The way each shell bulges. Open, it sits behind the ball. Turning the bone draws it over.
         def lid(P, c=c, n_=n_, r0=r0, r1=r1):
             v = P - c; r = np.linalg.norm(v, axis=1); h = v @ n_; t = (r1 - r0) * EYE_R / 2; m = (r1 + r0) * EYE_R / 2
-            shell = np.maximum(np.abs(r - m) - t, -h); rim = np.hypot(np.linalg.norm(v - h[:, None] * n_, axis=1) - m, h) - t * 1.25
+            shell = np.maximum(np.abs(r - m) - t, -h); rim = np.hypot(np.linalg.norm(v - h[:, None] * n_, axis=1) - m, h) - t * 1.3
             return np.minimum(shell, rim)
         p = w.part(lid, c - EYE_R * 1.35, c + EYE_R * 1.35, 2400, [(w.id(bone + n), A(0, 0, 0), A(0, 0, 1))], GREEN, voxel=0.0028, lumps=0.0005); p.face = lambda P: P[:, 0] < 9; p.lit = 0.88
-    brow = A(*rows(*[(x, y, side * s, r) for x, y, side, r in ((95, 428, 19, 2.4), (94, 425, 24, 4.0), (95, 422, 33, 5.0), (100, 422, 43, 5.0), (107, 427, 52, 4.0), (112, 433, 57, 2.6))]))
+    way_ = np.array([(17, 430), (24, 424), (32, 420), (39, 420), (45, 424), (48, 429)], F); girth = np.array([3.6, 6.2, 7.2, 7.0, 5.8, 3.8]) * K  # Across and down her forehead.
+    at = lay(lambda P: upper(P, False), np.stack([way_[:, 0] * s * 0.55 * K, (866 - way_[:, 1] - 14) * K, 0 * way_[:, 0] + (138 - 392) * K], 1), unit(np.stack([way_[:, 0] * s * 0.45, 0 * way_[:, 0] + 14, -30 + 0 * way_[:, 0]], 1)), far=0.16, many=160)
+    brow = np.concatenate([at + unit(gradient(lambda P: upper(P, False), at)) * girth[:, None] * 0.55, girth[:, None]], 1)
     rib = Chain(brow, many=50, belly=A(0, 0, -1))
     w.part(rib, brow[:, :3].min(0) - 0.02, brow[:, :3].max(0) + 0.02, 1500, [(w.id("brow_in_" + n), brow[0, :3], brow[1, :3]), (w.id("brow_" + n), brow[2, :3], brow[3, :3]), (w.id("brow_out_" + n), brow[4, :3], brow[5, :3])], BROW, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 9
 
@@ -204,8 +206,8 @@ def morphs(P, N, J):
     for n, m in (("smile", smile), ("frown", frown), ("cheek", cheeks_)):
         for k, half in (("l", L), ("r", R)): out[n + "_" + k] = m * half[:, None]
     out["wide"] = go(corner * 9 + mouth * front * 3, corner * 1, corner * 9)
-    wide_ = np.exp(-((y - lip(np.minimum(x, 134), side)) / 36) ** 2) * step(-x, -178, -108); tuck = np.clip(a / 50, 0, 1.2)
-    out["pucker"] = go(-wide_ * (12 * step(-a, -50, -10) + 24 * tuck ** 2), wide_ * tuck * np.where(J > 0.5, -4, 4), -wide_ * a * 0.42)
+    wide_ = np.exp(-((y - lip(np.minimum(x, 134), side)) / 27) ** 2) * step(-x, -178, -108); tuck = np.clip(a / 50, 0, 1.2)
+    out["pucker"] = go(-wide_ * (12 * step(-a, -50, -10) + 15 * tuck ** 2), wide_ * tuck * np.where(J > 0.5, -4, 2), -wide_ * a * np.where(J > 0.5, 0.42, 0.27))
     u = (1 - J) * mouth * step(-a, -50, -20) * step(-x, -110, -70); l = J * mouth * step(-a, -50, -20) * step(-x, -110, -70)
     out["lip_up"] = go(-u * 2, -u * 10, 0); out["lip_down"] = go(-l * 4, l * 9, 0); out["press"] = go(mouth * front * 5, u * 4 - l * 5, 0); out["bite"] = go(l * 9, -l * 8, 0)
     brow = near(100, 444, 16, 22) * step(N[:, 1] - N[:, 2] * 0.6, 0.0, 0.5); groove = sum(np.exp(-((side - k) / 2.6) ** 2) for k in (-6.5, 6.5)) * near(103, 449, 0, 20)
@@ -216,6 +218,6 @@ def morphs(P, N, J):
     c = near(38, 553, 0, 17) * J; out["chin"] = go(-c * 3, -c * 6 - l * 5, 0) + N * (c * 2.6 * (noise(P, 120, 5) + 0.5 * np.cos(side * 0.9)) * K)[:, None]
     out["puff"] = go(0, 0, near(112, 508, 50, 24) * 13)
     return out
-def blush(P): x, y, side = px(P); return np.exp(-(((x - 112) / 24) ** 2 + ((y - 496) / 19) ** 2 + ((np.abs(side) - 56) / 26) ** 2))
+def blush(P): x, y, side = px(P); return np.exp(-(((x - 118) / 24) ** 2 + ((y - 500) / 17) ** 2 + ((np.abs(side) - 56) / 24) ** 2))
 if __name__ == "__main__":
     w.finish(shut=("jaw", OPEN), morphs=morphs, blush=blush)

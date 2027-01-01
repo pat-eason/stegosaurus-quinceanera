@@ -1,4 +1,4 @@
-class_name Face
+class_name FaceRig
 extends Node
 ## Works a sculpted face: lips, cheeks, furrows, brows, lids and pupils. Give it
 ## a mood, or a line to say, and it does the small things by itself: blinks,
@@ -11,7 +11,7 @@ extends Node
 ## move both sides. up, inner and outer lift the brows, lid and under close the
 ## lids, pupil is its size, jaw opens her mouth.
 const MOODS := {
-	&"rest": {"smile": 0.75, "cheek": 0.15, "lid": 0.16},
+	&"rest": {"smile": 0.55, "cheek": 0.15, "lid": 0.24},
 	&"happy": {"smile": 0.85, "cheek": 0.55, "under": 0.18, "up": 0.25},
 	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.95, "outer": -0.45, "furrow": 0.45, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
 	&"embarrassed": {"smile_r": 0.55, "frown_l": 0.22, "press": 0.6, "cheek": 0.55, "blush": 1.0, "inner": 0.8, "outer": -0.35, "raise": 0.30, "lid": 0.22, "under": 0.25, "look": Vector2(0.85, -0.25)},
@@ -19,7 +19,7 @@ const MOODS := {
 	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.45, "jaw": 0.80, "up": 0.95, "raise": 0.35, "under": 0.15, "pupil": 1.12},
 	&"startled": {"pucker": 0.75, "jaw": 0.42, "up": 1.3, "raise": 1.0, "lid": -0.3, "pupil": 0.55},
 	&"sad": {"frown": 0.85, "lip_down": 0.10, "chin": 0.9, "inner": 1.1, "outer": -0.65, "furrow": 0.6, "raise": 0.45, "lid": 0.38, "look": Vector2(0.0, -0.45)},
-	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.55, "jaw": 0.95, "lid": 0.96, "under": 0.75, "up": 0.7, "scrunch": 0.6},
+	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.55, "jaw": 0.95, "lid": 0.96, "under": 0.45, "up": 0.7, "scrunch": 0.6},
 	&"cross": {"frown": 0.5, "press": 0.55, "up": -0.55, "inner": -0.75, "outer": 0.25, "furrow": 1.0, "scrunch": 0.4, "lid": 0.30, "under": 0.25},
 }
 ## What her mouth does for each sound. The mood shows through underneath.
@@ -150,7 +150,7 @@ func act(delta: float) -> void:
 	for i in _eyes.size():
 		var eye := _eyes[i]
 		var way := Vector2(MOODS[mood].get("look", Vector2.ZERO)).lerp(MOODS[also].get("look", Vector2.ZERO), also_amount) + _dart
-		eye.gaze = way + Vector2(0.36 if i == 0 else -0.36, 0.0) if watching == Vector3.INF else Vector2.INF
+		eye.gaze = way + Vector2(0.52 if i == 0 else -0.52, 0.0) if watching == Vector3.INF else Vector2.INF
 		if watching != Vector3.INF:
 			eye.target = watching
 		eye.squeeze = _now.pupil + float(hold.get("pupil", 0.0))
@@ -168,7 +168,7 @@ func _show() -> void:
 			if mat:
 				mat.set_shader_parameter(&"blush", value.call("blush"))
 	var bones := _owner.skeleton
-	_owner.turn("jaw", Vector3(0.055 * (1.0 - clampf(value.call("jaw") * 4.0, 0.0, 1.0)) - JAW * value.call("jaw"), 0, 0))
+	_owner.turn("jaw", Vector3(0.072 * (1.0 - clampf(value.call("jaw") * 4.0, 0.0, 1.0)) - JAW * value.call("jaw"), 0, 0))
 	for i in 2:
 		var side: String = ["_l", "_r"][i]
 		var out := -1.0 if i == 0 else 1.0
@@ -178,7 +178,7 @@ func _show() -> void:
 		var inner: float = value.call("inner" + side)
 		var outer: float = value.call("outer" + side)
 		_owner.shift("brow" + side, Vector3(0, 0.013 * up, 0.007 * up))
-		_owner.turn("brow" + side, Vector3(0, 0, (inner - outer) * -0.16 * out))
+		_owner.turn("brow" + side, Vector3(0, 0, (inner - outer) * -0.24 * out))
 		_owner.shift("brow_in" + side, Vector3(-0.004 * out * maxf(-inner, 0.0), 0.017 * inner, 0))
 		_owner.turn("brow_in" + side, Vector3(0, 0, inner * -0.40 * out))
 		_owner.shift("brow_out" + side, Vector3(0, 0.014 * outer, 0))

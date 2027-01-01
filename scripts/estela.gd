@@ -7,7 +7,7 @@ extends BirthdayGirl
 const PLATES := 8
 
 ## Her expressions and her talking.
-var face := Face.new()
+var face := FaceRig.new()
 ## Swings her gown.
 var skirt := Skirt.new()
 ## Extra sideways swing of the tail, used by the twirl.

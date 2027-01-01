@@ -25,6 +25,15 @@ func _initialize() -> void:
 	girl.posing = true
 	girl.gown = not args.has("bare")
 	root.add_child(girl)
+	# A soft shadow on the paper.
+	var dim := StandardMaterial3D.new()
+	dim.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dim.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var shade := Color("7d5540", 0.62)
+	dim.albedo_texture = load("res://tools/girl_studio.gd")._wash(shade, Color(shade, 0.0))
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(1.9, 2.3) if girl.gown else Vector2(1.0, 1.9)
+	Felt.add(root, plane, dim, Vector3(0, 0.001, 0.12))
 	RenderingServer.render_loop_enabled = false # Needs --fixed-fps.
 	for shot: String in SHOTS:
 		if args.size() > 1 and not args.has(shot):
