@@ -281,7 +281,7 @@ class Workshop:
         say, parts, thread, SIZE = self.say, self.parts, self.thread, self.size
         for p in parts:
             if isinstance(p, Solid): continue
-            p.ready(); p.v, p.n, p.t = sculpt(p, *p.box, p.voxel * (1.4 if os.environ.get("SKETCH") else 1), p.tris, p.focus)
+            p.ready(); p.v, p.n, p.t = sculpt(p, *p.box, p.voxel * (1.4 if os.environ.get("SKETCH") and min(np.ptp(np.asarray(p.box), 0)) > 0.12 else 1), p.tris, p.focus)
             p.j, p.w = self.weigh(p, p.v)
             for sm in p.seams:
                 if sm["sewing"]: thread.sew(p, sm["raw"], p, closed=sm["closed"], **sm["sewing"])
