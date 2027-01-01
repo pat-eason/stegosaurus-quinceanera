@@ -260,14 +260,15 @@ def bouquet(w):
 
 @prop
 def cake_tower(w):
-    a_, b_, dark, pale = dyes(w); milk = w.dye("fff5e0"); plate = solid(w, lambda P: smax(drum(0.240, 0.030, 0.012)(P) + 0.004 * np.cos(np.arctan2(P[:, 2], P[:, 0]) * 20), P[:, 1] - 0.02, 0.01), (0, 0.016, 0), (0.25, 0.018, 0.25), dark, 620, 0.007); w.sew(plate, w.drop(plate.f, ring(0.224, 0.3), (0, -1, 0)), True, gap=0.040, length=0.030, thick=0.0042); drops, pearls = [], []
-    for i in range(3):
-        r, y = 0.204 - i * 0.050, 0.030 + i * 0.146; tier = solid(w, drum(r, 0.144, 0.016), (0, y + 0.072, 0), (r, 0.073, r), (a_, pale, a_)[i], 760, 0.0065)
+    a_, b_, dark, pale = dyes(w); milk = w.dye("fff5e0"); plate = solid(w, lambda P: smax(drum(0.240, 0.030, 0.012)(P) + 0.004 * np.cos(np.arctan2(P[:, 2], P[:, 0]) * 20), P[:, 1] - 0.02, 0.01), (0, 0.016, 0), (0.25, 0.018, 0.25), dark, 620, 0.007); w.sew(plate, w.drop(plate.f, ring(0.224, 0.3), (0, -1, 0)), True, gap=0.040, length=0.030, thick=0.0042)
+    for i in range(3):  # Each tier is a piece of its own, so they can be stacked.
+        r, y = 0.204 - i * 0.050, 0.030 + i * 0.146; w.piece(f"tier{i}", (0, y, 0)); tier = solid(w, drum(r, 0.144, 0.016), (0, y + 0.072, 0), (r, 0.073, r), (a_, pale, a_)[i], 760, 0.0065)
         def icing(P, r=r, y=y): t = np.arctan2(P[:, 2], P[:, 0]); R_ = np.hypot(P[:, 0], P[:, 2]); low = y + 0.120 - 0.040 * np.abs(np.cos(t * (5 - i) + i)) ** 1.5; return smax(smax(R_ - r - 0.013, P[:, 1] - y - 0.160, 0.018), low - P[:, 1], 0.010)
-        w.part(icing, (-r - 0.03, y + 0.06, -r - 0.03), (r + 0.03, y + 0.17, r + 0.03), milk, 1300, 0.0062, 0.0004); n = int(2 * np.pi * (r + 0.006) / 0.030); pearls += [(I, A(np.cos(t) * (r + 0.006), y + 0.012, np.sin(t) * (r + 0.006)), b_, 1.0) for t in np.arange(n) * 2 * np.pi / n]
+        w.part(icing, (-r - 0.03, y + 0.06, -r - 0.03), (r + 0.03, y + 0.17, r + 0.03), milk, 1300, 0.0062, 0.0004); n = int(2 * np.pi * (r + 0.006) / 0.030); pearls = [(I, A(np.cos(t) * (r + 0.006), y + 0.012, np.sin(t) * (r + 0.006)), b_, 1.0) for t in np.arange(n) * 2 * np.pi / n]
         w.sew(tier, w.drop(tier.f, ring(0.4, y + 0.050), inward()), True, "run", gap=0.040, length=0.026, thick=0.0044)
         for k in range(3 - i): t = 1.15 + 1.1 * i + k * 2 * np.pi / (3 - i); d = A(np.cos(t), 0, np.sin(t)); flower(w, d * (r + 0.014) + A(0, y + 0.112, 0), d + A(0, 0.25, 0), 0.050, b_, w.dye("dark", POLISHED), 5, tris=260)
-    many(w, egg(0.0165, 0.0155, 0.0165), 0.017, b_, pearls, 50, 0.0042, 0.0)
+        many(w, egg(0.0165, 0.0155, 0.0165), 0.017, b_, pearls, 50, 0.0042, 0.0)
+    w.piece("topper", (0, 0.468, 0))
     for x in (-0.028, 0.034): w.cord(A((x * 1.2, 0.45, 0), (x * 1.2, 0.49, 0), (x * 1.2, 0.515, 0)), 0.0050, w.dye(GOLD, SATIN), (0, 0, 1), 5)
     letters(w, (0, 0.540, 0), I, 1.05, w.dye("dark"), 0.024)
 

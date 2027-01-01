@@ -1004,12 +1004,14 @@ func _carry(at: Vector2) -> void:
 		spot.y = clampf(spot.y, half.y, Hall.TALL - half.y + 0.1)
 		spot.z = Hall.WALL + 0.02
 		_landing = {"on": -1, "at": spot}
+		Landing.lift(node, thing.kind, half * 2.0, true)
 		node.position = spot + Vector3(0, 0, 0.1)
 		return
 	if Things.hangs(thing.family, thing.kind):
 		var hung := from + ahead * ((2.55 - from.y) / ahead.y)
 		hung = _snap(hung, 0.25).clamp(Vector3(-3.5, 2.55, -2.4), Vector3(3.5, 2.55, 2.4))
 		_landing = {"on": -1, "at": hung}
+		Landing.lift(node, thing.kind, half * 2.0)
 		node.position = hung
 		return
 	var on := -1
@@ -1046,6 +1048,8 @@ func _carry(at: Vector2) -> void:
 	if on < 0 and half.y < 0.03:
 		spot.y = 0.004 + 0.003 * (_held % 5)
 	_landing = {"on": on, "at": (_nodes[on].global_transform.affine_inverse() * spot) if on >= 0 else spot}
+	if half.y > 0.03:
+		Landing.lift(node, thing.kind, half * 2.0)
 	node.position = spot + Vector3(0, 0.12, 0)
 	_ring(_held)
 
@@ -1080,8 +1084,12 @@ func _put_down() -> void:
 	_held = -1
 	_new = false
 	_sync()
-	pop(_nodes[id], 0.16)
-	Sounds.play(&"pat" if thing.on < 0 else &"stitch", 0.95)
+	if Landing.of(_nodes[id]):
+		Landing.drop(_nodes[id])
+	else:
+		pop(_nodes[id], 0.16)
+	if not Landing.of(_nodes[id]): # That makes its own noise, when it gets there.
+		Sounds.play(&"pat" if thing.on < 0 else &"stitch", 0.95)
 	Controls.buzz(0.3)
 	_follows = false
 	_choose(-1)
@@ -1093,6 +1101,7 @@ func _put_down() -> void:
 func _let_go() -> void:
 	if _held < 0:
 		return
+	Landing.drop(_nodes[_held])
 	_held = -1
 	_follows = false
 	if _new:

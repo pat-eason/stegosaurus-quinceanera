@@ -8,6 +8,7 @@ const TAIL := 15.0
 func _init() -> void:
 	super(&"milk")
 	hush()
+	alive = true
 	padding = Vector4(14, 7, 14, 8) if Cloth.compact else Vector4(18, 9, 18, 11)
 
 

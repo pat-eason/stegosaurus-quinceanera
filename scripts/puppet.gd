@@ -24,16 +24,27 @@ var _springs := SpringBoneSimulator3D.new()
 var _previous_pose := Transform3D.IDENTITY
 var _stepped := false
 var _spring_limit := 1.0
+var _unposed := false
 
 
 func _init() -> void:
 	add_child(skeleton)
 
 
+## Out of sight until the first pose, or they'd stand there like a pattern for an instant.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_READY:
+		skeleton.visible = false
+		_unposed = true
+
+
 func _process(delta: float) -> void:
-	if not Pace.ticks(delta):
+	if not Pace.ticks(delta) and not _unposed:
 		return
-	pose(Pace.delta)
+	pose(Pace.delta if Pace.delta > 0.0 else maxf(delta, 0.01))
+	if _unposed:
+		_unposed = false
+		skeleton.visible = true
 	if Pace.poses_per_second != Pace.SMOOTH:
 		_step_springs(Pace.delta)
 		return

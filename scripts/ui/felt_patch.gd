@@ -13,6 +13,8 @@ var padding := Vector4(24, 16, 24, 18) # Left, top, right, bottom.
 var quiet := false
 ## Nothing is drawn but what's inside, for things lying on a quiet patch.
 var bare := false
+## Its edge is cut again for every pose, on twos. For text boxes.
+var alive := false
 ## Three points of a tail, for a bubble that belongs to somebody.
 var tail := PackedVector2Array()
 ## How far the top layer is pushed in. Negative floats up.
@@ -30,6 +32,7 @@ var _fuzz := PackedVector2Array()
 var _cut_for: Array = []
 
 static var _next_seed := 7
+static var _boil: ShaderMaterial
 
 
 func _init(of_cloth := &"milk") -> void:
@@ -53,7 +56,9 @@ func _ready() -> void:
 
 ## A patch for game screens. "blob" is the long soft one; "cut" has round ends.
 static func soft(of_cloth := &"milk", of_edge := &"cut") -> FeltPatch:
-	return FeltPatch.new(of_cloth).hush(of_edge)
+	var patch := FeltPatch.new(of_cloth).hush(of_edge)
+	patch.alive = true
+	return patch
 
 
 func hush(of_edge := &"cut") -> FeltPatch:
@@ -124,7 +129,18 @@ func _cut() -> void:
 	_fuzz = PackedVector2Array() if edge == &"pinked" or Party.settings.clear else shape.fuzz(_seed)
 
 
+## Still when the player asked for less motion, or for things that are easy to read.
+func _move_edge() -> void:
+	var moving: bool = alive and not Party.settings.calm and not Party.settings.clear
+	if moving and not _boil:
+		_boil = ShaderMaterial.new()
+		_boil.shader = preload("res://shaders/text_box.gdshader")
+	material = _boil if moving else null
+	_face.material = material
+
+
 func _draw() -> void:
+	_move_edge()
 	if bare or size.x < 4.0 or size.y < 4.0:
 		return
 	_cut()

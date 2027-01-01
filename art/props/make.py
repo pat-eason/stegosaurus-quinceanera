@@ -147,6 +147,7 @@ def marigold_pot(w):
     # An appliqué flower and two leaves on the front.
     for s in (-1, 1): w.patch(pot, oval(0.085, 0.040), (0.072 * s, 0.100, 0.5), (0, -0.1, 1), leaf_, turned_=28 * s, tris=160, thick=0.006, gap=0.020, length=0.014, color=PEA)
     w.patch(pot, blossom(0.064, 6), (0, 0.128, 0.5), (0, -0.1, 1), pale, tris=420, thick=0.010, gap=0.020, length=0.017, color="fff6db"); w.button((0, 0.128, 0.176), (0, -0.14, 1), 0.021, w.dye(GOLD, POLISHED))
+    w.piece("flowers", (0, 0.27, 0))  # They nod when the pot lands.
     heads = [(np.sin(t) * 0.182 * k, y, np.cos(t) * 0.182 * k) for t, y, k in ((0.35, 0.435, 1.05), (1.25, 0.49, 1.0), (2.15, 0.445, 1.02), (3.1, 0.50, 1.0), (4.05, 0.445, 1.02), (4.95, 0.485, 1.0), (5.72, 0.42, 1.1))] + [(0.0, 0.575, 0.0), (0.055, 0.535, 0.13), (-0.09, 0.535, 0.075)]
     colors = [w.dye(c, SHORT) for c in ("ffd257", "ff9a45", "ff7fa8", "ffd257", "ff9a45", "ffe9b8", "a", "ffd257", "ff9a45", "ff7fa8")]
     for k in range(2):  # Two heads are made, and each is used several times.
