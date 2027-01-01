@@ -113,7 +113,7 @@ func act(delta: float) -> void:
 		elif soaked:
 			offset = Vector3(0, 0.12, -0.16)
 			aim(foot, Vector3(1.32, 0, side * 0.26))
-		skeleton.set_bone_pose_position(skeleton.find_bone(foot), _rest[foot] - _rest["hips"] + offset)
+		shift(foot, offset)
 	if flung and hanging:
 		face.mood = &"startled"
 		face.hold = {"lid": 1.3 if clock < _blink_until else 0.0}

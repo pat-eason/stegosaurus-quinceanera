@@ -18,6 +18,7 @@ func _ready() -> void:
 	wear("abuela")
 	finish_bones()
 	add_eyes(Vector3(0.05966, 0.862, -0.137), 0.041605, 0.44)
+	face.gathers = false # Her mouth is the standard. It stays exactly as it is.
 	face.moods.merge(OWN, true)
 	for feeling: StringName in face.moods: # Round rosy cheeks, whatever she feels, and heavy lids.
 		face.moods[feeling] = face.moods[feeling].duplicate()

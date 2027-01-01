@@ -25,6 +25,7 @@ var _seeing := Vector3.INF
 var _eye_at: Vector3
 var _eye_size: float
 var _tears: Array[Node3D] = []
+var _steps := {} # Where each foot is, by side.
 
 
 func _init() -> void:
@@ -37,6 +38,7 @@ func add_eyes(at: Vector3, radius: float, pupil := 0.40) -> void:
 	for side: int in [-1, 1]:
 		add_eye(head, at * Vector3(side, 1, 1), radius, Vector3(0, -0.10 * side, 0), 1.0, pupil)
 	face.moods.merge(MOODS, true)
+	face.gathers = true
 	add_child(face)
 	_eye_at = at
 	_eye_size = radius
@@ -77,6 +79,8 @@ func pose(delta: float) -> void:
 			_tears.append(_tear(head, _eye_at * Vector3(side, 1, 1), _eye_size, side))
 	for tear: Node3D in _tears:
 		tear.visible = weeping or face.mood == &"teary"
+	for side: int in _steps:
+		_reach(side)
 	if mood != _felt:
 		_felt = mood
 		feeling = &""
@@ -106,6 +110,52 @@ func shift(bone_name: String, by: Vector3) -> void:
 	var parent := skeleton.get_bone_parent(id)
 	var base: Vector3 = _rest[bone_name] - (_rest[skeleton.get_bone_name(parent)] if parent >= 0 else Vector3.ZERO)
 	skeleton.set_bone_pose_position(id, base + by)
+
+
+## Puts a foot somewhere and bends the knee to reach it, until lift_off. by: how far it is from where
+## it stands at rest, in the figure's own space, so a foot stays put while the hips dip, sway or tilt.
+## toe: turns the foot itself; x lifts the toes.
+func step(side: int, by: Vector3, toe := Vector3.ZERO) -> void:
+	_steps[side] = [by, toe]
+
+
+## Lets a leg hang from the hips again.
+func lift_off(side: int) -> void:
+	if _steps.erase(side):
+		for joint: String in ["leg", "knee", "foot"]:
+			turn(joint + str(side), Vector3.ZERO)
+		shift("foot%d" % side, Vector3.ZERO)
+
+
+func _reach(side: int) -> void:
+	if not _rest.has("leg%d" % side):
+		return
+	var hips := skeleton.get_bone_pose(skeleton.find_bone("hips"))
+	var hip: Vector3 = _rest["leg%d" % side] - _rest["hips"]
+	var shin: Vector3 = _rest["foot%d" % side] - _rest["knee%d" % side]
+	var thigh: Vector3 = _rest["knee%d" % side] - _rest["leg%d" % side]
+	var goal := hips.affine_inverse() * (_rest["foot%d" % side] + _steps[side][0] as Vector3)
+	var long := thigh.length()
+	var low := shin.length()
+	var away := goal - hip
+	var far := clampf(away.length(), absf(long - low) + 0.02, (long + low) * 0.999)
+	var way := away.normalized() if away.length() > 0.001 else Vector3.DOWN
+	var ahead := Vector3(0.10 * side, 0, -1) # Knees point forward and a little out.
+	if absf(way.dot(ahead.normalized())) > 0.9: # Kicking straight out: the knee goes up.
+		ahead = Vector3.UP
+	ahead = (ahead - way * ahead.dot(way)).normalized()
+	var bend := clampf((long * long + far * far - low * low) / (2.0 * long * far), -1.0, 1.0)
+	var knee := hip + (way * bend + ahead * sqrt(1.0 - bend * bend)) * long
+	var ankle := hip + way * far
+	var upper := Quaternion(thigh.normalized(), (knee - hip).normalized())
+	var lower := Quaternion(shin.normalized(), (ankle - knee).normalized())
+	skeleton.set_bone_pose_rotation(skeleton.find_bone("leg%d" % side), upper)
+	skeleton.set_bone_pose_rotation(skeleton.find_bone("knee%d" % side), upper.inverse() * lower)
+	var foot := skeleton.find_bone("foot%d" % side)
+	var sole := hips.basis.get_rotation_quaternion().inverse() * Quaternion.from_euler(_steps[side][1])
+	skeleton.set_bone_pose_rotation(foot, lower.inverse() * sole)
+	# Felt legs stretch a little when the ground is further than they reach.
+	skeleton.set_bone_pose_position(foot, shin + lower.inverse() * (goal - ankle))
 
 
 ## A glass bead of a tear, welling at the outer corner of an eye.
