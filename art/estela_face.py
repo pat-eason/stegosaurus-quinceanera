@@ -242,13 +242,14 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     def tuck(back, drop):
         return np.tile([0.,-drop*K,back*K], (len(tip.v),1))
     tip.targets = {"jaw":tongue(1)-tip.v, "press":tuck(6,-6),
-                   "bite":tuck(12,4), "round_o":tuck(4,10)*(1+.30*ty-.35*tz)[:,None],
-                   "pucker":tuck(5,10)*(1+.27*ty-.38*tz)[:,None],
+                   "bite":tuck(12,4), "round_o":tuck(4,11)*(1+.36*ty-.35*tz)[:,None],
+                   "pucker":tuck(5,14)*(1+.32*ty-.38*tz)[:,None],
                    "chin":tuck(5,-3)}
     tip.targets["small"] = tuck(10, 5)
     # Leave a short central gap, with the sides meeting as for MM.
     pinch = smooth(t, .10, .47)
-    face.targets["small"] = move(0, -5*lip+7*fold + (4*upper-6*lower)*pinch)
+    gap = (1-pinch)*(3*lower-3*upper)
+    face.targets["small"] = move(0, -5*lip+7*fold + (4*upper-6*lower)*pinch + gap)
     w.parts.append(tip)
 
     # The jaw joint carries the chin. Remove its swing from the sculpted
@@ -275,7 +276,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     stations = np.arange(2, 15)
     def profile(values):
         return CubicSpline(stations, values)(np.clip(r, 2, 14))
-    for key, radius, opening in (("round_o", 18, .50), ("pucker", 10.5, .24)):
+    for key, radius, opening in (("round_o", 18, .50), ("pucker", 11, .24)):
         gather = (18-radius)*smooth(r,11,6)
         span = profile([26,20,18,18,20,25,34,45,54,61,66,70,73])-gather
         bridge = profile([514,518,521,521,519,514,508,500,491,482,475,470,456])+gather
@@ -286,7 +287,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         around = theta + .44*np.sin(2*theta)*np.exp(-(c/.48)**2)*smooth(r,10.5,5.5)
         lateral, vertical = np.sin(around), np.abs(np.cos(around))
         level = corner + vertical*(np.where(top,bridge,chin)-corner)
-        level += 2*smooth(r,11,6)
+        level += (2 - 1.6*(radius/18)**2*np.cos(around))*smooth(r,11,6)
         front = profile([64,42,27,19,15,16,21,26,32,42,57,76,93])-gather*.76
         underneath = profile([64,43,27,19,16,18,25,36,47,58,71,88,105])-gather*.76
         flank = profile([68,48,31,22,19,23,34,49,63,75,88,103,120])-gather*.76
@@ -294,7 +295,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         depth += (flank-depth)*lateral**2
         # Ease the join between the two halves into one curved section.
         depth -= 4*t**4*np.exp(-((r-10)/2.7)**2)
-        depth -= 6*np.exp(-((r-6.4)/1.75)**2)
+        depth -= 5*np.exp(-((r-6.4)/1.75)**2)
         tube = xyz(depth,level,lateral*span)
         # Preserve the nostrils and the brow shelf, blending later at the
         # sides where the former smile has the most distance to travel.
@@ -303,28 +304,18 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         posed = base + (unswing(tube,opening)-base)*amount[:,None]
         # Distribute the pull along the actual length of the resting
         # cheek. The tiny loops in the dimple shouldn't take it all.
-        start, end = np.searchsorted(row, (6, 15))
+        start, end = np.searchsorted(row, (5, 15))
         def arcs(points):
             grid = points.reshape(-1,count,3)[start:end+1]
             lengths = np.linalg.norm(np.diff(grid,axis=0),axis=2)
             total = np.vstack([np.zeros(count),lengths.cumsum(axis=0)])
             return total/total[-1]
         before, after = arcs(v), arcs(posed)
-        before = .88*before+.12*after
+        before = .98*before+.02*after
         grid = posed.reshape(-1,count,3)[start:end+1]
         for j in range(count):
             for axis in range(3):
                 grid[:,j,axis] = np.interp(before[:,j], after[:,j], grid[:,j,axis])
-        # Tuck the old corner inside the mouth, carrying the compressed
-        # seam behind the new rim even when seen from the side.
-        tucked = np.interp(row,[0,2,4,5,6,7,8,9,10,12,15,21],
-                           [0,1.9,3.1,3.6,4.4,5.65,6.85,8.2,9.5,12,15,21])
-        grid = posed.reshape(-1,count,3)
-        for j in range(count):
-            shift = np.exp(-(c[j]/.48)**2)
-            sample = row + shift*(tucked-row)
-            for axis in range(3):
-                grid[:,j,axis] = np.interp(sample, row, grid[:,j,axis])
         face.targets[key] = posed-base
 
     def morphs(P,N,J):

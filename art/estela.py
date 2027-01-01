@@ -123,7 +123,7 @@ for i, (x0, slope, tall, wd, side) in enumerate(((208, -0.42, 50, 56, 0.46), (25
     deep = np.interp(x0, loaf.c[:, 2] / K + 392, 866 - loaf.c[:, 1] / K); base = lay(loaf, np.array([q(x0, deep)]), np.array([[side * 0.38, 1, 0]]), far=0.5, many=160)[0] - A(0, 0.014, 0)
     grow_ = unit(A(lean, 1, slope)); parent = "neck2" if x0 < 220 else "neck1" if x0 < 270 else "chest" if x0 < 420 else "hips" if x0 < 560 else "tail1" if x0 < 620 else "tail2"
     w.bone("plate%d" % i, parent, base); rim = interp(tall, (0.08, 0.22), (0.0085, 0.0125))
-    f, edge_, creases = slab(base, grow_, turned, spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024)), cup=4.5 * s); PLATES.append((base, grow_, turned, tall))
+    f, edge_, creases = slab(base, grow_, turned, spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024)), cup=4.5 * s); PLATES.append((base, grow_, turned, tall, f))
     reach = tall / 2 + 0.05; mid = base + grow_ * tall / 2
     p = w.part(f, mid - reach, mid + reach, 4200 if tall > 0.13 else 2400, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0038, lumps=0.0010)
     for line in creases: w.seam(p, line, closed=True, puff=0.0006, dent=0.0026, sew=False)

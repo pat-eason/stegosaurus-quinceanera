@@ -85,9 +85,17 @@ def slipper(g):
 
 
 def small_bows(g):
-    for i, (base, up, face, tall) in enumerate(girl.PLATES):
+    for i, (base, up, face, tall, plate) in enumerate(girl.PLATES):
         if tall < 0.11: continue
-        for s in (-1, 1): n = unit(A(*face)) * s; n = unit(n - up * (n @ up)); g.bow(base + up * tall * 0.66 + n * 0.026, n, up, interp(tall, (0.11, 0.22), (0.036, 0.050)), SATIN * 1.03, **on("plate%d" % i), tails=1.15, rows=5)
+        # Each plate has a different thickness. Set the back of the knot
+        # into its own surface on each side of the cupped panel.
+        size = interp(tall, (0.11, 0.22), (0.036, 0.050))
+        normal = unit(face - up * (face @ up))
+        start = base + up * tall * 0.66
+        for n in (-normal, normal):
+            seat = lay(plate, start[None], n[None], far=0.04, many=8)[0]
+            g.bow(seat - n * size * .09, n, up, size, SATIN * 1.03,
+                  **on("plate%d" % i), tails=1.15, rows=5)
 
 
 def bow(piece, kind):
@@ -95,7 +103,7 @@ def bow(piece, kind):
     if kind < 2:
         size = 0.172 if kind == 0 else 0.085
         def drape(line, v, side): return line + np.outer(v ** 1.3, A(-0.17, 0.05, 0.03))  # Over the skirt.
-        g.bow(at + n * 0.030, n, A(0, 1, 0), size, SATIN, j[0], w[0], tails=1.55, drape=drape)
+        g.bow(at + n * 0.009, n, A(0, 1, 0), size, SATIN, j[0], w[0], tails=1.55, drape=drape)
     else:
         g.flower(at + n * 0.03, n, 0.085, PEACH * 1.03, METAL, j[0], w[0], 8, 16)
         for a in (-1, 1): g.flower(at + A(0.02, -0.02, 0.10) * a + n * 0.03, n, 0.046, ROSE * 1.05, METAL, j[0], w[0], 6, 12)
@@ -104,7 +112,7 @@ def bow(piece, kind):
 
 def crown(piece, kind):
     """Gold felt points round a stone, edged with beads."""
-    g = start(); c = A(*q(138, 407)); r = 0.065; tip = 0.04; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
+    g = start(); c = A(*q(144, 457)); r = 0.065; tip = 0.56; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
     points = (((0, 0.088, 0.026), (0.66, 0.070, 0.020), (-0.66, 0.070, 0.020), (1.22, 0.056, 0.018), (-1.22, 0.056, 0.018), (1.66, 0.042, 0.013), (-1.66, 0.042, 0.013)), ((0, 0.058, 0.040), (0.95, 0.050, 0.030), (-0.95, 0.050, 0.030)), tuple((a, 0.052, 0.016) for a in np.linspace(-1.5, 1.5, 7)))[kind]
     def flat(s, y):  # Her crown, unrolled.
         d = np.maximum(np.abs(y - 0.010) - 0.010, np.abs(s) - 1.75 * r)
