@@ -66,6 +66,10 @@ func _whole_stage() -> void:
 		Run.next(game)
 	await _until(func() -> bool: return game.part == &"run_interview", "the interviews")
 	_mark("interview")
+	if "--only-cleaning" in OS.get_cmdline_user_args(): # The first half of a film, made next to the second.
+		await _pause(0.5)
+		get_tree().quit()
+		return
 	await _listen()
 	await _until(func() -> bool: return game.part == &"run_decorate", "the empty hall")
 	_mark("decorate")
