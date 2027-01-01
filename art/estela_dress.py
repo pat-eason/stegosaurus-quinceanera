@@ -1,14 +1,14 @@
 """Estela's quince gown, after her round 1 outfit: one full dome round her back
 and hips, open at her chest. Scalloped sheer gold lies over gathered pink net,
 with felt flowers, sequins, a big satin bow at her tail, small bows on her
-plates, a beaded crown and one slipper. Nobody knows where the other one is.
+plates, a beaded crown and a lined slipper that can also sit empty on stage.
 Run after art/estela.py: python art/estela_dress.py [pieces]"""
 from couture import *
 import estela as girl
 from scipy.interpolate import PchipInterpolator, CubicSpline
 
 q, K, w_ = girl.q, girl.K, girl.w
-NET, NET_DEEP, GOLD, SHEER, ROSE, SATIN, PEACH, LIP, METAL, GEM, FELT_GOLD = (hexa(k) for k in ("efaaa6", "c07874", "ec9e31", "ffb690", "f3a6a4", "ee9fa5", "ffbd9c", "ffacae", "ecad34", "d95f86", "dca53a"))
+NET, NET_DEEP, GOLD, SHEER, ROSE, SATIN, PEACH, LIP, METAL, GEM, FELT_GOLD = (hexa(k) for k in ("efaaa6", "c07874", "ec9e31", "ffb690", "f3a6a4", "ee9fa5", "ffbd9c", "ffacae", "ecad34", "f25782", "dca53a"))
 
 
 def waist(t):
@@ -129,8 +129,17 @@ def skirt(piece, size):
         thin = smooth(wool(P, 11), 0.36, 0.66) * (0.22 if n != "top" else 1.0); tone = GOLD + (SHEER - GOLD) * thin[..., None] if n != "top" else hexa("fc9e9a") + (GOLD - hexa("fc9e9a")) * (0.18 * (1 - thin))[..., None]
         N = g.sheet("sheer", P, tone, w_.at("hips"), uv, k, j, w); g.hem(P, N, j, w, LIP, METAL, small=n=="top"); J, W = j.reshape(r, m, 4), w.reshape(r, m, 4); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[-1], axis=0), axis=1))])
         if n != "top":
-            for d in np.arange(0.06, far[-1] - 0.03, 0.295):
-                i = int(np.searchsorted(far, d + g.luck.uniform(-0.035, 0.035))); i = min(i, m - 1); i = max(range(max(i - 9, 0), min(i + 10, m)), key=lambda c: p["out"][c]); row = int(r * g.luck.uniform(0.66, 0.81)); g.flower(P[row, i] + N[row, i] * 0.004, N[row, i], 0.0335 * g.luck.uniform(.86, 1.08), (ROSE if g.luck.random() < 0.91 else PEACH) * 1.02, METAL, J[row, i], W[row, i])
+            previous = None
+            for d in np.arange(.095,far[-1]-.03,.275):
+                i = int(np.searchsorted(far,d+g.luck.uniform(-.03,.03)))
+                i = max(range(max(i-8,0),min(i+9,m)),key=lambda c:p["out"][c])
+                row = int(r*g.luck.uniform(.64,.79))
+                center = P[row,i] + N[row,i]*.005
+                if previous is not None and np.linalg.norm(center-previous)<.115:
+                    continue
+                previous = center
+                g.flower(center,N[row,i],.033*g.luck.uniform(.89,1.09),
+                         ROSE if g.luck.random()<.91 else PEACH,METAL,J[row,i],W[row,i])
         for _ in range(int(far[-1] * (34 if n != "top" else 24))):  # Loose gold, thinning toward her waist.
             i, row = g.luck.integers(2, m - 2), int((r - 2) * g.luck.power(2.2)); at = P[row, i] + N[row, i] * 0.004
             if g.luck.random() < 0.34: g.sequin(at, N[row, i], 0.0078 * g.luck.uniform(0.8, 1.1), METAL, J[row, i], W[row, i], 8)
@@ -152,15 +161,15 @@ def shoulders(g):
     """One gathered ribbon from the two sash ends across the bib."""
     # Control points in drawing pixels, from the middle of her chest
     # out over the seam at the top of each foreleg.
-    path = np.array([(215,701,0), (201,661,39), (203,627,71),
-                     (225,604,98), (267,588,116), (299,580,115),
-                     (329,564,114), (363,548,115)])
+    path = np.array([(232,716,0), (223,705,27), (207,676,44), (203,646,67),
+                     (212,618,88), (232,599,106), (257,586,121),
+                     (297,579,121), (349,542,120)])
     t = np.linspace(-1, 1, 135)
-    x, y, side = CubicSpline(np.linspace(0,1,len(path)), path)(abs(t)).T
-    mid = np.column_stack(q(x, y, side*np.sign(t)))
-    # Conform the bib to the neck, but leave room over the leg joint.
+    mirrored = np.vstack([path[:0:-1]*[1,1,-1], path])
+    x, y, side = CubicSpline(np.linspace(-1,1,len(mirrored)), mirrored)(t).T
+    mid = np.column_stack(q(x, y, side))
     n = unit(gradient(girl.loaf, mid))
-    mid += n*((.005-girl.loaf(mid))*(1-smooth(abs(t), .23, .39)))[:, None]
+    mid += n*((.003-girl.loaf(mid))*(1-smooth(abs(t), .24, .40)))[:, None]
     tangent = unit(np.gradient(mid, axis=0))
     width = unit(np.cross(tangent, n))
     n = unit(np.cross(width, tangent))
@@ -176,7 +185,7 @@ def shoulders(g):
                j=j.reshape(13,-1,4)[row], w=w.reshape(13,-1,4)[row])
     for sign in (-1,1):
         normal = unit(A(.78*sign, .31, -.63))
-        at = A(*q(245,586,133*sign))
+        at = A(*q(245,586,135*sign))
         pin = on("chest")
         if sign > 0:
             g.flower(at, normal, .041, ROSE, METAL, **pin)
@@ -185,8 +194,8 @@ def shoulders(g):
         v = np.linspace(0,1,31)
         u = np.linspace(-1,1,11)
         center = CubicSpline([0,.19,.48,.83,1], np.array([
-            q(245,586,-133), q(248,628,-150), q(258,674,-161),
-            q(272,734,-171), q(268,764,-177)]))(v)
+            q(245,586,-133), q(244,628,-155), q(247,674,-169),
+            q(251,722,-181), q(245,749,-187)]))(v)
         across = unit(np.stack([.44+.36*np.sin(5*v), 0*v, -.86+.23*v],1))
         tail = np.stack([center + across*(h*(.016+.018*smooth(v,0,.32)))[:,None]
                          + normal*(.007*np.cos(h*2.6+v*4)+.003*np.sin(9*v+h))[:,None]
@@ -199,34 +208,88 @@ def shoulders(g):
 
 
 def slipper(g):
-    b = "leg_fl"; f_ = lambda P: smax(smin(girl.px_ball(258, 846, -93, 64, 30, 53)(P), girl.px_ball(232, 853, -93, 40, 19, 44)(P), 20 * K), 0.002 - P[:, 1], 0.006); hole = girl.px_ball(282, 808, -93, 52, 30, 50)
-    shoe = lambda P: smax(f_(P), -hole(P), 0.006); g.blob("ribbon", shoe, A(*q(150, 870, -160)), A(*q(345, 800, -25)), 0.0034, lambda v, n: np.where((v[:, 1] < 0.0105)[:, None], hexa("b98552"), hexa('e5a196')), **on(b), k=0.0)
-    c, line = A(*q(262, 850, -93)), []  # Piping where the opening meets the shoe.
-    for a in np.linspace(0, 2 * np.pi, 60):
-        e = np.linspace(0.05, 1.50, 160); d = np.stack([np.cos(e) * np.cos(a), np.sin(e), np.cos(e) * np.sin(a)], 1); P = lay(f_, np.tile(c, (160, 1)), d, far=0.25, many=160); h = hole(P); line.append(P[np.argmax(h < 0)] if (h < 0).any() else P[-1])
-    line = np.array(line); g.tube("ribbon", line, 0.0050, hexa('eab0a4'), 7, j=np.tile(on(b)["j"], (60, 1)), w=np.tile(on(b)["w"], (60, 1))); at = A(*q(216, 838, -93)); g.flower(at + A(0, 0.018, -0.012), A(-0.35, 0.8, -0.6), 0.040, PEACH, METAL, **on(b), seg=12)
+    """Ballet flat built on the forefoot. Roll the satin into the
+    lining so the same last also makes an empty, open slipper."""
+    b = on("leg_fl")
+    def skin(n):
+        return {k:np.tile(value,(n,1)) for k,value in b.items()}
+    a = np.linspace(0, 2*np.pi, 73)
+    co, si = np.cos(a), np.sin(a)
+    front = np.maximum(co,0)
+    def ring(x, length, width, height, toe=0):
+        # Shallow square toe, narrowed at the heel and under the arch.
+        z = x-length*co-toe*front**2
+        side = width*si*(1+.05*co+.04*co**2)
+        return np.stack(q(z,866-np.broadcast_to(height,a.shape),side-93),1)
+    base = A(*q(261,846,-93))
+    def upper(rows,color):
+        grid = np.stack(rows)
+        g.sheet("ribbon",grid,color,base,**skin(len(a)*len(rows)))
+
+    leather = hexa("b87846")
+    upper([ring(258, .1,.1, 0), ring(258,58,44,.3,4),
+           ring(258,64,48,1,4),ring(258,66,49,4,4),
+           ring(258,65,49,7,4)], leather)
+    mouth = 37+13*co**2 + 3*np.sin(a*2)**2
+    wrinkle = .9*np.sin(27*a)*(.33+si**2)
+    edge = ring(270,48,43+wrinkle,mouth)
+    upper([ring(258,64,49,5,4), ring(258,67,51,7,5),
+           ring(258,68,52,12,5), ring(258,68,53+wrinkle*.5,22,5),
+           ring(259,67,52+wrinkle,31+2*co**2,4),
+           ring(262,62,49+wrinkle,35+8*co**2,1),
+           ring(266,55,46+wrinkle,mouth-3),edge], hexa("ef9796"))
+    upper([edge,ring(270,44,40,mouth-2),ring(268,45,40,19),
+           ring(265,48,38,9),ring(265,.1,.1,9)], hexa("c78080"))
+    g.tube("ribbon",edge,.0034,hexa("f8bba9"),7,**skin(len(a)))
+    # A running stitch sits just outside the piping.
+    seam = ring(267,55,46+wrinkle,mouth-1)
+    for i in range(0,len(a)-2,2):
+        g.tube("fleece",seam[i:i+2],.00125,hexa("ffe0c2"),5,**skin(2))
+    at = A(*q(212,819,-119))
+    g.flower(at,unit(A(-.38,.77,-.61)),.034,PEACH,METAL,**b,seg=12)
 
 
 def small_bows(g):
     for base, up, face, tall, plate, i in girl.PLATES:
-        if tall < 0.11: continue
-        # Each plate has a different thickness. Set the back of the knot
-        # into its own surface on each side of the cupped panel.
-        size = interp(tall, (0.11, 0.22), (0.036, 0.050))
-        normal = unit(face - up * (face @ up))
-        start = base + up * tall * 0.66
-        for n in (-normal, normal):
-            seat = lay(plate, start[None], n[None], far=0.04, many=8)[0]
-            g.bow(seat - n * size * .09, n, up, size, SATIN * 1.03,
-                  **on("plate%d" % i), tails=1.15, rows=5)
+        if i not in (2,3,4,5,6):
+            continue
+        size = interp(tall, (.15,.215), (.050,.060))
+        normal = unit(face-up*(face@up))
+        center = base + up*tall*.66
+        # Only the outward face of each paired plate carries a bow.
+        # The single centre plate is trimmed on both sides.
+        for sign in ((-1,1) if i==4 else (np.sign(up[0]),)):
+            n = sign*normal
+            seat = lay(plate, center[None], n[None], far=.06, many=12)[0]
+            g.bow(seat+n*.004, n, up, size, hexa("ffacb9"),
+                  **on("plate%d" % i), tails=1.10, rows=7)
 
 
 def bow(piece, kind):
-    g = start(); t, v = np.array([-0.21]), np.array([0.23]); at = g.D(t, v, 0.073)[0]; n = unit(A(-0.80, 0.30, 0.52)); j, w = g.weigh(at[None], t, v)
+    g = start()
+    t, v = np.array([-.205]), np.array([.185])
+    at = g.D(t,v,.061)[0]+A(-.032,.026,.011)
+    n = unit(A(-.92,.26,.35))
+    j,w = g.weigh(at[None], t, v)
     if kind < 2:
-        size = 0.149 if kind == 0 else 0.085
-        def drape(line, v, side): return line + np.outer(v ** 1.3, A(-0.17, 0.05, 0.03))  # Over the skirt.
-        g.bow(at + n * 0.009, n, A(0, 1, 0), size, SATIN, j[0], w[0], tails=1.55, drape=drape)
+        size = .146 if kind==0 else .096
+        def drape(line,v,side):
+            # Ease the two ends out over the hoop before they fall.
+            if kind:
+                return line + np.outer(v**.82, A(-.15,.012,.055+.025*side))
+            guides = ([
+                (-.417,.413,.456), (-.482,.356,.456), (-.524,.319,.47),
+                (-.591,.238,.481), (-.672,.19,.502)] if side<0 else [
+                (-.354,.417,.534), (-.399,.371,.584), (-.416,.325,.626),
+                (-.420,.264,.686), (-.465,.219,.729)])
+            return CubicSpline([0,.17,.37,.56,.81,1], [line[0],*guides])(v)
+        g.bow(at,n,A(0,1,0),size,hexa("f58f94"),j[0],w[0],tails=2.05,drape=drape,rows=13)
+        # The tails follow the lower spring columns while the knot stays
+        # at the sash. The two ribbons splay onto neighbouring columns.
+        for ribbon, spread in zip(g.out["ribbon"][1:4:2], (-.095, .055)):
+            progress = ribbon["uv"][:,0] / ribbon["uv"][:,0].max()
+            ribbon["j"], ribbon["w"] = g.weigh(ribbon["v"], t+spread*progress,
+                                              v+progress*(.54 if kind==0 else .30))
     else:
         g.flower(at + n * 0.03, n, 0.085, PEACH * 1.03, METAL, j[0], w[0], 8, 16)
         for a in (-1, 1): g.flower(at + A(0.02, -0.02, 0.10) * a + n * 0.03, n, 0.046, ROSE * 1.05, METAL, j[0], w[0], 6, 12)
@@ -235,8 +298,8 @@ def bow(piece, kind):
 
 def crown(piece, kind):
     """Gold felt points round a stone, edged with beads."""
-    g = start(); c = A(*q(152, 409)); r = 0.065; tip = 0.42; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
-    points = (((0, 0.088, 0.026), (0.66, 0.070, 0.020), (-0.66, 0.070, 0.020), (1.22, 0.056, 0.018), (-1.22, 0.056, 0.018), (1.66, 0.042, 0.013), (-1.66, 0.042, 0.013)), ((0, 0.058, 0.040), (0.95, 0.050, 0.030), (-0.95, 0.050, 0.030)), tuple((a, 0.052, 0.016) for a in np.linspace(-1.5, 1.5, 7)))[kind]
+    g = start(); c = A(*q(160, 404)); r = 0.076; tip = 0.033; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
+    points = (((0, 0.081, 0.028), (0.66, 0.061, 0.021), (-0.66, 0.061, 0.021), (1.22, 0.049, 0.017), (-1.22, 0.049, 0.017), (1.66, 0.042, 0.013), (-1.66, 0.042, 0.013)), ((0, 0.058, 0.040), (0.95, 0.050, 0.030), (-0.95, 0.050, 0.030)), tuple((a, 0.052, 0.016) for a in np.linspace(-1.5, 1.5, 7)))[kind]
     def flat(s, y):  # Her crown, unrolled.
         d = np.maximum(np.abs(y - 0.010) - 0.010, np.abs(s) - 1.75 * r)
         for a, h, wd in points:
@@ -248,7 +311,7 @@ def crown(piece, kind):
     # away behind the brow. The centre stays clear of the arches.
     def drop(s):
         t = np.clip((np.abs(s/r) - .65) / 1.035, 0, 1)
-        return K * 16 * t*t*(3-2*t)
+        return K * 9 * t*t*(3-2*t)
     def shape(P):
         Q = (P - c) @ R
         s = np.arctan2(Q[:, 0], -Q[:, 2]) * r
@@ -257,13 +320,13 @@ def crown(piece, kind):
         return smax(flat(s, y), h, 0.004) - 0.0026
     g.blob("fleece", shape, c - A(0.10, 0.04, 0.10), c + A(0.10, 0.115, 0.10), 0.0024, lambda v, n: FELT_GOLD * (0.94 + 0.10 * noise(v, 180, 3))[:, None], **on("head"))
     place = lambda s, y, out=0.0055: c + R @ A(np.sin(s / r) * (r + 0.10 * y + out), y-drop(s), -np.cos(s / r) * (r + 0.10 * y + out))
-    for s in np.arange(-1.70 * r, 1.70 * r, 0.0098): g.bead(place(s, 0.0055), 0.0027, METAL, **on("head")); g.bead(place(s + 0.005, 0.0165), 0.0020, METAL * 1.05, **on("head"))
+    for s in np.arange(-1.70 * r, 1.70 * r, 0.0098): g.bead(place(s, 0.0055), 0.0033, METAL, **on("head")); g.bead(place(s + 0.005, 0.0165), 0.0020, METAL * 1.05, **on("head"))
     for a, h, wd in points:
         for k in np.linspace(0.16, 0.97, 9):
             half = wd * np.sin(np.pi * (0.28 + 0.72 * k)) ** 0.85 - 0.003
-            for s in (-1, 1): g.bead(place(a * r + s * max(half, 0), 0.010 + (h - 0.010) * k), 0.0023, METAL, **on("head"))
-        g.bead(place(a * r, h + 0.004, 0.001), 0.0052, METAL, **on("head"), seg=10)
-        if a == 0: z = R @ A(0, 0, -1); g.puff("sequin", place(0, h * 0.50, 0.006), (0.0115, 0.0165, 0.007), GEM, np.stack([A(1, 0, 0), R @ A(0, 1, 0), -z], 1), **on("head"), seg=18, k=1.0); [g.bead(place(np.sin(b) * 0.0150, h * 0.50 + np.cos(b) * 0.0205), 0.0024, METAL, **on("head")) for b in np.linspace(0, 2 * np.pi, 18, endpoint=False)]
+            for s in (-1, 1): g.bead(place(a * r + s * max(half, 0), 0.010 + (h - 0.010) * k), 0.0029, METAL, **on("head"))
+        g.bead(place(a * r, h + 0.004, 0.001), 0.0062, METAL, **on("head"), seg=10)
+        if a == 0: z = R @ A(0, 0, -1); g.puff("sequin", place(0, h * 0.50, 0.006), (0.0135, 0.017, 0.011), GEM, np.stack([A(1, 0, 0), R @ A(0, 1, 0), -z], 1), **on("head"), seg=18, k=1.0); [g.bead(place(np.sin(b) * 0.0165, h * 0.50 + np.cos(b) * 0.021), 0.003, METAL, **on("head")) for b in np.linspace(0, 2 * np.pi, 18, endpoint=False)]
     return g
 
 

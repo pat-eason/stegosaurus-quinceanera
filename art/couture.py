@@ -191,19 +191,55 @@ class Atelier:
                 self.bead(centers[k]+n[k]*.003, .0027, gold, J[-1,col], W[-1,col], 5)
 
     # ------------------------------------------------ ribbon
-    def bow(self, at, n, up, size, color, j, w, tails=1.0, rows=9, drape=None, slant=0.5):
-        """A satin bow: two padded loops open at their ends, a pinched knot and two tails cut on a slant."""
-        n, up = unit(n), unit(up - unit(n) * (up @ unit(n))); x = np.cross(up, n); u = np.linspace(0, 1, 30); q = np.linspace(-1, 1, rows); on = lambda m: dict(j=np.tile(j, (m, 1)), w=np.tile(w, (m, 1)))
-        for side in (-1, 1):
-            out = np.sin(np.pi * u) ** 0.80; wide = size * (0.10 + 0.235 * np.sin(np.pi * u) ** 0.65); pleat = np.cos(q * 7.5)[:, None] * 0.020 * size * (1 - out)[None] ** 1.5
-            G = at + x * (side * size * (0.05 + 0.93 * out))[None, :, None] + up * ((q[:, None] * wide[None]) + size * 0.10 * out[None])[..., None] + n * (size * (0.10 + 0.17 * np.cos(np.pi * u) * (0.35 + out))[None] + pleat + size * 0.05 * (1 - q[:, None] ** 2) * out[None])[..., None]
-            self.sheet("ribbon", G, color, at, uv=np.stack([np.tile(u * size * 2, (rows, 1)), np.tile((q[:, None] + 1) / 2, (1, 30))], -1).reshape(-1, 2), k=size * 0.47, **on(rows * 30))
-            v = np.linspace(0, 1, 26); run = size * tails * v; line = at + x * (side * size * (0.06 + 0.34 * v ** 0.8))[:, None] - up * run[:, None] + n * (size * (0.08 + 0.07 * np.sin(v * 5.5 + side)))[:, None]
-            if drape is not None: line = drape(line, v, side)
-            T = unit(np.gradient(line, axis=0)); S = unit(np.cross(T, np.broadcast_to(n, T.shape))); wd = size * (0.085 + 0.095 * smooth(v, 0, 0.3)); K = np.stack([line + S * (k * wd)[:, None] + n * (size * 0.02 * np.cos(k * 2.2 + v * 4))[:, None] for k in np.linspace(-1, 1, 7)])
-            K[:, -1] += T[-1] * (np.linspace(-1, 1, 7) * side * slant * wd[-1])[:, None]; self.sheet("ribbon", K, color, at - n, uv=np.stack([np.tile(run, (7, 1)), np.tile((np.linspace(-1, 1, 7)[:, None] + 1) / 2, (1, 26))], -1).reshape(-1, 2), k=size * 0.36, **on(7 * 26))
-        a = np.linspace(-1.9, 1.9, 16); G = np.stack([at + x * (k * size * 0.105)[None] * 1.0 + 0 * n + (up * np.sin(a)[:, None] * size * 0.155 + n * (size * (0.10 + 0.14 * np.cos(a)) + 0.010 * size * np.cos(k * 8))[:, None]) for k in np.linspace(-1, 1, 9)])
-        self.sheet("ribbon", G, color, at, uv=np.stack([np.tile(a * size * 0.15, (9, 1)), np.tile((np.linspace(-1, 1, 9)[:, None] + 1) / 2, (1, 16))], -1).reshape(-1, 2), k=size * 0.2, **on(9 * 16))
+    def bow(self, at, n, up, size, color, j, w, tails=1., rows=9, drape=None):
+        """Turn a satin strip through an open loop at each end. The cross
+        section flattens only where it is tucked into the gathered knot."""
+        n = unit(n)
+        up = unit(up-n*(up@n))
+        x = np.cross(up,n)
+
+        def ribbon(grid, run, width):
+            r, m = grid.shape[:2]
+            uv = np.stack(np.meshgrid(run,np.linspace(0,1,r)),-1).reshape(-1,2)
+            self.sheet("ribbon", grid, color, at-n, uv, size*width,
+                       np.tile(j,(r*m,1)), np.tile(w,(r*m,1)))
+
+        u = np.linspace(0,1,32)
+        q = np.linspace(-1,1,rows)[:,None]
+        bulge = np.maximum(np.sin(np.pi*u),0)**.74
+        for side in (-1,1):
+            # Pleats fan out from the knot. A rounded turn with a dark
+            # underside catches a longer highlight along the grain.
+            reach = .045 + .94*bulge + .035*q*bulge**2
+            width = .13 + .265*bulge
+            lift = .20*bulge + q*width + .04*side*bulge
+            curl = (.21 + .27*np.cos(np.pi*u)*(.43+bulge)
+                    + .09*(1-q*q)*bulge + .045*np.cos(q*6.5)*(1-bulge))
+            G = at + size*(x*(side*reach)[...,None] + up*lift[...,None] + n*curl[...,None])
+            ribbon(G, u*size*2.2, .66)
+            v = np.linspace(0,1,26)
+            fall = tails*size*(1-.06*side)
+            run = v*fall
+            line = (at + x*(size*side*(.08+.54*v**.84))[:,None] - up*run[:,None]
+                    + n*(size*(.095+.07*np.sin(v*4+side)))[:,None])
+            if drape is not None:
+                line = drape(line,v,side)
+            tangent = unit(np.gradient(line,axis=0))
+            across = unit(np.cross(tangent,n))
+            out = np.cross(across,tangent)
+            width = size*(.119+(.197 if rows>9 else .139)*smooth(v,0,.36))
+            R = np.stack([line + across*(h*width)[:,None] +
+                          out*(size*.050*np.cos(h*2.3+v*5+side))[:,None]
+                          for h in np.linspace(-1,1,7)])
+            R[:,-1] += tangent[-1]*(np.linspace(-1,1,7)*side*.64*width[-1])[:,None]
+            ribbon(R, run, .50)
+
+        # All the way around the knot, including the underside.
+        a = np.linspace(-np.pi,np.pi,21)
+        G = np.stack([at + size*(x*(h*.15) + up*(np.sin(a)*(.19+.025*h*h))[:,None]
+                       + n*(.17+.235*np.cos(a)+.016*np.sin(6*h+a))[:,None])
+                      for h in np.linspace(-1,1,9)])
+        ribbon(G, a*size*.2, .30)
 
     def blob(self, kind, f, low, high, grain, color, j, w, k=0.0):
         from skimage.measure import marching_cubes

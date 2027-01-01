@@ -25,6 +25,12 @@ func _initialize() -> void:
 	girl.posing = true
 	girl.gown = not args.has("bare")
 	root.add_child(girl)
+	var spare := girl.loose_slipper()
+	root.add_child(spare)
+	spare.rotation.y = 1.25
+	spare.scale = Vector3(0.87, 0.78, 1.18)
+	spare.position = Vector3(-0.025, 0, -0.87) - spare.basis * Vector3(-0.1845, 0, -0.264)
+
 	# A soft shadow on the paper.
 	var dim := StandardMaterial3D.new()
 	dim.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -34,16 +40,27 @@ func _initialize() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1.9, 2.3) if girl.gown else Vector2(1.0, 1.9)
 	Felt.add(root, plane, dim, Vector3(0, 0.001, 0.12))
+	var contact := PlaneMesh.new()
+	contact.size = Vector2(0.34, 0.45)
+	var shadow := Felt.add(spare, contact, dim, Vector3(-0.1845, 0.001, -0.264))
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	RenderingServer.render_loop_enabled = false # Needs --fixed-fps.
 	var picked := SHOTS.keys().filter(func(k: String) -> bool: return args.has(k))
 	for shot: String in SHOTS:
 		if picked and not picked.has(shot):
 			continue
+		spare.visible = girl.gown and shot == "front" and not args.has("plain")
 		var s: Array = SHOTS[shot]
 		var turn := deg_to_rad(s[0])
 		var away := Vector3(0, 0, -7.5).rotated(Vector3.RIGHT, deg_to_rad(s[1])).rotated(Vector3.UP, -turn)
-		cam.position = s[3] + away
-		cam.look_at(s[3])
+		var focus: Vector3 = s[3]
+		if girl.gown and shot != "face":
+			# Keep both poses on the same scale with room for the full train.
+			away *= 1.13
+			focus.z += 0.19 if shot == "side" else 0.12
+			focus.y += 0.03
+		cam.position = focus + away
+		cam.look_at(focus)
 		cam.fov = s[2] * (1.25 if root.size.y > root.size.x else 1.0)
 		girl.hold = {}
 		if not args.has("plain"):

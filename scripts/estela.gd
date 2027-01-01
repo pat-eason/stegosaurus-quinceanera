@@ -83,6 +83,33 @@ func dress(look: Variant) -> void:
 			mat.set_shader_parameter(&"trim_dye", look.get("trim", Color.WHITE))
 
 
+## Reuse the fitted slipper as a loose prop. It belongs to the set,
+## so moving Estela never drags the second shoe along with her.
+func loose_slipper() -> MeshInstance3D:
+	var shoe := MeshInstance3D.new()
+	var mesh := ArrayMesh.new()
+	shoe.mesh = mesh
+	for key: String in _gown:
+		if not key.begins_with("dress_bow") or not _gown[key].visible:
+			continue
+		var piece := _gown[key]
+		for i in piece.mesh.get_surface_count():
+			var arrays := piece.mesh.surface_get_arrays(i)
+			var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+			var indices := PackedInt32Array()
+			for vertex: int in arrays[Mesh.ARRAY_INDEX]:
+				if piece.skin.get_bind_name(joints[vertex * 4]) == &"leg_fl":
+					indices.append(vertex)
+			if indices.is_empty():
+				continue
+			arrays[Mesh.ARRAY_INDEX] = indices
+			arrays[Mesh.ARRAY_BONES] = null
+			arrays[Mesh.ARRAY_WEIGHTS] = null
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, piece.get_surface_override_material(i))
+	return shoe
+
+
 ## Between poses, stay put even though the tween carries on underneath.
 func _process(delta: float) -> void:
 	super(delta)
