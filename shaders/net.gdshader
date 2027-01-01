@@ -7,7 +7,7 @@ render_mode cull_disabled, specular_disabled;
 void fragment() {
 	float open = FRONT_FACING ? UV2.y : COLOR.a;
 	vec3 dye = redye(COLOR.rgb, trim_dye, 0.75);
-	float threads = weave(UV, 117.0, 0.106);
+	float threads = weave(UV, 234.0, 0.102);
 	float turned = 1.0 - abs(dot(NORMAL, VIEW));
 	float edge = smoothstep(0.989, 0.998, UV2.x);
 	float lightness = smoothstep(0.50, 1.0, UV2.x);
