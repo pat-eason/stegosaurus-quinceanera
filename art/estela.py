@@ -28,7 +28,7 @@ EYE = [A(*q(112, 459, 42 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [u
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
-    w.bone("brow_" + n, "head", q(112, 427, 34 * s)); w.bone("brow_in_" + n, "brow_" + n, q(109, 426, 23 * s)); w.bone("brow_out_" + n, "brow_" + n, q(118, 434, 48 * s))
+    w.bone("brow_" + n, "head", q(115, 436, 40 * s)); w.bone("brow_in_" + n, "brow_" + n, q(113, 435, 26 * s)); w.bone("brow_out_" + n, "brow_" + n, q(121, 443, 55 * s))
 
 
 # ---------------------------------------------------------------- body
@@ -47,10 +47,10 @@ class Loaf:
     def ray(self, along, angle):
         g = lambda a: np.interp(along, self.length, a); return np.stack([g(self.c[:, k]) for k in range(3)], 1), unit(A(0, -1, 0) * (np.cos(angle) * g(self.h))[:, None] + A(1, 0, 0) * (np.sin(angle) * g(self.w))[:, None])
 
-loaf = Loaf([(122, 486, 596, 46), (140, 486, 624, 48), (160, 498, 642, 53), (180, 518, 672, 60), (200, 533, 695, 69), (220, 530, 711, 80), (240, 515, 721, 90), (260, 503, 728, 99), (300, 463, 735, 108), (340, 432, 738, 117), (380, 404, 737, 122), (420, 393, 731, 124),
+loaf = Loaf([(101, 519, 563, 34), (112, 492, 586, 42), (128, 478, 610, 46), (140, 480, 624, 48), (160, 493, 642, 53), (180, 518, 672, 60), (200, 533, 695, 69), (220, 530, 711, 80), (240, 515, 721, 90), (260, 503, 728, 99), (300, 463, 735, 108), (340, 432, 738, 117), (380, 404, 737, 122), (420, 393, 731, 124),
              (460, 395, 720, 122), (500, 408, 701, 117), (540, 443, 680, 106), (580, 496, 657, 94), (620, 531, 642, 76), (660, 547, 630, 60), (700, 555, 616, 49), (740, 558, 599, 38), (765, 563, 587, 26), (778, 570, 579, 9)])
 at_x = lambda x: np.interp((np.asarray(x) - 392) * K, loaf.c[:, 2], loaf.length)
-panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 600, 680, 740, 765)), (1.35, 1.26, 1.05, 0.88, 0.76, 0.76, 0.80, 0.88, 0.84, 0.76, 0.66, 0.5))
+panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 580, 615, 646, 660)), (1.35, 1.26, 1.05, 0.88, 0.76, 0.76, 0.77, 0.73, 0.61, 0.50, 0.34, 0.0))
 
 # The face has its own edge loops and follows the head rigidly into the neck.
 px_ball = lambda x, y, side, rx, ry, rs: ball(q(x, y, side), (rs * K, ry * K, rx * K))
@@ -59,14 +59,14 @@ shape = loaf
 
 def body_cloth(P, N):
     s, a = loaf.where(P)
-    return np.where((np.abs(a) < panel(s)) & (s < at_x(765)), CREAM, GREEN)
+    return np.where((np.abs(a) < panel(s)) & (s < at_x(660)), CREAM, GREEN)
 
 spine_ = w.run("neck2", "head")[:1] + w.run("neck1", "neck2")[:1] + w.run("chest", "neck1")[:1] + w.run("chest", tip=q(415, 595)) + w.run("hips", tip=q(425, 595)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=q(775, 568))
 spine_ = [(w.id("head"), A(*q(150, 520)), A(*q(60, 510)))] + spine_
 body = w.part(shape, q(80, 880, -160), q(790, 384, 160), 17500, spine_, body_cloth, voxel=0.0050, soft=0.026, lumps=0.0016)
 
 def seam(part, line, **more): w.seam(part, line, **{**STITCH, **more})
-s_ = np.linspace(at_x(153), at_x(762), 400)
+s_ = np.linspace(at_x(153), at_x(660), 400)
 for side in (-1, 1): seam(body, lay(shape, *loaf.ray(s_, side * panel(s_)), far=0.45, many=140))
 s_ = np.linspace(at_x(232), at_x(766), 400)
 for side in (-1, 1): seam(body, lay(shape, *loaf.ray(s_, np.pi + side * 0.045 / np.maximum(np.interp(s_, loaf.length, loaf.w), 0.03) * np.clip((at_x(775) - s_) / 0.25, 0.1, 1) * 0.7), far=0.45, many=140), puff=0.0010, slant=0.0, gap=0.034)
@@ -81,9 +81,12 @@ morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE, STIT
 LASH = w.cloth(plain("291e19"))
 for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
     eyelids(w, EYE[i], EYE_WAY[i], EYE_R, n, GREEN, LASH)
-    way_ = np.array([(18, 423), (25, 420), (32, 420), (40, 424), (46, 430), (50, 437)], F)
-    girth = np.array([4.5, 7.3, 7.6, 6.6, 5.0, 3.1]) * K
+    way_ = np.array([(22, 432), (29, 430), (37, 431), (45, 435), (52, 439), (57, 444)], F)
+    girth = np.array([4.1, 6.4, 6.7, 6.0, 4.6, 2.8]) * K
     at = forehead(way_[:, 0] * s, way_[:, 1])
+    # The felt arches rest on the eye hoods at their outer ends.
+    at[:, 2] = np.minimum(at[:, 2], (np.array([111, 107, 104, 100, 98, 97])-392)*K)
+    at[:, 1] = (866-way_[:, 1])*K
     brow = np.concatenate([at - A(0, 0, 0.45) * girth[:, None], girth[:, None]], 1)
     rib = Chain(brow, many=50, belly=A(0, 0, -1))
     w.part(rib, brow[:, :3].min(0) - 0.02, brow[:, :3].max(0) + 0.02, 1500, [(w.id("brow_in_" + n), brow[0, :3], brow[1, :3]), (w.id("brow_" + n), brow[2, :3], brow[3, :3]), (w.id("brow_out_" + n), brow[4, :3], brow[5, :3])], BROW, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 9
