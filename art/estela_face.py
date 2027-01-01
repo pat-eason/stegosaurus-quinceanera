@@ -26,7 +26,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # distance back at top, bottom and corner, half span. The turn at 5 is
     # doubled back very slightly into itself to keep the lips sealed.
     guides = np.array([
-        [522, 523, 522,  94,  94,  95,  1],
+        [524, 525, 524,  94,  94,  95,  1],
         [508, 541, 522,  86,  87,  96, 27],
         [515, 545, 521,  67,  68,  99, 40],
         [526, 539, 520,  50,  50, 101, 45],
@@ -34,19 +34,19 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         [535, 531, 519,  33,  33, 102, 49],
         [532, 535, 518,  27,  32,  98, 51],
         [529, 543, 517,  23,  31,  91, 55],
-        [522, 551, 515,  21,  35,  84, 61],
-        [511, 557, 513,  23,  43,  81, 68],
-        [499, 561, 511,  30,  54,  84, 73],
-        [487, 563, 509,  41,  67,  93, 77],
-        [477, 564, 507,  57,  81, 104, 79],
-        [468, 565, 505,  76,  95, 116, 79],
-        [440, 566, 503,  83, 108, 126, 77],
-        [418, 567, 501,  95, 120, 135, 78],
-        [403, 566, 500, 109, 132, 144, 78],
-        [409, 563, 500, 126, 143, 151, 71],
-        [428, 558, 501, 140, 152, 158, 55],
-        [452, 552, 504, 152, 160, 164, 45],
-        [480, 542, 509, 163, 167, 169, 30],
+        [523, 551, 515,  21,  35,  84, 61],
+        [513, 557, 513,  24,  43,  81, 68],
+        [500, 561, 511,  32,  54,  84, 73],
+        [486, 563, 509,  42,  67,  93, 77],
+        [474, 564, 507,  56,  81, 104, 79],
+        [458, 565, 505,  72,  95, 116, 79],
+        [444, 566, 503,  84, 108, 126, 77],
+        [429, 567, 501,  96, 120, 135, 78],
+        [419, 566, 500, 107, 132, 144, 78],
+        [428, 563, 500, 122, 143, 151, 71],
+        [451, 558, 501, 138, 152, 158, 55],
+        [472, 552, 504, 151, 160, 164, 45],
+        [491, 542, 509, 163, 167, 169, 30],
         [514, 516, 515, 172, 172, 172,  1],
     ], float)
     count = 112
@@ -87,7 +87,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     furrow = np.exp(-((t-.80)/.125)**2-((r-9.6)/2.5)**2)*top*h
     side -= 8*furrow*u
     y -= 10*furrow
-    x -= 12*bulb*np.sin(np.pi*t)**2
+    x -= 8*bulb*np.sin(np.pi*t)**2
     x += 15*np.exp(-((r-8.1)/4.8)**2)*t**4
     x += 9*np.exp(-((r-6.7)/2.4)**2)*t**3
     # A cushion leaves the smile in a hollow instead of a sharp point.
@@ -133,21 +133,34 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     y += 2.8*np.exp(-((r-9)/2.3)**2)*t**6*smooth(r,6,9)
     # The bridge rises between the globes. The dome behind them stays broad.
     shelf = np.exp(-((r-12.7)/2.1)**2)*top*smooth(r,16,13)
-    x += 26*shelf*np.sin(np.pi*t)**2
-    y += 15*shelf*np.sin(np.pi*t)**2
+    x += 16*shelf*np.sin(np.pi*t)**2
+    y += 8*shelf*np.sin(np.pi*t)**2
     # The skull rises between the eyes and rounds over the sockets.
     # Keep the cross section domed as it slopes back to meet the neck.
     arch = smooth(r,13,15.8)*smooth(r,20,17)*top*h
-    y -= 32*arch*t**2
-    x -= 24*arch*t**2
+    y -= 40*arch*t**2
+    x -= 18*arch*t**2
+    # Recess the sockets behind the eyes, keeping the centre of the
+    # bridge on the rising line from the nose.
+    socket = np.exp(-((np.abs(side)-45)/28)**2-((y-458)/26)**2)
+    x += 20*socket*top*smooth(r,10,13)*smooth(r,17,15)
+    # Narrow the temples so the globes stand proud of the head at
+    # the sides. Leave the cheek full underneath.
+    temple = smooth(r,10,14)*smooth(r,20,17)*top
+    side *= 1 - .32*temple*smooth(y,431,453)*np.exp(-((y-452)/24)**2)
+    y += 6*temple*np.exp(-((x-139)/22)**2)*h
+    # Take the cheek back towards the hinge. The jaw turns up inside
+    # the pad, leaving the dark lining visible in profile.
+    x += 23*np.exp(-((r-9.5)/3.25)**2)*t**4
+    x += 10*np.exp(-((r-6.8)/2.5)**2)*h*t**2
     # Carry the round of the nose down to the lip. Build the volume
     # above the closed seam so that opening the jaw leaves it intact.
     cushion = np.exp(-((r-9.8)/1.9)**2)*h*top
-    y -= 6*cushion
-    x -= 3*cushion*smooth(r,8,10)
+    y -= 4*cushion
+    x -= 1.5*cushion*smooth(r,8,10)
     # Measure the dimple on the sloping bulb before pushing it in.
     # The tint follows the floor of the hollow even when it foreshortens.
-    pit = np.sqrt(((np.abs(side)-22)/10.5)**2 + ((x-30)/12)**2 + ((y-496)/11)**2)
+    pit = np.sqrt(((np.abs(side)-22)/10.5)**2 + ((x-33)/12)**2 + ((y-496)/11)**2)
     relief = (8.5*np.exp(-pit**2)-2*np.exp(-((pit-1.23)/.54)**2))*top
     y += .55*relief
     x += .84*relief
@@ -213,9 +226,12 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     drop = smooth(r, 0, 4)*smooth(r, 15.7, 9.3)*h*~top
     # The centre of the upper lip stays low in profile. As the chin
     # turns back, the lining rolls up along either side of the tongue.
-    opened = move(9*jaw*h*~top + 9*wrap - 6*drop*smooth(r,6,9),
-                  -upper*h**2 - 4*wrap + (39-10*smooth(r,6,10))*drop*(1-.66*t**2),
+    opened = move(13*jaw*h*~top + 10*wrap - 7*drop*smooth(r,6,9),
+                  -upper*h**2 - 4*wrap + (38-10*smooth(r,6,10))*drop*(1-.32*t**2),
                   -4*influence*u)
+    # Let the lining climb the sides behind the tongue.
+    lining = smooth(r,0,2)*smooth(r,5.5,2.2)
+    opened += move(-10*lining*h, -7*lining*c, 8*lining*u)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -5*upper), "lip_down":move(0, 5*lower),
                     "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
@@ -249,8 +265,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     tx, ty, tz = np.sin(a), np.cos(a)*np.cos(b), np.cos(a)*np.sin(b)
     def tongue(opening):
         sx = 27*tx
-        along = 72+20*tz + opening*2 + 3*np.exp(-(sx/3.3)**2)
-        level = 536 + opening*(14-5*tz) - (4+opening*12)*ty
+        along = 72+(20+opening*7)*tz + opening*2 + 3*np.exp(-(sx/3.3)**2)
+        level = 536 + opening*(19-12*tz) - (4+opening*12)*ty
         level += 4*np.exp(-(sx/3.6)**2)*(1-tx**2)
         return xyz(along,level,sx)
     tip = Solid(tongue(0),rings(24,48),w.id("head"),pink)
@@ -361,6 +377,15 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             i = i[i%n != n-1]
             t = np.vstack([np.stack([i,i+n,i+1],1),np.stack([i+1,i+n,i+n+1],1)])
             p = Solid(v,t if sign<0 else t[:,::-1],hinge,cloth)
+            # Sweep the outer corners back around the sphere while open.
+            # Bring them forward to meet across the full eye on a blink.
+            back = 1.35*smooth(np.abs(a),.43,1.55)
+            open_lid = normal - back[...,None]*forward
+            open_lid /= np.linalg.norm(open_lid,axis=2,keepdims=True)
+            offset = radius*((normal-open_lid)*size[:,None,None]).reshape(-1,3)
+            p.v -= offset
+            p.targets = {"blink_"+name: offset}
+            p.n = mesh_normals(p.v,p.t)
             p.face = lambda P: np.ones(len(P),bool)
             p.lit = .9
             w.parts.append(p)
@@ -375,6 +400,6 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             # beneath the rim while the eyes are open.
             arc = np.linspace(0,2*np.pi,8)
             cord = shell([(start-.015+.061*np.sin(a),depth+.017+.060*np.cos(a)) for a in arc], dark)
-            offset = cord.v-center
-            cord.targets = {"blink_"+name: offset*.12}
+            offset = cord.v+cord.targets["blink_"+name]-center
+            cord.targets["blink_"+name] += offset*.12
             cord.v -= offset*.12
