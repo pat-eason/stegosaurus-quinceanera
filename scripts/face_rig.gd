@@ -186,6 +186,7 @@ func _show() -> void:
 			if mat:
 				mat.set_shader_parameter(&"blush", value.call("blush"))
 				mat.set_shader_parameter(&"furrow", value.call("furrow"))
+				mat.set_shader_parameter(&"pout", value.call("chin"))
 				var purse := clampf(value.call("round_o") + value.call("pucker"), 0.0, 1.0)
 				# The cloth and its loose wool shells share the second layout.
 				while mat:

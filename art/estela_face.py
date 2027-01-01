@@ -349,13 +349,21 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     wall = smooth(r,0,1)*smooth(r,3.4,1.4)*t**3
     opened += move(-10*lining*h - (27+19*c)*wall, -7*lining*c + 10*wall,
                    8*lining*u - 19*wall*u)
+    # Gather the seam into a short pout. The centre rolls out and the
+    # sides retreat into the cheek. Compress two folds under the lower lip.
+    purse = smooth(r, 1, 5)*smooth(r, 11.6, 7.4)
+    chin_fold = np.exp(-((r-8.5)/1.68)**2)*h**3*~top
+    wrinkle = np.cos(3.95*(r-8.1)+1.7*t**2)*chin_fold
+    pout = move(purse*(23*t**2 - 2*h**5) + 2.1*wrinkle + 4*chin_fold*np.cos(side*.43),
+                -6*lip + 5*lower*h**6 + 2*chin_fold - 2*wrinkle,
+                -24*u*h*purse)
     face.targets = {"jaw":opened,
                     "lip_up":move(-upper, -5*upper), "lip_down":move(0, 5*lower),
                     "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
                     "bite":move(14*lower, 2*lower-5*fold),
                     "wide":move(2*fold, -3*fold, 7*influence*u),
                     "puff":move(-6*cheek, 0, 8*u*cheek),
-                    "chin":move(-5*lower, -4*lower),
+                    "chin":pout,
                     # A nervous wobble. Both lips ride the same wave, so they stay shut.
                     "wave":move(0, 5.5*smooth(r,2,5)*smooth(r,12,8)*np.sin(side*(1.6*np.pi/58))*smooth(np.abs(side),60,40))}
     for name, push in [("smile", move(1*fold, -3.5*fold, 1*u*fold)),
@@ -375,7 +383,12 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         # Fade from the second wool layout back to the resting one
         # where the cheeks stop gathering. Both use the same dye border.
         crease = smooth(along,156,112)*smooth(down,454,486)
-        return np.column_stack([rose, folds, crease, rose*0+1])
+        # The inside of the turned-out lower lip is rose, fading to moss
+        # on the outer roll. Store its distance from the seam at rest.
+        level = down + .0049*across**2
+        pout = smooth(along, 81, 48)*smooth(level, 521, 529)*smooth(level, 562, 532)
+        pout *= .70 + .30*smooth(np.abs(across), 29, 13)
+        return np.column_stack([rose, folds, crease, 1-pout])
 
     # The tongue rides up the floor of the mouth. Keep it behind the lip
     # when closed. A central valley divides the two padded halves.
