@@ -46,6 +46,9 @@ var moods: Dictionary = MOODS.duplicate()
 ## What the mouth does for each sound. Somebody with a mustache needs bigger ones.
 var sounds: Dictionary = SOUNDS.duplicate()
 var mood := &"rest"
+## For lips that gather all the way round, from art/round_mouth.py. While they purse, a grin or a
+## scowl lets go of the corners, and the jaw opens just as far as the shape was cut for.
+var gathers := false
 ## Mixes a second mood in, from 0 to 1.
 var also := &"rest"
 var also_amount := 0.0
@@ -125,9 +128,18 @@ func act(delta: float) -> void:
 		_spoken += delta
 		for key: String in ["wide", "small", "round_o", "pucker", "press", "bite", "lip_up", "lip_down", "chin"]:
 			goal[key] = sound.get(key, 0.0)
+		var opens: float = sound.jaw
+		if gathers: # Lips are always on their way from one sound to the next.
+			var along := _spoken * _voice - 0.5
+			var from: Dictionary = sounds[_speech[clampi(floori(along), 0, _speech.size() - 1)]]
+			var to: Dictionary = sounds[_speech[clampi(floori(along) + 1, 0, _speech.size() - 1)]]
+			var between := smoothstep(0.0, 1.0, along - floorf(along))
+			for key: String in ["wide", "small", "round_o", "pucker", "press", "bite", "lip_up", "lip_down", "chin"]:
+				goal[key] = lerpf(from.get(key, 0.0), to.get(key, 0.0), between)
+			opens = lerpf(from.jaw, to.jaw, between)
 		for key: String in ["smile_l", "smile_r", "frown_l", "frown_r"]:
 			goal[key] *= 1.0 - 0.45 * clampf(sound.get("pucker", 0.0) + sound.get("round_o", 0.0) + sound.get("press", 0.0) * 0.4, 0.0, 1.0)
-		goal.jaw = sound.jaw * (1.0 + 0.11 * sin(_clock * 3.1))
+		goal.jaw = opens * (1.0 + 0.11 * sin(_clock * 3.1))
 		accent = maxf(0.0, sin(_clock * 5.6) * sin(_clock * 2.3 + 1.0))
 		goal.inner_l += 0.23 * accent
 		goal.inner_r += 0.18 * goal.jaw
@@ -147,6 +159,11 @@ func act(delta: float) -> void:
 	if _blink > 0.0:
 		_blink -= delta
 		shut = 1.0
+	if gathers:
+		var round_ := clampf(goal.round_o + goal.pucker, 0.0, 1.0)
+		for key: String in ["smile_l", "smile_r", "frown_l", "frown_r", "cheek_l", "cheek_r", "wide", "small", "press", "bite", "lip_up", "lip_down", "chin", "wave"]:
+			goal[key] *= 1.0 - round_
+		goal.jaw = lerpf(goal.jaw, (0.50 * goal.round_o + 0.24 * goal.pucker) / maxf(goal.round_o + goal.pucker, 0.01), round_)
 	for side: String in ["_l", "_r"]:
 		goal["lid" + side] = maxf(goal["lid" + side], shut * 1.02)
 		goal["under" + side] = maxf(goal["under" + side], shut * 0.94)

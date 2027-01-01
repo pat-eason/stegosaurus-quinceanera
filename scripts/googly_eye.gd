@@ -103,7 +103,8 @@ func _process(frame_delta: float) -> void:
 	var depth := sqrt(maxf(1.0 - spot.length_squared() / (radius * radius), 0.0))
 	_pupil.position = Vector3(spot.x, spot.y, -depth * radius * (deep if deep < 1.0 else 0.90))
 	if deep >= 1.0: # Lie flat on a round eye.
-		_pupil.position = Vector3(spot.x, spot.y, -depth * radius) * (1.0 - 0.086 * squeeze * squeeze)
+		# A small pupil sits further out, so it never sinks into the white.
+		_pupil.position = Vector3(spot.x, spot.y, -depth * radius) * (1.0 - 0.086 * squeeze * squeeze + 0.228 * maxf(0.40 - pupil, 0.0))
 		_pupil.basis = Basis(Quaternion(Vector3.FORWARD, _pupil.position.normalized()))
 	if _gleam:
 		_gleam.position = (Vector3(spot.x, spot.y, -depth * radius) + Vector3(0.15, 0.17, 0) * radius * squeeze).normalized() * radius * (1.006 - 0.016 * squeeze)

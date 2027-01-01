@@ -24,11 +24,11 @@ func _ready() -> void:
 	face.moods.merge(OWN, true)
 	for i in 8:
 		flop("plate%d" % i, "plate%d" % i, 0.14, 3.4, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
-	# He talks from under a mustache: longer, lower mouths than hers, and a lower lip that shows.
+	# He talks from under a mustache, so his jaw drops further and his lower lip shows.
 	face.sounds = {
-		"m": {"press": 0.8, "chin": 0.35, "jaw": 0.0}, "f": {"bite": 0.9, "lip_down": 0.2, "jaw": 0.20},
-		"e": {"wide": 0.45, "round_o": 0.10, "jaw": 0.50, "lip_down": 0.45}, "a": {"round_o": 0.30, "jaw": 1.05, "lip_down": 0.2},
-		"o": {"round_o": 1.0, "jaw": 0.80}, "u": {"pucker": 1.0, "jaw": 0.46}, "s": {"small": 0.7, "jaw": 0.32, "lip_down": 0.45}, " ": {"jaw": 0.05}}
+		"m": {"press": 0.8, "jaw": 0.0}, "f": {"bite": 0.9, "lip_down": 0.2, "jaw": 0.16},
+		"e": {"wide": 0.40, "jaw": 0.46, "lip_down": 0.40}, "a": {"jaw": 0.92, "lip_down": 0.2},
+		"o": {"round_o": 1.0, "jaw": 0.50}, "u": {"pucker": 1.0, "jaw": 0.24}, "s": {"small": 0.5, "jaw": 0.30, "lip_down": 0.40}, " ": {"jaw": 0.05}}
 	merge_parts()
 	for side: int in [-1, 1]:
 		flop("brush%d" % side, "curl%d" % side, 0.06, 2.6, 0.26, 0.03)

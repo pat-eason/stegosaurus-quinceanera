@@ -271,6 +271,10 @@ func pose(delta: float) -> void:
 		turn(bone_name, _poses[bone_name])
 	if not _still() and not feet_free:
 		_stand(delta)
+	elif skeleton.find_bone("knee1") >= 0:
+		for side: int in [-1, 1]:
+			turn("leg%d" % side, Vector3.ZERO)
+			turn("knee%d" % side, Vector3.ZERO)
 
 
 ## Held for a photo.
@@ -321,11 +325,11 @@ func _stand(delta: float) -> void:
 		_poses_at[foot] = _follow("foot_at%d" % side, gesture.get(foot + "_at", Vector3.ZERO), _poses_at.get(foot, Vector3.ZERO), delta)
 		place.origin += _poses_at[foot]
 		place.basis = place.basis * Basis.from_euler(_poses.get(foot, Vector3.ZERO))
-		_reach(side, back * place)
+		_bend_leg(side, back * place)
 
 
 ## Bends a leg so its foot gets there. Until there are knees, the foot goes by itself.
-func _reach(side: int, to: Transform3D) -> void:
+func _bend_leg(side: int, to: Transform3D) -> void:
 	var foot := skeleton.find_bone("foot%d" % side)
 	var knee := skeleton.find_bone("knee%d" % side)
 	var thigh := skeleton.find_bone("leg%d" % side)
@@ -340,7 +344,8 @@ func _reach(side: int, to: Transform3D) -> void:
 	var length := clampf(far.length(), absf(bend.length() - shin.length()) + 0.004, bend.length() + shin.length() - 0.002)
 	var way := far.normalized()
 	var along := (bend.length_squared() - shin.length_squared() + length * length) / (2.0 * length)
-	var ahead := to.basis * Vector3(0.18 * side, 0, -1)
+	var ahead := to.basis.get_euler().y * Vector3.UP
+	ahead = Basis.from_euler(ahead) * Vector3(0.18 * side, 0, -1)
 	ahead = (ahead - way * ahead.dot(way)).normalized()
 	var joint := way * along + ahead * sqrt(maxf(bend.length_squared() - along * along, 0.0))
 	var upper := Quaternion(bend.normalized(), joint.normalized())
@@ -348,6 +353,8 @@ func _reach(side: int, to: Transform3D) -> void:
 	skeleton.set_bone_pose_rotation(thigh, upper)
 	skeleton.set_bone_pose_rotation(knee, upper.inverse() * lower)
 	skeleton.set_bone_pose_rotation(foot, lower.inverse() * to.basis.get_rotation_quaternion())
+	# Felt legs stretch a little when the ground is further than they reach.
+	skeleton.set_bone_pose_position(foot, shin + lower.inverse() * (far - way * length).limit_length(0.06))
 
 
 ## Each relative's own acting, on top of the shared moods.
