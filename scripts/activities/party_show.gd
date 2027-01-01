@@ -248,7 +248,7 @@ func _spin(from: float, to: float, seconds: float, take: int) -> bool:
 	var windup := minf(0.46, seconds * 0.25)
 	var settle := minf(0.55, seconds * 0.25)
 	var way := signf(to - from)
-	_estela.gesture = {"hips_at": Vector3(0, -0.075, 0.03), "chest": Vector3(-0.06, 0, 0.05 * way), "neck1": Vector3(-0.10, -0.16 * way, 0), "head": Vector3(0.10, -0.20 * way, 0.10 * way)}
+	_estela.gesture = {"hips_at": Vector3(0, -0.115, 0.03), "chest": Vector3(-0.06, 0, 0.05 * way), "neck1": Vector3(-0.10, -0.16 * way, 0), "head": Vector3(0.10, -0.20 * way, 0.10 * way)}
 	_estela.rotation.y = from
 	var ready := _tween(_estela).set_parallel()
 	ready.tween_property(_estela, "rotation:y", from - 0.42 * way, _secs(windup)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -264,7 +264,7 @@ func _spin(from: float, to: float, seconds: float, take: int) -> bool:
 	spin.tween_property(_estela, "tail_swing", 0.0, _secs(round_ * 0.5))
 	if not await _beat(round_, take):
 		return false
-	_estela.gesture = {"hips_at": Vector3(0, -0.06, 0), "chest": Vector3(-0.05, 0, 0), "neck1": Vector3(-0.12, 0, 0)}
+	_estela.gesture = {"hips_at": Vector3(0, -0.10, 0), "chest": Vector3(-0.05, 0, 0), "neck1": Vector3(-0.12, 0, 0)}
 	_tween(_estela).tween_property(_estela, "rotation:y", to, _secs(settle * 0.8)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if not await _beat(settle * 0.45, take):
 		return false
@@ -300,7 +300,7 @@ func _twirl(victim: StringName, take: int) -> void:
 	# Build-up: the tail is slow to stop. The victim follows it, left and right.
 	_flying = null
 	_estela.cheering = not filmed
-	_estela.gesture = {"hips_at": Vector3(0, -0.05, 0.02), "neck1": Vector3(0.08, 0.10, 0)}
+	_estela.gesture = {"hips_at": Vector3(0, -0.09, 0.02), "neck1": Vector3(0.08, 0.10, 0)}
 	var drift := _tween(_estela)
 	for way: float in [0.28, -0.38]:
 		drift.tween_property(_estela, "tail_swing", way, _secs(0.45)).set_trans(Tween.TRANS_SINE)
