@@ -87,6 +87,8 @@ class Part:
         self.shape, self.box, self.tris, self.skin, self.fabric = shape, box, tris, skin, fabric
         self.voxel, self.soft, self.folds, self.lumps = voxel, soft, folds, lumps
         self.seams, self.patches, self.tree, self.local = [], [], None, None
+        self.focus, self.face, self.jaw = None, None, None  # A finely meshed place, what belongs to the face, and how much each place follows the jaw.
+        self.lit = 0.0  # The least light a part gets, for lids that are tucked away.
         self.wrap = None  # Lays printed cloth flat: places to meters across and down.
 
     def ready(self):
@@ -121,7 +123,7 @@ class Part:
 
 
 class Solid:
-    seams, tree, patches = (), None, ()
+    seams, tree, patches, face, jaw, lit = (), None, (), None, None, 0.0
     def __init__(self, v, t, bone, fabric, local=None):
         self.v, self.t, self.n = v, t, mesh_normals(v, t)
         self.j, self.w = pack_weights(np.ones((len(v), 1)), np.array([bone])); self.fabric, self.local = fabric, local
@@ -268,15 +270,27 @@ class Workshop:
             q["c"].append(np.concatenate([c, np.ones((len(v), 1))], 1)); q["j"].append(np.full(len(v), self.id(bone))); self.plume_count += len(v)
 
     # ------------------------------------------------ finishing
-    def finish(self):
+    def weigh(self, p, P):
+        j, w = skin_weights(P, p.skin, p.soft)
+        if p.jaw is None: return j, w
+        k = p.jaw(P); w[:, 3] = 0; w *= ((1 - k) / np.maximum(w.sum(1), 1e-9))[:, None]; j[:, 3], w[:, 3] = self.id("jaw"), k; return j, w
+
+    def finish(self, shut=None, morphs=None, blush=None):
+        """shut: a jaw bone and the turn that closes it, when she is sculpted with her mouth open."""
         say, parts, thread, SIZE = self.say, self.parts, self.thread, self.size
         for p in parts:
             if isinstance(p, Solid): continue
-            p.ready(); p.v, p.n, p.t = sculpt(p, *p.box, p.voxel, p.tris)
-            p.j, p.w = skin_weights(p.v, p.skin, p.soft)
+            p.ready(); p.v, p.n, p.t = sculpt(p, *p.box, p.voxel * (1.4 if os.environ.get("SKETCH") else 1), p.tris, p.focus)
+            p.j, p.w = self.weigh(p, p.v)
             for sm in p.seams:
                 if sm["sewing"]: thread.sew(p, sm["raw"], p, closed=sm["closed"], **sm["sewing"])
         say("sculpted")
+        if os.environ.get("SKETCH"):  # Stop at the shapes, for a quick look.
+            tint = lambda p: np.array([np.asarray(c.get("base", c.get("ground"))) for c in self.cloths])[p.fabrics(p.v, p.n)]
+            at = np.cumsum([0] + [len(p.v) for p in parts]); TV, TN, TT, TC, TK = thread.mesh(); v = np.concatenate([p.v for p in parts] + [TV])
+            np.savez(os.environ["SKETCH"], v=v, n=np.concatenate([p.n for p in parts] + [TN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1]]), c=np.concatenate([tint(p) for p in parts] + [TC]),
+                     k=np.concatenate([p.jaw(p.v) if p.jaw else np.where(p.j == self.id("jaw"), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV))]), n0=len(parts[0].v))
+            say({i: len(p.t) for i, p in enumerate(parts)}); return
         count = 0; V, N, T, J, W, ID = [], [], [], [], [], []
         for i, p in enumerate(parts):
             V.append(p.v); N.append(p.n); T.append(p.t + count); J.append(p.j); W.append(p.w); ID.append(np.full(len(p.v), i)); count += len(p.v)
@@ -333,7 +347,8 @@ class Workshop:
         allv, allt = np.concatenate([V, TV]), np.concatenate([T, TT + len(V)])
         some = np.random.default_rng(5).choice(len(P), max(len(P) // 4, 1), replace=False)  # Shade changes slowly, so measure a quarter and blend.
         d_, i_ = cKDTree(P[some]).query(P, k=4, workers=-1); d_ = 1 / (d_ + 1e-4); open_ = (shade(P[some], unit(Nm * 0.5 + Ns)[some], allv, allt, rays=56)[i_] * d_).sum(1) / d_.sum(1)
-        felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "plain", "floral", "gingham", "spotted", "stripes")])
+        open_ = np.maximum(open_, np.array([p.lit for p in parts])[who])
+        felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "scan", "plain", "floral", "gingham", "spotted", "stripes")])
         wear = np.exp(-((near - 0.0062) / 0.0028) ** 2) * np.clip(0.35 + 0.8 * noise(P, 120, 80), 0, 1) * felted
         color = mix(color, color * 1.25 + 0.02, wear * 0.35) * (1 - 0.40 * felted * np.exp(-(near / 0.0021) ** 2))[:, None]
         bt = np.cross(Nm, Tm) * hand[:, None]
@@ -347,10 +362,37 @@ class Workshop:
         for i, k in enumerate(TK): owners.setdefault(k, []).append(i)
         for k, i in owners.items():
             if isinstance(k, str): TJ[i, 0], TW[i, 0] = self.id(k), 1
-            else: TJ[i], TW[i] = skin_weights(TV[i], k.skin, k.soft)
+            else: TJ[i], TW[i] = self.weigh(k, TV[i])
         dim = shade(TV + TN * 0.001, TN, allv, allt, rays=24, far=0.05)
-        surfaces = [dict(name="cloth", v=V, n=N, t=T, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1)),
-                    dict(name="thread", v=TV, n=TN, t=TT, j=TJ, w=TW, c=np.concatenate([TC * (0.45 + 0.55 * dim)[:, None], np.ones((len(TV), 1))], 1))]
+        TCOL = np.concatenate([TC * (0.45 + 0.55 * dim)[:, None], np.ones((len(TV), 1))], 1)
+        part_of = {id(p): i for i, p in enumerate(parts)}; TID = np.array([-1 if isinstance(k, str) else part_of[id(k)] for k in TK])
+        flagged = lambda P, own: np.array(sum((np.where(own == i, p.face(P), False).astype(int) for i, p in enumerate(parts) if p.face), np.zeros(len(P), int)), bool)
+        VF, TF = flagged(V, ID), flagged(TV, TID); red = blush(V) if blush else np.zeros(len(V))
+        if shut:
+            jaw, a = self.id(shut[0]), shut[1]; c, s_ = np.cos(a), np.sin(a); R = np.array([[1, 0, 0], [0, c, -s_], [0, s_, c]]); h = self.at(shut[0])
+            for P_, dirs, j_, w_ in ((V, (N, TAN), J, W), (TV, (TN,), TJ, TW)):
+                k = np.where(j_ == jaw, w_, 0).sum(1)[:, None]; P_ += k * ((P_ - h) @ R.T + h - P_)
+                for D in dirs: D[:] = unit(D + k * (D @ R.T - D))
+        def shapes(P_, N_, j_, w_, own, tris):
+            """Pushes and turned normals for each face shape, on whatever follows the jaw."""
+            jaw = self.id(shut[0]); live = np.isin(own, [i for i, p in enumerate(parts) if p.jaw]); k = np.where(j_ == jaw, w_, 0).sum(1)
+            _, weld = np.unique(np.round(P_ * 1e5).astype(np.int64), axis=0, return_inverse=True); weld = weld.ravel(); first = np.zeros(weld.max() + 1, int); first[weld] = np.arange(len(weld)); base = mesh_normals(P_[first], weld[tris])[weld]
+            out = {}
+            for name, d in morphs(P_, N_, k).items():
+                d = d * live[:, None]; m = mesh_normals((P_ + d)[first], weld[tris])[weld]; m = unit(N_ + m - base) - N_; out[name] = (d, m)
+            return out
+        def pieces(name, tris, face, **arrays):
+            """Splits a surface into the face, which has shapes, and the rest."""
+            on = face[tris].any(1); own = arrays.pop("own"); done = []
+            for mesh, pick in (("Body", tris[~on]), ("Face", tris[on])):
+                if not len(pick): continue
+                keep = np.unique(pick); back = np.zeros(len(face), int); back[keep] = np.arange(len(keep)); part = {k: v[keep] for k, v in arrays.items()}
+                if mesh == "Face" and morphs: part["morphs"] = shapes(part["v"], part["n"], part["j"], part["w"], own[keep] if own is not TID else TID[keep], back[pick])
+                done.append(dict(name=name, mesh=mesh, t=back[pick], **part))
+            return done
+        surfaces = pieces("cloth", T, VF, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **({"c": np.stack([red, red * 0, red * 0, red * 0 + 1], 1)} if blush else {}))
+        surfaces += pieces("thread", TT, TF, own=TID, v=TV, n=TN, j=TJ, w=TW, c=TCOL)
+        surfaces.sort(key=lambda s: s["mesh"])
         if self.plume_count:
             q = {k: np.concatenate(v) for k, v in self.plumes.items()}
             j, w = np.zeros((len(q["v"]), 4), np.uint16), np.zeros((len(q["v"]), 4), np.float32); j[:, 0], w[:, 0] = q["j"], 1
@@ -369,6 +411,7 @@ class Print:
         self.c, self.seed, k = cloth, seed, cloth["kind"]
         self.spots = None
         self.curls = None
+        self.laid = None if k != "scan" else cloth["swatch"].lay(P, N, cloth["gap"], seed)
         if k in ("felt", "plain", "wool"): self.lay_curls(P, N, {"felt": 260, "plain": 60, "wool": 90}[k])
         if k == "floral": self.scatter(P, N, 0.0185)
         elif k == "felt" and cloth["dot"] is not None: self.scatter(P, N, 0.040)
@@ -422,6 +465,11 @@ class Print:
         c, k = self.c, self.c["kind"]; soft = 0.0011
         if k == "wood":
             return np.zeros(len(P)) if only_height else (np.tile(c["base"], (len(P), 1)), np.zeros(len(P)))
+        if k == "scan":
+            w = c["swatch"]
+            h = 0.0011 * w(P, N, self.laid, True)
+            if only_height: return h
+            C = 1 + (w(P, N, self.laid) - 1) * c["mottle"]; return c["base"] * np.clip(C, 0.05, 3) * (1 + 0.10 * fbm(P, 7, 40, 3))[:, None], h
         cotton_ = k in ("floral", "gingham", "spotted", "stripes")
         h = (0.00020 * noise(P, 700, 70) + 0.00026 * noise(P, 330, 71) + 0.00032 * noise(P, 150, 72)) * (0.4 if cotton_ else 1.0)
         s = None

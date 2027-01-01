@@ -76,6 +76,11 @@ func _initialize():
 
 
 func _studio():
+	light(root)
+
+
+## The studio's lights and paper. Other tools borrow them.
+static func light(root: Window) -> void:
 	var world := WorldEnvironment.new()
 	var e := Environment.new()
 	world.environment = e
@@ -101,17 +106,17 @@ func _studio():
 	paper.visible = not OS.get_cmdline_user_args().has("cutout")
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var key := _light(Vector3(-48, -38, 0), "fff0dc", 0.9)
+	var key := _light(root, Vector3(-48, -38, 0), "fff0dc", 0.9)
 	key.shadow_enabled = true
 	key.shadow_opacity = 0.48
 	key.shadow_normal_bias = 1.6
 	key.shadow_blur = 2.0
 	key.directional_shadow_max_distance = 14.0
-	_light(Vector3(-10, 42, 0), "edf3ff", 0.18)
-	_light(Vector3(-32, 150, 0), "ffe2bb", 0.53)
+	_light(root, Vector3(-10, 42, 0), "edf3ff", 0.18)
+	_light(root, Vector3(-32, 150, 0), "ffe2bb", 0.53)
 
 
-func _light(angle: Vector3, tint: String, energy: float) -> DirectionalLight3D:
+static func _light(root: Window, angle: Vector3, tint: String, energy: float) -> DirectionalLight3D:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = angle
 	light.light_color = Color(tint)
@@ -120,7 +125,7 @@ func _light(angle: Vector3, tint: String, energy: float) -> DirectionalLight3D:
 	return light
 
 
-func _wash(center: Color, edge: Color) -> GradientTexture2D:
+static func _wash(center: Color, edge: Color) -> GradientTexture2D:
 	var fade := Gradient.new()
 	fade.colors = PackedColorArray([center, edge])
 	fade.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC

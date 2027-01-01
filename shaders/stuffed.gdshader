@@ -9,6 +9,8 @@ uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
 uniform float relief = 0.9;
 uniform float halo = 0.34;
 uniform float grain = 0.8;
+// Pink on her cheeks. The places are painted in the vertices.
+uniform float blush = 0.0;
 
 void fragment() {
 	vec3 orm = texture(orm_map, UV).rgb;
@@ -18,6 +20,8 @@ void fragment() {
 	float fine = texture(fibers, UV * 7.8 + 0.35).r;
 	float hair = wool.r - 0.5 + (fine - 0.5) * 0.8;
 	base *= max(0.0, 1.0 + grain * orm.b * hair);
+
+	base = mix(base, base * vec3(1.6, 0.55, 0.62) + vec3(0.30, 0.03, 0.05), smoothstep(0.05, 0.75, COLOR.r) * blush * 0.9);
 
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	base += (base * 0.65 + 0.075) * rim * rim * rim * halo * orm.b;

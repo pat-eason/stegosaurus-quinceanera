@@ -1,0 +1,53 @@
+extends SceneTree
+## Estela in the two poses of her round 1 outfit art, from the same angles.
+## godot --path . --fixed-fps 12 --script res://tools/outfit_pair.gd -- <folder> [front|side|face|back] [bare]
+
+const SHOTS := {
+	# Where the camera stands round her in degrees, how high, field of view, where it looks, and how wide.
+	"front": [-34.0, 9.0, 13.2, Vector3(0.0, 0.55, 0.05)],
+	"side": [-74.0, 8.0, 13.2, Vector3(0.0, 0.55, 0.12)],
+	"face": [-20.0, 4.0, 5.2, Vector3(0.0, 0.76, -0.48)],
+	"back": [-150.0, 12.0, 13.2, Vector3(0.0, 0.55, 0.12)],
+	"right": [70.0, 8.0, 13.2, Vector3(0.0, 0.55, 0.12)],
+}
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	root.msaa_3d = Viewport.MSAA_4X
+	root.scaling_3d_scale = 2.0 if args.has("fine") else 1.0
+	load("res://tools/girl_studio.gd").light(root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.current = true
+	await process_frame
+	var girl := Estela.new()
+	girl.posing = true
+	girl.gown = not args.has("bare")
+	root.add_child(girl)
+	RenderingServer.render_loop_enabled = false # Needs --fixed-fps.
+	for shot: String in SHOTS:
+		if args.size() > 1 and not args.has(shot):
+			continue
+		var s: Array = SHOTS[shot]
+		var turn := deg_to_rad(s[0])
+		var away := Vector3(0, 0, -7.5).rotated(Vector3.RIGHT, deg_to_rad(s[1])).rotated(Vector3.UP, -turn)
+		cam.position = s[3] + away
+		cam.look_at(s[3])
+		cam.fov = s[2]
+		girl.hold = {}
+		if not args.has("plain"):
+			girl.face.mood = "delighted"
+			match shot:
+				"front", "face":
+					girl.hold = {"leg_fr": Vector3(0.85, 0, -0.10), "neck2": Vector3(0.0, 0.16, 0.10), "head": Vector3(-0.05, 0.20, 0.14)}
+				"side":
+					girl.hold = {"neck2": Vector3(0.0, 0.10, 0.0), "head": Vector3(0.0, 0.20, 0.0)}
+		girl.look_at_point(cam.position)
+		for i in 16: await process_frame
+		RenderingServer.render_loop_enabled = true
+		for i in 3: await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [args[0], shot])
+		RenderingServer.render_loop_enabled = false
+	quit()

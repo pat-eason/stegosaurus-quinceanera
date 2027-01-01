@@ -1,0 +1,185 @@
+class_name Face
+extends Node
+## Works a sculpted face: lips, cheeks, furrows, brows, lids and pupils. Give it
+## a mood, or a line to say, and it does the small things by itself: blinks,
+## darting eyes, brows that jump with the voice.
+##
+## The shapes are cut in art/<name>.py. Lids and brows are bones: lid_l, under_l,
+## brow_l, brow_in_l, brow_out_l and the same with _r.
+
+## Each mood names only what differs from a blank face. Keys without _l or _r
+## move both sides. up, inner and outer lift the brows, lid and under close the
+## lids, pupil is its size, jaw opens her mouth.
+const MOODS := {
+	&"rest": {"smile": 0.75, "cheek": 0.15, "lid": 0.16},
+	&"happy": {"smile": 0.85, "cheek": 0.55, "under": 0.18, "up": 0.25},
+	&"apologetic": {"smile_l": 0.42, "frown_r": 0.30, "inner": 0.95, "outer": -0.45, "furrow": 0.45, "raise": 0.35, "lid": 0.20, "under": 0.10, "press": 0.35, "look": Vector2(0.0, -0.30)},
+	&"embarrassed": {"smile_r": 0.55, "frown_l": 0.22, "press": 0.6, "cheek": 0.55, "blush": 1.0, "inner": 0.8, "outer": -0.35, "raise": 0.30, "lid": 0.22, "under": 0.25, "look": Vector2(0.85, -0.25)},
+	&"hopeful": {"smile": 0.75, "cheek": 0.35, "jaw": 0.16, "inner": 0.65, "up": 0.75, "raise": 0.45, "lid": -0.1, "pupil": 1.12, "look": Vector2(0.15, 0.80)},
+	&"delighted": {"smile": 1.0, "cheek": 0.85, "wide": 0.45, "jaw": 0.80, "up": 0.95, "raise": 0.35, "under": 0.15, "pupil": 1.12},
+	&"startled": {"pucker": 0.75, "jaw": 0.42, "up": 1.3, "raise": 1.0, "lid": -0.3, "pupil": 0.55},
+	&"sad": {"frown": 0.85, "lip_down": 0.10, "chin": 0.9, "inner": 1.1, "outer": -0.65, "furrow": 0.6, "raise": 0.45, "lid": 0.38, "look": Vector2(0.0, -0.45)},
+	&"laughing": {"smile": 1.0, "cheek": 1.0, "wide": 0.55, "jaw": 0.95, "lid": 0.96, "under": 0.75, "up": 0.7, "scrunch": 0.6},
+	&"cross": {"frown": 0.5, "press": 0.55, "up": -0.55, "inner": -0.75, "outer": 0.25, "furrow": 1.0, "scrunch": 0.4, "lid": 0.30, "under": 0.25},
+}
+## What her mouth does for each sound. The mood shows through underneath.
+const SOUNDS := {
+	"m": {"press": 1.0, "jaw": 0.0},
+	"f": {"bite": 0.9, "lip_up": 0.55, "jaw": 0.06},
+	"e": {"wide": 0.85, "jaw": 0.26, "lip_up": 0.25, "lip_down": 0.3},
+	"a": {"jaw": 0.72, "lip_up": 0.2},
+	"o": {"pucker": 0.62, "jaw": 0.50},
+	"u": {"pucker": 1.0, "jaw": 0.24},
+	"s": {"wide": 0.35, "jaw": 0.10, "lip_up": 0.3, "lip_down": 0.35},
+	" ": {"jaw": 0.02},
+}
+const LETTERS := {"b": "m", "m": "m", "p": "m", "f": "f", "v": "f", "e": "e", "i": "e", "y": "e", "a": "a", "h": "a", "o": "o", "u": "u", "w": "u", "q": "u"}
+## How far her jaw swings when it is fully open, and how lids turn to close.
+const JAW := 0.36
+const LID := deg_to_rad(84.0)
+const UNDER := deg_to_rad(66.0)
+
+var mood := &"rest"
+## Mixes a second mood in, from 0 to 1.
+var also := &"rest"
+var also_amount := 0.0
+## Adds to any key by hand, for photos.
+var hold := {}
+## Where her eyes point: a place in the world, or INF to follow the mood.
+var watching := Vector3.INF
+
+var _owner: Relative
+var _mesh: Array[MeshInstance3D] = []
+var _eyes: Array[GooglyEye] = []
+var _axes: Array[Vector3] = []
+var _now := {}
+var _speech: Array[String] = []
+var _spoken := 0.0
+var _voice := 0.0
+var _clock := 0.0
+var _blink_in := 1.4
+var _blink := 0.0
+var _dart := Vector2.ZERO
+var _dart_in := 0.7
+var _luck := RandomNumberGenerator.new()
+
+
+## ways: where each eye faces on her head, left then right.
+func setup(owner: Relative, ways: Array[Vector3]) -> void:
+	_owner = owner
+	_eyes = owner.eyes
+	_luck.seed = 7
+	for body in owner.skeleton.get_children():
+		if body is MeshInstance3D and body.name.begins_with("Face"):
+			_mesh.append(body)
+	for way in ways:
+		_axes.append(Vector3.UP.cross(way).normalized())
+
+
+## Moves her mouth through a line. Returns how many seconds it takes.
+func say(line: String, seconds := 0.0) -> float:
+	_speech.clear()
+	var last := ""
+	for letter in line.to_lower():
+		var sound := " " if letter in " .,!?" else String(LETTERS.get(letter, "s"))
+		if sound == last:
+			continue
+		last = sound
+		_speech.append(sound)
+		if letter in ".!?":
+			_speech.append_array([" ", " "])
+	_spoken = 0.0
+	_voice = _speech.size() / seconds if seconds > 0.0 else 11.0
+	return _speech.size() / _voice
+
+
+func is_talking() -> bool:
+	return _spoken * _voice < _speech.size()
+
+
+func _want(key: String) -> float:
+	var both := key.trim_suffix("_l").trim_suffix("_r")
+	var value := 0.0
+	for pair: Array in [[mood, 1.0 - also_amount], [also, also_amount]]:
+		var set_: Dictionary = MOODS[pair[0]]
+		value += float(set_.get(key, set_.get(both, 1.0 if key == "pupil" else 0.0))) * pair[1]
+	return value
+
+
+func act(delta: float) -> void:
+	_clock += delta
+	var goal := {}
+	for key: String in ["smile_l", "smile_r", "frown_l", "frown_r", "cheek_l", "cheek_r", "wide", "pucker", "lip_up", "lip_down", "press", "bite", "furrow", "raise", "scrunch", "chin", "puff",
+			"jaw", "lid_l", "lid_r", "under_l", "under_r", "up_l", "up_r", "inner_l", "inner_r", "outer_l", "outer_r", "blush", "pupil"]:
+		goal[key] = _want(key)
+	var accent := 0.0
+	if is_talking():
+		var at := int(_spoken * _voice)
+		var sound: Dictionary = SOUNDS[_speech[at]]
+		_spoken += delta
+		for key: String in ["wide", "pucker", "press", "bite", "lip_up", "lip_down", "chin"]:
+			goal[key] = goal[key] * 0.25 + sound.get(key, 0.0)
+		for key: String in ["smile_l", "smile_r", "frown_l", "frown_r"]:
+			goal[key] *= 1.0 - 0.45 * clampf(sound.get("pucker", 0.0) + sound.get("press", 0.0) * 0.4, 0.0, 1.0)
+		goal.jaw = sound.jaw * (0.9 + 0.35 * sin(_clock * 3.1)) + goal.jaw * 0.12
+		accent = maxf(0.0, sin(_clock * 4.3) * sin(_clock * 1.7 + 1.0))
+		goal.up_l += accent * 0.55
+		goal.up_r += accent * 0.55
+		goal.raise += accent * 0.35
+	# Blink every few seconds, sometimes twice, and more while she talks.
+	_blink_in -= delta * (1.5 if is_talking() else 1.0)
+	if _blink_in <= 0.0:
+		_blink = 0.20
+		_blink_in = 0.32 if _luck.randf() < 0.18 else _luck.randf_range(1.8, 4.6)
+	var shut := 0.0
+	if _blink > 0.0:
+		_blink -= delta
+		shut = 1.0
+	for side: String in ["_l", "_r"]:
+		goal["lid" + side] = maxf(goal["lid" + side], shut * 0.98)
+		goal["under" + side] = maxf(goal["under" + side], shut * 0.35)
+	for key: String in goal:
+		var quick := 30.0 if key.begins_with("lid") or key.begins_with("under") else 24.0 if is_talking() and key in ["jaw", "wide", "pucker", "press", "bite", "lip_up", "lip_down"] else 11.0
+		_now[key] = lerpf(_now.get(key, goal[key]), goal[key], 1.0 - exp(-quick * delta))
+	_show()
+	# Eyes dart to a new spot now and then, and never drift.
+	_dart_in -= delta
+	if _dart_in <= 0.0:
+		_dart = Vector2(_luck.randf_range(-0.22, 0.22), _luck.randf_range(-0.10, 0.14))
+		_dart_in = _luck.randf_range(0.7, 2.4)
+	for i in _eyes.size():
+		var eye := _eyes[i]
+		var way := Vector2(MOODS[mood].get("look", Vector2.ZERO)).lerp(MOODS[also].get("look", Vector2.ZERO), also_amount) + _dart
+		eye.gaze = way + Vector2(0.36 if i == 0 else -0.36, 0.0) if watching == Vector3.INF else Vector2.INF
+		if watching != Vector3.INF:
+			eye.target = watching
+		eye.squeeze = _now.pupil + float(hold.get("pupil", 0.0))
+
+
+func _show() -> void:
+	var value := func(key: String) -> float: return _now[key] + float(hold.get(key, hold.get(key.trim_suffix("_l").trim_suffix("_r"), 0.0)))
+	for mesh in _mesh:
+		for i in mesh.get_blend_shape_count():
+			var key := String(mesh.mesh.get_blend_shape_name(i))
+			if key in _now:
+				mesh.set_blend_shape_value(i, value.call(key))
+		for i in mesh.mesh.get_surface_count():
+			var mat := mesh.get_surface_override_material(i) as ShaderMaterial
+			if mat:
+				mat.set_shader_parameter(&"blush", value.call("blush"))
+	var bones := _owner.skeleton
+	_owner.turn("jaw", Vector3(0.055 * (1.0 - clampf(value.call("jaw") * 4.0, 0.0, 1.0)) - JAW * value.call("jaw"), 0, 0))
+	for i in 2:
+		var side: String = ["_l", "_r"][i]
+		var out := -1.0 if i == 0 else 1.0
+		bones.set_bone_pose_rotation(bones.find_bone("lid" + side), Quaternion(_axes[i], LID * value.call("lid" + side)))
+		bones.set_bone_pose_rotation(bones.find_bone("under" + side), Quaternion(_axes[i], -UNDER * value.call("under" + side)))
+		var up: float = value.call("up" + side)
+		var inner: float = value.call("inner" + side)
+		var outer: float = value.call("outer" + side)
+		_owner.shift("brow" + side, Vector3(0, 0.013 * up, 0.007 * up))
+		_owner.turn("brow" + side, Vector3(0, 0, (inner - outer) * -0.16 * out))
+		_owner.shift("brow_in" + side, Vector3(-0.004 * out * maxf(-inner, 0.0), 0.017 * inner, 0))
+		_owner.turn("brow_in" + side, Vector3(0, 0, inner * -0.40 * out))
+		_owner.shift("brow_out" + side, Vector3(0, 0.014 * outer, 0))
+		_owner.turn("brow_out" + side, Vector3(0, 0, outer * 0.35 * out))
