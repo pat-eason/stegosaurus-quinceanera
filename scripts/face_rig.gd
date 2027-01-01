@@ -150,7 +150,7 @@ func act(delta: float) -> void:
 	for i in _eyes.size():
 		var eye := _eyes[i]
 		var way := Vector2(MOODS[mood].get("look", Vector2.ZERO)).lerp(MOODS[also].get("look", Vector2.ZERO), also_amount) + _dart
-		eye.gaze = way + Vector2(0.52 if i == 0 else -0.52, 0.0) if watching == Vector3.INF else Vector2.INF
+		eye.gaze = way + Vector2(0.56 if i == 0 else -0.56, 0.0) if watching == Vector3.INF else Vector2.INF
 		if watching != Vector3.INF:
 			eye.target = watching
 		eye.squeeze = _now.pupil + float(hold.get("pupil", 0.0))
@@ -168,7 +168,7 @@ func _show() -> void:
 			if mat:
 				mat.set_shader_parameter(&"blush", value.call("blush"))
 	var bones := _owner.skeleton
-	_owner.turn("jaw", Vector3(0.072 * (1.0 - clampf(value.call("jaw") * 4.0, 0.0, 1.0)) - JAW * value.call("jaw"), 0, 0))
+	_owner.turn("jaw", Vector3(-JAW * value.call("jaw"), 0, 0))
 	for i in 2:
 		var side: String = ["_l", "_r"][i]
 		var out := -1.0 if i == 0 else 1.0

@@ -44,13 +44,13 @@ func _ready() -> void:
 	finish_bones()
 	var head := holder_at_origin("head")
 	for side: int in [-1, 1]:
-		add_eye(head, Vector3(0.08134 * side, 0.79955, -0.5476), 0.0486, Vector3(0.03, -0.30 * side, 0), 1.0)
+		add_eye(head, Vector3(0.083328 * side, 0.805504, -0.609088), 0.050592, Vector3(0, -0.10 * side, 0), 1.0)
 	flop("tail2", "tail4", 0.16, 3.4, 0.35, 0.10, SkeletonModifier3D.BONE_DIRECTION_PLUS_Z)
 	for i in PLATES:
 		flop("plate%d" % i, "plate%d" % i, 0.2, 3.6, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	merge_parts()
 	add_child(face)
-	face.setup(self, [Vector3(-0.30, 0.03, -0.95), Vector3(0.30, 0.03, -0.95)])
+	face.setup(self, [Vector3(-0.10, 0, -0.995), Vector3(0.10, 0, -0.995)])
 	gown = gown
 
 

@@ -295,6 +295,7 @@ class Workshop:
         for i, p in enumerate(parts):
             V.append(p.v); N.append(p.n); T.append(p.t + count); J.append(p.j); W.append(p.w); ID.append(np.full(len(p.v), i)); count += len(p.v)
         V, N, T, J, W, ID = (np.concatenate(k) for k in (V, N, T, J, W, ID))
+        offsets = np.cumsum([0] + [len(p.v) for p in parts])
         keep, T, UV = unwrap(V, N, T, SIZE)
         V, N, J, W, ID = V[keep], N[keep], J[keep], W[keep], ID[keep]
         TAN, HAND = tangents(V, N, UV, T)
@@ -313,7 +314,13 @@ class Workshop:
                 if p.wrap: flat[w] = p.wrap(P[w])
                 for q in p.patches:
                     d, u, v, _ = q["inside"](P[w]); k = d < 0.004; flat[w[k]] = np.stack([u[k], v[k]], 1)
-            kind[w] = p.fabrics(P[w], Nm[w])
+            if hasattr(p, "pattern"):
+                # Interpolate pattern coordinates on a hand-modelled surface, even
+                # where two layers of cloth touch (e.g. a closed mouth).
+                corners = keep[f[w]] - offsets[i]
+                kind[w] = p.paint((p.pattern[corners] * b[w]).sum(1))
+            else:
+                kind[w] = p.fabrics(P[w], Nm[w])
         say("texels", len(P))
         color, rough, fuzz, lift = np.zeros((len(P), 3)), np.full(len(P), 0.95), np.ones(len(P)), np.zeros(len(P))
         tx, ty, _ = frame(Ns); e = 0.0004
@@ -373,24 +380,30 @@ class Workshop:
             for P_, dirs, j_, w_ in ((V, (N, TAN), J, W), (TV, (TN,), TJ, TW)):
                 k = np.where(j_ == jaw, w_, 0).sum(1)[:, None]; P_ += k * ((P_ - h) @ R.T + h - P_)
                 for D in dirs: D[:] = unit(D + k * (D @ R.T - D))
-        def shapes(P_, N_, j_, w_, own, tris):
+        def shapes(P_, N_, j_, w_, own, tris, source):
             """Pushes and turned normals for each face shape, on whatever follows the jaw."""
-            jaw = self.id(shut[0]); live = np.isin(own, [i for i, p in enumerate(parts) if p.jaw]); k = np.where(j_ == jaw, w_, 0).sum(1)
+            jaw = self.id(shut[0] if shut else "jaw"); live = np.isin(own, [i for i, p in enumerate(parts) if p.jaw]); k = np.where(j_ == jaw, w_, 0).sum(1)
             _, weld = np.unique(np.round(P_ * 1e5).astype(np.int64), axis=0, return_inverse=True); weld = weld.ravel(); first = np.zeros(weld.max() + 1, int); first[weld] = np.arange(len(weld)); base = mesh_normals(P_[first], weld[tris])[weld]
             out = {}
             for name, d in morphs(P_, N_, k).items():
-                d = d * live[:, None]; m = mesh_normals((P_ + d)[first], weld[tris])[weld]; m = unit(N_ + m - base) - N_; out[name] = (d, m)
+                d = d * live[:, None]
+                if source is not None:
+                    for i, p in enumerate(parts):
+                        if hasattr(p, "targets") and name in p.targets:
+                            selected = own == i
+                            d[selected] = p.targets[name][source[selected] - offsets[i]]
+                m = mesh_normals((P_ + d)[first], weld[tris])[weld]; m = unit(N_ + m - base) - N_; out[name] = (d, m)
             return out
-        def pieces(name, tris, face, **arrays):
+        def pieces(name, tris, face, source=None, **arrays):
             """Splits a surface into the face, which has shapes, and the rest."""
             on = face[tris].any(1); own = arrays.pop("own"); done = []
             for mesh, pick in (("Body", tris[~on]), ("Face", tris[on])):
                 if not len(pick): continue
                 keep = np.unique(pick); back = np.zeros(len(face), int); back[keep] = np.arange(len(keep)); part = {k: v[keep] for k, v in arrays.items()}
-                if mesh == "Face" and morphs: part["morphs"] = shapes(part["v"], part["n"], part["j"], part["w"], own[keep] if own is not TID else TID[keep], back[pick])
+                if mesh == "Face" and morphs: part["morphs"] = shapes(part["v"], part["n"], part["j"], part["w"], own[keep], back[pick], source[keep] if source is not None else None)
                 done.append(dict(name=name, mesh=mesh, t=back[pick], **part))
             return done
-        surfaces = pieces("cloth", T, VF, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **({"c": np.stack([red, red * 0, red * 0, red * 0 + 1], 1)} if blush else {}))
+        surfaces = pieces("cloth", T, VF, source=keep, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **({"c": np.stack([red, red * 0, red * 0, red * 0 + 1], 1)} if blush else {}))
         surfaces += pieces("thread", TT, TF, own=TID, v=TV, n=TN, j=TJ, w=TW, c=TCOL)
         surfaces.sort(key=lambda s: s["mesh"])
         if self.plume_count:
