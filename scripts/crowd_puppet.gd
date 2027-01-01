@@ -66,6 +66,7 @@ func _build() -> void:
 	for side: int in [-1, 1]:
 		var short := 0.66 if look.name == "rex" else 1.0
 		chain("arm%d_" % side, "chest", [Vector3(0.158 * side * wide, 0.525, -0.02), Vector3(0.226 * side * wide, 0.525 - 0.118 * short, -0.045)])
+		bone("foot%d" % side, "hips", Vector3(0.10 * side * wide, 0.05, -0.03))
 	finish_bones()
 
 	_open_shelf()
@@ -78,8 +79,8 @@ func _build() -> void:
 		_sculpt("arm", SKIN, arm, 0, side)
 		for outfit in [1, 3, 4]:
 			_sculpt("sleeve", SLEEVE, [arm[0]], outfit, side)
-		_sculpt("foot", SHOE, ["hips"], 0, side)
-		_sculpt("nails", NAIL, ["hips"], 0, side)
+		_sculpt("foot", SHOE, ["foot%d" % side], 0, side)
+		_sculpt("nails", NAIL, ["foot%d" % side], 0, side)
 		_add(arm[0], _ball(6), BUTTON, Vector3(0.172 * side * wide, 0.535, -0.088),
 			Vector3(0.030, 0.030, 0.016), Vector3(12, -24 * side, 0), Color("ebac48"))
 		flop(arm[0], arm[1], 0.1, 1.6, 0.25, 0.12, SkeletonModifier3D.BONE_DIRECTION_MINUS_Y)
@@ -392,6 +393,8 @@ func _play(act: int, i: int) -> void:
 	var lift := 0.0
 	var slide := Vector3.ZERO
 	var lean := Vector3.ZERO
+	var squash := 1.0
+	var feet := {-1: Vector3.ZERO, 1: Vector3.ZERO} # How far each is off its spot on the floor.
 	turn("chest", Vector3.ZERO)
 	turn("tail1", Vector3.ZERO)
 	match act:
@@ -421,19 +424,30 @@ func _play(act: int, i: int) -> void:
 			turn("arm1_1", Vector3(1.2 + 0.45 * sin(beat * 3.0), 0, 0.4))
 			turn("arm1_2", Vector3(0.7, 0, 0))
 			turn("jaw", Vector3(-0.42 if i % 4 < 2 and i < 16 else -0.05, 0, 0))
-		Act.DANCE:
-			lean = Vector3(0, sin(beat * 2.0) * 0.4, sin(beat * 2.0) * 0.16)
-			slide = Vector3(sin(beat * 2.0) * 0.05, 0, 0)
-			lift = absf(sin(beat * 2.0)) * 0.05
-			_bend_neck(Vector3(-0.05, 0, -sin(beat * 2.0) * 0.45))
-			_arms(0.9, 0.5, 0.9, sin(beat * 2.0) * 0.7)
+		Act.DANCE: # The same step as the family: knees give, one foot up, shoulders against the hips.
+			var step := sin(beat * 2.0)
+			var give := 0.5 + 0.5 * cos(beat * 4.0)
+			lean = Vector3(0, step * 0.20, -step * 0.10)
+			slide = Vector3(step * 0.060, 0, 0)
+			lift = -0.030 * give
+			squash = 1.0 - 0.06 * give + 0.03 * absf(step)
+			feet[-1].y = 0.055 * pow(maxf(step, 0.0), 2.0)
+			feet[1].y = 0.055 * pow(maxf(-step, 0.0), 2.0)
+			turn("chest", Vector3(0, -step * 0.34, step * 0.24))
+			turn("tail1", Vector3(0, 0.45 * sin(beat * 2.0 - 0.9), 0))
+			_bend_neck(Vector3(-0.05 + 0.10 * cos(beat * 4.0 - 0.7), 0, -0.34 * sin(beat * 2.0 - 0.8)))
+			_arms(0.9, 0.5, 0.9, sin(beat * 2.0 - 0.5) * 0.7)
 			turn("jaw", Vector3(-0.3, 0, 0))
-		Act.CHEER:
-			lift = HOP[i % 6] * 0.15
+		Act.CHEER: # Down, up, a moment of nothing, and down harder than they meant to.
+			var at := i % 6
+			lift = [-0.045, 0.070, 0.150, 0.155, 0.080, -0.055][at]
+			squash = [0.90, 1.10, 1.05, 1.0, 1.05, 0.84][at]
 			var way := 1.0 if i % 12 < 6 else -1.0
-			lean = Vector3(0.05, 0, 0.12 * way * HOP[i % 6])
-			_bend_neck(Vector3(0.18, 0, 0.2 * way))
-			_arms(2.6 - 0.5 * HOP[i % 6], 0.0, 0.0)
+			lean = Vector3([-0.14, 0.10, 0.08, 0.04, 0.0, -0.18][at], 0, 0.10 * way * HOP[at])
+			for side: int in [-1, 1]:
+				feet[side] = Vector3(0.02 * side, [0.0, 0.035, 0.120, 0.150, 0.095, 0.0][at] + (0.02 if side == way and at in [2, 3] else 0.0), 0)
+			_bend_neck(Vector3([-0.10, -0.12, 0.10, 0.22, 0.26, 0.02][at], 0, 0.2 * way * [0.2, 0.5, 0.9, 1.0, 0.8, 0.4][at]))
+			_arms([1.5, 1.7, 2.3, 2.7, 2.9, 2.5][at], 0.0, 0.0)
 			turn("jaw", Vector3(-0.65, 0, 0))
 		Act.DOZE:
 			var nod := i / 17.0 if i < 18 else 0.0 # Sinks, sinks, wakes up.
@@ -475,4 +489,13 @@ func _play(act: int, i: int) -> void:
 			turn("arm-1_2", Vector3(0.2, 0, 1.32))
 			turn("jaw", Vector3(-0.75 + 0.3 * shake, 0, 0))
 	turn("hips", lean)
-	skeleton.set_bone_pose_position(0, _rest["hips"] + slide + Vector3.UP * lift)
+	var hips := Transform3D(Basis.from_euler(lean).scaled_local(Vector3(1.0 / sqrt(squash), squash, 1.0 / sqrt(squash))), _rest["hips"] + slide + Vector3.UP * lift)
+	skeleton.set_bone_pose_scale(0, hips.basis.get_scale())
+	skeleton.set_bone_pose_position(0, hips.origin)
+	for side: int in [-1, 1]: # The feet stay on the floor whatever the rest is up to, unless they've fainted.
+		var foot := "foot%d" % side
+		var id := skeleton.find_bone(foot)
+		var local := Transform3D(Basis.IDENTITY, _rest[foot] - _rest["hips"])
+		if act != Act.FAINT:
+			local = hips.affine_inverse() * Transform3D(Basis.IDENTITY, _rest[foot] + feet[side])
+		skeleton.set_bone_pose(id, local)

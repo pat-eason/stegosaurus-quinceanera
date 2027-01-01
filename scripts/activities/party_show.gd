@@ -318,6 +318,11 @@ func _twirl(victim: StringName, take: int) -> void:
 			Vector2(40, 36), 1.0, {"loose": 0.25, "focus": func(_t: float) -> Vector3: return tip.call()})
 	for i in 11:
 		_watched = tip.call()
+		if struck is Guest: # The eyes, then the head, then the shoulders, and the hips want to leave.
+			var there: Vector3 = tip.call() - struck.position
+			var look := clampf(angle_difference(struck.rotation.y, atan2(-there.x, -there.z)), -1.1, 1.1)
+			struck.gesture({"neck": Vector3(0.05, look * 0.55, 0), "head": Vector3(0, look * 0.45, 0), "chest": Vector3(0, look * 0.25, 0) + _bent(struck, there, -0.02 * i),
+				"hips_at": Vector3(0, -0.004 * i, 0)})
 		if not await _beat(0.09, take):
 			return
 	if filmed: # The camera comes closer as the lens opens, so the room falls away.
@@ -325,6 +330,10 @@ func _twirl(victim: StringName, take: int) -> void:
 		if not await _beat(0.3, take):
 			return
 	struck.boing(-3.0) # Oh. Oh no.
+	if struck is Guest: # Everything that can get away from it does, except the feet.
+		struck.gesture({"hips_at": Vector3(0, -0.085, 0), "chest": _bent(struck, -toward, -0.34), "neck": _bent(struck, -toward, -0.28), "head": Vector3(0.1, 0, 0),
+			"arm1_1": Vector3(1.5, 0, 0.7), "arm-1_1": Vector3(1.5, 0, -0.7), "arm1_2": Vector3(0.9, 0, 0), "arm-1_2": Vector3(0.9, 0, 0)})
+		struck.shove(toward * 1.2)
 	Sounds.play(&"gasp")
 	if not await _beat(0.62 if filmed else 0.34, take):
 		return
@@ -371,6 +380,9 @@ func _twirl(victim: StringName, take: int) -> void:
 		(guest.puppet() as Primo).flung = true
 	_flying = guest
 	guest.carried = true
+	# His middle goes first. Head, hands and feet stay behind, folded round her tail.
+	guest.gesture({"chest": _bent(guest, -out, 0.75), "neck": _bent(guest, -out, 0.70), "head": _bent(guest, -out, 0.45)})
+	guest.hold_feet(true)
 	guest.transform = _tumble(guest.position + out * 0.05, guest.basis * Basis.from_scale(Vector3(1.2, 0.75, 1.2)), out, 0.35)
 	if not await _beat(0.23, take):
 		return
@@ -400,6 +412,9 @@ func _twirl(victim: StringName, take: int) -> void:
 	_estela.striking = false
 	_tween(_estela).tween_property(_estela, "rotation:y", ceilf((contact - PI) / TAU) * TAU + PI, _secs(0.7)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	Sounds.play(&"boing", 1.3)
+	_ripple(guest.position, 1.2, [guest], 0.35)
+	guest.pedal(1.0)
+	guest.gesture({"chest": _bent(guest, out, 0.35), "neck": _bent(guest, out, 0.3)}) # And now they overtake him.
 	await _fly_to_punch(guest, take)
 
 
@@ -450,8 +465,11 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	Controls.buzz(1.0, 0.4)
 	_bowl.splash(1.0)
 	for piece: StringName in _nodes:
-		if _nodes[piece] != guest:
+		if _nodes[piece] != guest and not _nodes[piece] is Guest:
 			_nodes[piece].boing(-3.5)
+	_ripple(_bowl.position, 1.9, [guest], 0.7)
+	guest.gesture()
+	guest.pedal(1.5)
 	_estela.sorry = true
 	var guilt := atan2(_estela.position.x - to.x, _estela.position.z - to.z)
 	_tween(_estela).tween_property(_estela, "rotation:y", _estela.rotation.y + clampf(angle_difference(_estela.rotation.y, guilt), -0.85, 0.85), _secs(0.28)).set_trans(Tween.TRANS_SINE)
@@ -465,6 +483,8 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 		if not await _beat(0.085, take):
 			return
 	guest.visible = false
+	guest.pedal(0.0)
+	guest.hold_feet(false)
 	if filmed: # Everybody holds their breath, and so does she.
 		_bowl.screen_off(true)
 		_close_up(_estela, -_estela.global_basis.z + Vector3(0, 0, 0.35), Vector2(2.7, 2.35), Vector2(28, 27), 1.1, 0.74)
@@ -530,6 +550,8 @@ func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) 
 		guest.transform = _tumble(arc.call(t * 0.5), facing, way, lerpf(0.35, TAU, t)), 0.0, 1.0, _secs(0.42)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	if not await _beat(0.42, take):
 		return false
+	guest.gesture()
+	guest.pedal(0.35)
 	var top: Vector3 = arc.call(0.5)
 	var side := Vector3(way.z, 0, -way.x)
 	if side.z < 0.0:
@@ -562,6 +584,7 @@ func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) 
 	else:
 		guest.feel(Puppet.Mood.LIMP)
 		guest.look(&"startled")
+	guest.pedal(1.6)
 	Sounds.play(&"whistle")
 	film.speed(0.6)
 	return true
@@ -603,6 +626,8 @@ func _react_nearest(guest: Node3D) -> void:
 		var way := guest.position - best.position
 		_tween(best).tween_property(best, "rotation:y", lerp_angle(PI, atan2(-way.x, -way.z), 0.6), 0.25)
 		best.boing(3.0)
+		if best is Guest: # Leans in for a look.
+			best.gesture({"chest": Vector3(-0.28, 0, 0), "neck": Vector3(0.15, 0, 0), "hips_at": Vector3(0, -0.02, 0.03)})
 
 
 ## A faded cut-out of felt where somebody used to stand.
@@ -682,38 +707,56 @@ func _sneeze(who: StringName, take: int) -> void:
 	if filmed: # Closer and closer to that nose.
 		_close_up(guest, guest.global_basis * Vector3(-0.35, 0, -1), Vector2(2.3, 1.35), Vector2(30, 26), 1.7, 0.95)
 	for swell: float in [0.5, 1.0]:
+		# Up onto his toes, a bit more each time, and a little down in between.
+		guest.gesture({"hips_at": Vector3(0, 0.05 * swell, 0.02), "chest": Vector3(0.42 * swell, 0, 0), "head": Vector3(0.22 * swell, 0, 0), "foot1": Vector3(-0.5 * swell, 0, 0), "foot-1": Vector3(-0.5 * swell, 0, 0)})
+		guest.shove(-guest.global_basis.z.normalized() * -0.9 * swell)
 		Sounds.play(&"ah", 0.8 + swell * 0.4)
 		_tween(primo).tween_property(primo, "sneeze", swell, _secs(0.4))
 		guest.boing(2.0)
 		if not await _beat(0.62, take):
 			return
 	if filmed:
+		guest.gesture({"hips_at": Vector3(0, -0.01, 0), "chest": Vector3(0.14, 0, 0)})
 		if not await _beat(0.45, take): # Maybe it went away.
+			return
+		guest.gesture({"hips_at": Vector3(0, 0.04, 0.03), "chest": Vector3(0.5, 0, 0), "head": Vector3(0.3, 0, 0)}) # It did not.
+		if not await _beat(0.2, take):
 			return
 		_frame_on(points, 0.8, 2.6)
 		stage().film.hit()
 	primo.sneeze = -1.0
 	Sounds.play(&"achoo")
 	Controls.buzz(1.0, 0.3)
+	guest.gesture({"hips_at": Vector3(0, -0.07, 0.06), "tail1": Vector3(0.7, 0, 0)}) # The chest and neck are the sneeze's own.
 	guest.boing(-5.0)
 	vase.go_bald()
 	var here: Vector2i = plan[who]
+	var near: Array = [guest]
 	for piece in rules.pieces:
 		if piece == who or not plan[piece] in rules.beside(here) or not _nodes[piece] is Guest:
 			continue
-		var blown: Guest = _nodes[piece]
-		var away := (blown.position - guest.position).normalized()
-		blown.boing(-3.0)
-		_tween(blown).tween_property(blown, "position", blown.position + away * 0.85, _secs(0.4)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_tween(blown).tween_property(blown, "rotation:x", -0.35 * signf(away.z if absf(away.z) > 0.5 else 1.0), _secs(0.3))
-	var recoil := (guest.position - vase.position).normalized() * 0.4
-	if guest.position.y > 0.2: # Clean off his chair.
-		recoil *= 1.9
-		_tween(guest).tween_property(guest, "position:y", 0.0, _secs(0.5)).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	var back := _tween(guest).set_parallel()
-	for axis: String in ["x", "z"]:
-		back.tween_property(guest, "position:" + axis, guest.position[axis] + recoil[axis], _secs(0.35)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if not await _beat(1.1, take):
+		near.append(_nodes[piece])
+		_blown(_nodes[piece], (_nodes[piece].position - guest.position).normalized(), take)
+	_ripple(guest.position, 1.5, near)
+	# It takes him with it: off his feet, backward, down on his heels, and a stagger.
+	var recoil := (guest.position - vase.position).normalized() * (0.76 if guest.position.y > 0.2 else 0.45)
+	recoil.y = 0.0
+	var from := guest.position
+	guest.hold_feet(true)
+	_tween(guest).tween_method(func(t: float) -> void:
+		guest.position = from + recoil * t + Vector3(0, 4.0 * t * (1.0 - t) * 0.20 * Gait.BIG - from.y * t * t, 0), 0.0, 1.0, _secs(0.36))
+	if not await _beat(0.36, take):
+		return
+	guest.hold_feet(false)
+	guest.boing(-3.5)
+	guest.shove(recoil.normalized() * 2.0)
+	Sounds.play(&"deep_pat", 1.2)
+	guest.gesture({"hips_at": Vector3(0, -0.10, 0.04), "tail1": Vector3(-0.5, 0, 0)})
+	_tween(guest).tween_property(guest, "position", guest.position + recoil * 0.4, _secs(0.45)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if not await _beat(0.3, take):
+		return
+	guest.gesture()
+	if not await _beat(0.5, take):
 		return
 	primo.sneeze = 0.0
 	if not await _beat(0.5, take):
@@ -722,36 +765,103 @@ func _sneeze(who: StringName, take: int) -> void:
 	_trouble(&"sneeze", take)
 
 
+## Caught in somebody else's sneeze: bent backward, arms round and round, little steps, saved.
+func _blown(guest: Guest, away: Vector3, take: int) -> void:
+	guest.look(&"startled")
+	guest.boing(-3.0)
+	guest.shove(away * 2.4)
+	_tween(guest).tween_property(guest, "position", guest.position + away * 0.85, _secs(0.75)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween(guest).tween_method(func(t: float) -> void:
+		var sway := sin(t * PI * 3.0) * (1.0 - t)
+		guest.gesture({"chest": _bent(guest, away, 0.50 * (1.0 - t)) + Vector3(0, 0, 0.14 * sway), "neck": _bent(guest, away, -0.25 * (1.0 - t)), "hips_at": Vector3(0, -0.05, 0),
+			"arm1_1": Vector3(0.6 - t * TAU * 2.0, 0, 1.0), "arm-1_1": Vector3(-0.9 - t * TAU * 2.0, 0, -1.0)}), 0.0, 1.0, _secs(0.85))
+	if await _beat(0.88, take):
+		guest.gesture()
+
+
 func _climb(take: int) -> void:
 	var abuela: Guest = _nodes[&"abuela"]
 	var tall := _who(_found[0][2][0], plan)
 	var blocker: Node3D = _nodes[tall]
 	var points: Array[Vector3] = [abuela.position, blocker.position + Vector3(0, 1.0, 0), _estela.position]
 	_frame_on(points, 0.8)
-	for way: float in [0.4, -0.4]: # She leans. So do they.
-		_tween(blocker).tween_property(blocker, "rotation:z", way * 0.7, _secs(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		Sounds.play(&"hmm", 1.0 if way > 0.0 else 1.15)
-		if not await _beat(0.62, take):
+	var filmed := stage().film.rolling
+	# Between them and Estela, so neither hides the other and her back stays out of it.
+	var pair := abuela.position.lerp(blocker.position, 0.5)
+	pair.y = 0.62
+	var stand := Vector3.INF
+	if filmed:
+		var film := stage().film
+		var gap := blocker.position - abuela.position
+		var aside := Vector3(-gap.z, 0, gap.x).normalized()
+		var others := _in_the_way([abuela, blocker, _estela]) + [[_estela.position, 1.35, 1.9]]
+		var clearest := INF
+		for hand: float in [1.0, -1.0]:
+			var eye := film.stand(pair, 2.9, 0.85, aside * hand + Vector3(0, 0, 0.55), [abuela.position + FACE, blocker.position + FACE, blocker.position + Vector3(0, 0.2, 0)], others, 1.0)
+			var blocked := maxf(0.0, 2.3 - _flat(eye).distance_to(_flat(_estela.position))) + absf(angle_difference(atan2(eye.x - pair.x, eye.z - pair.z), atan2(aside.x * hand, aside.z * hand + 0.55)))
+			if blocked < clearest:
+				clearest = blocked
+				stand = eye
+		film.shot(func(t: float) -> Vector3: return stand.lerp(pair, 0.10 * t), func(_t: float) -> Vector3: return pair + Vector3(0, 0.06, 0), Vector2(37, 35), 2.4)
+	for way: float in [1.0, -1.0]: # She leans. So do they.
+		abuela.gesture({"hips_at": Vector3(0.05 * way, -0.01, 0), "chest": Vector3(0, 0, -0.34 * way), "neck": Vector3(0.05, 0, -0.30 * way), "head": Vector3(0, 0, 0.25 * way),
+			"foot%d" % -int(way): Vector3(-0.4, 0, 0), "foot%d_at" % -int(way): Vector3(0, 0.05, 0)})
+		if not await _beat(0.14, take): # They only mean to get out of her way.
 			return
+		if blocker is Guest:
+			blocker.gesture({"hips_at": Vector3(0.055 * way, -0.02, 0), "chest": Vector3(0, 0, -0.26 * way), "neck": Vector3(0, 0, -0.16 * way), "head": Vector3(0, 0, 0.20 * way)})
+			blocker.shove(Vector3(-0.9 * way, 0, 0))
+		else:
+			_tween(blocker).tween_property(blocker, "rotation:z", way * 0.28, _secs(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Sounds.play(&"hmm", 1.0 if way > 0.0 else 1.15)
+		if not await _beat(0.56, take):
+			return
+	# She stops. She looks them up and down. Mostly up.
+	abuela.look(&"unimpressed" if abuela.puppet().face.moods.has(&"unimpressed") else &"proud")
+	abuela.gesture({"chest": Vector3(0.10, 0, 0), "neck": Vector3(0.26, 0, 0), "head": Vector3(0.18, 0, 0)})
+	if blocker is Guest:
+		blocker.gesture()
 	_tween(blocker).tween_property(blocker, "rotation:z", 0.0, _secs(0.15))
 	var top := blocker.position + Vector3(0, 1.0 if blocker is Balloons else 0.88, 0.05)
-	var filmed := stage().film.rolling
-	if filmed: # Up she goes.
-		var both := blocker.position + Vector3(0, 1.0, 0)
-		_look_in(both, Vector2(3.9, 3.5), [both, top + FACE], [abuela, blocker], Vector2(38, 36), 1.3)
-	hop(abuela, top, _secs(0.55), 0.7)
+	if filmed: # Up she goes, and the camera has to look up too.
+		stage().film.shot(func(_t: float) -> Vector3: return stand.lerp(pair, 0.10), func(t: float) -> Vector3: return pair.lerp(blocker.position + Vector3(0, 1.02, 0), smoothstep(0.15, 0.5, t)), Vector2(36, 45), 1.6)
+	if not await _beat(0.35, take):
+		return
 	Sounds.play(&"boing")
-	if not await _beat(0.58, take):
+	if not await _leap(abuela, top, 0.55, 0.7, take, 0.34):
 		return
 	Sounds.play(&"deep_pat")
+	Controls.buzz(0.6, 0.15)
 	blocker.boing(-6.0)
-	abuela.boing(-3.0)
-	if not await _beat(0.5, take):
+	if blocker is Guest: # It all goes down through them to the floor.
+		blocker.look(&"startled")
+		blocker.gesture({"hips_at": Vector3(0, -0.12, 0), "chest": Vector3(-0.16, 0, 0), "neck": Vector3(-0.30, 0, 0), "head": Vector3(-0.2, 0, 0),
+			"arm1_1": Vector3(0.2, 0, 1.5), "arm-1_1": Vector3(0.2, 0, -1.5), "foot1_at": Vector3(0.05, 0, 0), "foot-1_at": Vector3(-0.05, 0, 0)})
+		var ride := _tween(abuela) # She goes down with them, and comes up again when they do.
+		ride.tween_property(abuela, "position:y", top.y - 0.15 * Gait.BIG, _secs(0.12)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		ride.tween_interval(_secs(0.10))
+		ride.tween_property(abuela, "position:y", top.y - 0.03 * Gait.BIG, _secs(0.5)).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	_jolt(blocker.position, 1.0, [blocker, abuela])
+	if not await _beat(0.24, take):
+		return
+	# Not there yet. Over one way, over the other, and both of them working at it.
+	for way: float in [1.0, -0.7, 0.3]:
+		abuela.gesture({"hips_at": Vector3(-0.04 * way, -0.03, 0), "chest": Vector3(0, 0, 0.40 * way), "neck": Vector3(0, 0, -0.30 * way),
+			"arm1_1": Vector3(0.3, 0, 1.4 + 0.9 * way), "arm-1_1": Vector3(0.3, 0, -1.4 + 0.9 * way)})
+		if blocker is Guest:
+			blocker.gesture({"hips_at": Vector3(0.05 * way, -0.07, 0), "chest": Vector3(0, 0, -0.16 * way), "neck": Vector3(-0.22, 0, 0),
+				"arm1_1": Vector3(0.2, 0, 1.3 - 0.4 * way), "arm-1_1": Vector3(0.2, 0, -1.3 - 0.4 * way)})
+		if not await _beat(0.26, take):
+			return
+	abuela.gesture()
+	if blocker is Guest: # Resigned to it.
+		blocker.gesture({"hips_at": Vector3(0, -0.045, 0), "neck": Vector3(-0.24, 0, 0)})
+	if not await _beat(0.3, take):
 		return
 	abuela.feel(Puppet.Mood.MET)
 	abuela.look(&"proud") # Finally. A good seat.
 	if filmed:
-		_close_up(abuela, Vector3(0.25, 0, 1), Vector2(3.3, 2.7), Vector2(30, 29), 2.0, 0.60)
+		_close_up(abuela, Vector3(0.25, 0, 1), Vector2(3.0, 2.6), Vector2(36, 34), 2.0, 0.34) # And who she is sitting on.
 	abuela.dancing = true
 	_leave_mark(room.center(plan[&"abuela"]))
 	_loose_thread(room.center(plan[&"abuela"]), blocker.position)
@@ -851,7 +961,7 @@ func _leap(guest: Guest, to: Vector3, seconds: float, height: float, take: int, 
 	guest.boing(2.4)
 	var from := guest.position
 	_tween(guest).tween_method(func(t: float) -> void:
-		guest.position = from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * height, 0), 0.0, 1.0, _secs(seconds))
+		guest.position = from.lerp(to, t) + Vector3(0, 4.0 * t * (1.0 - t) * height * Gait.BIG, 0), 0.0, 1.0, _secs(seconds))
 	if not await _beat(seconds, take):
 		return false
 	guest.hold_feet(false)
@@ -872,6 +982,39 @@ func _jolt(at: Vector3, force: float, except: Array = []) -> void:
 		if who is Guest:
 			who.shove(way.normalized() * much)
 		who.boing(-1.4 * much)
+
+
+const FLINCH := {"hips_at": Vector3(0, -0.055, 0.03), "chest": Vector3(0.24, 0, 0), "neck": Vector3(0.20, 0, 0), "head": Vector3(-0.15, 0, 0),
+	"arm1_1": Vector3(1.0, 0, 0.9), "arm-1_1": Vector3(1.0, 0, -0.9), "arm1_2": Vector3(0.7, 0, 0), "arm-1_2": Vector3(0.7, 0, 0)}
+
+
+## Something went off at `at`. It reaches the near ones first and hardest, goes round the
+## room like a wave, and lets go of them in the same order.
+func _ripple(at: Vector3, force: float, except: Array = [], hold := 0.5) -> void:
+	for piece: StringName in _nodes:
+		var who := _nodes[piece] as Guest
+		if not who or who in except or who.asleep:
+			continue
+		var way := who.position - at
+		way.y = 0.0
+		var much := clampf(force / maxf(way.length(), 0.8), 0.25, 1.4)
+		var wave := _tween(who)
+		wave.tween_interval(_secs(0.04 + way.length() * 0.055))
+		wave.tween_callback(func() -> void:
+			var pose := {}
+			for key: String in FLINCH:
+				pose[key] = FLINCH[key] * minf(much, 1.0)
+			who.gesture(pose)
+			who.shove(way.normalized() * 1.5 * much)
+			who.boing(-3.2 * much))
+		wave.tween_interval(_secs(hold * (0.7 + 0.5 * much)))
+		wave.tween_callback(func() -> void: who.gesture())
+
+
+## Bends the top of the body toward somewhere in the world, as far as `much`.
+func _bent(guest: Guest, toward: Vector3, much: float) -> Vector3:
+	var way := (guest.global_basis.orthonormalized().inverse() * Vector3(toward.x, 0, toward.z)).normalized()
+	return Vector3(way.z, 0, -way.x) * much
 
 
 ## Tipped over their own toes, `angle` toward `way`, having slid a bit.
@@ -1143,10 +1286,11 @@ func _float_away(take: int) -> void:
 	var way := balloons.position - home
 	var beside := balloons.position - way.normalized() * 0.42
 	tia.rotation.y = atan2(-way.x, -way.z)
-	for i in range(1, 5): # Marches straight over.
-		hop(tia, home.lerp(beside, i / 4.0), _secs(0.17), 0.12)
+	(tia.puppet() as Relative).arm_swing = 0.8
+	_walk(tia, beside, 0.95, false) # Marches straight over.
+	for i in 4:
 		Sounds.play(&"pat", 1.2)
-		if not await _beat(0.19, take):
+		if not await _beat(0.24, take):
 			return
 	tia.feel(Puppet.Mood.MET)
 	_tween(tia).tween_property(tia, "rotation:y", PI, _secs(0.2))
@@ -1154,6 +1298,7 @@ func _float_away(take: int) -> void:
 	if not await _beat(0.8, take):
 		return
 	balloons.lift_off()
+	tia.hold_feet(true)
 	Sounds.play(&"whoosh", 0.7)
 	for node: Node3D in [tia, balloons]:
 		_tween(node).tween_property(node, "position:y", 1.15, _secs(1.7)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -1161,6 +1306,7 @@ func _float_away(take: int) -> void:
 		return
 	Sounds.play(&"gasp")
 	tia.boing(-3.0)
+	tia.pedal(1.2) # Somebody has looked down.
 	if not await _beat(1.2, take):
 		return
 	_estela.sorry = true
@@ -1194,8 +1340,8 @@ func _shoes(take: int) -> bool:
 	for cell in rules.way_to_her(plan, plan[&"papa"]).slice(1):
 		var to := room.center(cell)
 		var way := to - papa.position
-		_tween(papa).tween_property(papa, "rotation:y", papa.rotation.y + angle_difference(papa.rotation.y, atan2(-way.x, -way.z)), _secs(0.2))
-		hop(papa, to, _secs(0.5), 0.07)
+		_tween(papa).tween_property(papa, "rotation:y", papa.rotation.y + angle_difference(papa.rotation.y, atan2(-way.x, -way.z)), _secs(0.3)).set_trans(Tween.TRANS_SINE)
+		_tween(papa).tween_property(papa, "position", to, _secs(0.52))
 		Sounds.play(&"pat", 0.8)
 		if not await _beat(0.52, take):
 			return false
@@ -1204,7 +1350,7 @@ func _shoes(take: int) -> bool:
 	_tween(_estela).tween_property(_estela, "rotation:y", PI + clampf(angle_difference(PI, atan2(facing.x, facing.z)), -1.0, 1.0), _secs(0.4))
 	if not await _beat(0.5, take):
 		return false
-	_tween(papa).tween_property(papa, "rotation:x", -0.45, _secs(0.4)).set_trans(Tween.TRANS_SINE) # A bow.
+	papa.gesture({"hips_at": Vector3(0, -0.10, 0.07), "chest": Vector3(-0.50, 0, 0), "neck": Vector3(-0.10, 0, 0), "head": Vector3(0.25, 0, 0), "tail1": Vector3(0.3, 0, 0)}) # A bow, knees and all.
 	if not await _beat(0.5, take):
 		return false
 	for i in 4:
@@ -1218,7 +1364,7 @@ func _shoes(take: int) -> bool:
 		if not await _beat(0.4, take):
 			return false
 		Sounds.play(&"chime", 0.8 + i * 0.12)
-	_tween(papa).tween_property(papa, "rotation:x", 0.0, _secs(0.3))
+	papa.gesture()
 	if not await _beat(0.5, take):
 		return false
 	papa.feel(Puppet.Mood.MET)

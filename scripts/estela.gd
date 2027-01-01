@@ -203,7 +203,7 @@ func pose(delta: float) -> void:
 	if not posing:
 		for key: String in gesture:
 			if not key.ends_with("_at"):
-				aim(key, _aims.get(key, Vector3.ZERO) + gesture[key])
+				aim(key, _aims.get(key, Vector3.ZERO) + asked(key))
 	for extra: Dictionary in [stance, hold]:
 		for bone_name: String in extra:
 			aim(bone_name, _aims.get(bone_name, Vector3.ZERO) + extra[bone_name])
@@ -236,7 +236,7 @@ func _step(delta: float) -> void:
 			turn(leg, hold.get(leg, Vector3.ZERO) + stance.get(leg, Vector3.ZERO))
 		return
 	var breath := Vector3(0, sin(clock * 2.2) * 0.006, 0)
-	_poses_at["hips"] = _follow("hips_at", tread.hips_at * Vector3(1.0, 1.1, 1.0) + breath + gesture.get("hips_at", Vector3.ZERO)
+	_poses_at["hips"] = _follow("hips_at", tread.hips_at * Vector3(1.0, 1.1, 1.0) + breath + asked("hips_at")
 		+ Vector3(0, clampf(_drag.y, -1.0, 1.0) * -0.04, 0), _poses_at.get("hips", Vector3.ZERO), delta)
 	skeleton.set_bone_pose_position(hips, _rest.hips + _poses_at.hips)
 	var into := skeleton.global_transform.affine_inverse()

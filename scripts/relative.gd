@@ -35,6 +35,11 @@ var tread := Gait.new(self)
 var arm_swing := 0.35
 ## Somebody else is looking after the feet.
 var feet_free := false
+## How hard the legs run when there's no floor.
+var pedal := 0.0
+## How long this one has been dancing, or less than zero.
+var groove := -1.0
+var _groove := {}
 var _last_basis := Basis.IDENTITY
 var _drag := Vector3.ZERO
 
@@ -232,6 +237,7 @@ func pose(delta: float) -> void:
 	clock += delta
 	_feel_motion(delta)
 	_aims.clear()
+	_groove = {}
 	var breath := sin(clock * 2.1)
 	match mood:
 		Mood.MET: # Upright, with a proud little bounce.
@@ -252,7 +258,9 @@ func pose(delta: float) -> void:
 	act(delta)
 	for key: String in gesture:
 		if not key.ends_with("_at"):
-			_aims[key] = gesture[key]
+			_aims[key] = asked(key)
+	if groove >= 0.0:
+		_dance()
 	if not _still():
 		tread.act(delta)
 		var along := tread.carry(arm_swing)
@@ -274,8 +282,36 @@ func pose(delta: float) -> void:
 		_stand(delta)
 	elif skeleton.find_bone("knee1") >= 0:
 		for side: int in [-1, 1]:
-			turn("leg%d" % side, Vector3.ZERO)
-			turn("knee%d" % side, Vector3.ZERO)
+			var round_ := clock * 15.0 + PI * 0.5 * side
+			turn("leg%d" % side, Vector3(0.35 + sin(round_) * 0.9, 0, 0) * pedal)
+			turn("knee%d" % side, Vector3(-0.7 - cos(round_) * 0.6, 0, 0) * pedal)
+
+
+## Running on nothing: each foot goes round in a circle.
+func _pedal(side: int) -> Vector3:
+	var round_ := clock * 15.0 + PI * 0.5 * side
+	return Vector3(0, 0.05 + 0.045 * sin(round_), 0.10 * cos(round_)) * pedal
+
+
+func asked(key: String) -> Vector3:
+	return gesture.get(key, Vector3.ZERO) * (1.0 if key.begins_with("arm") else Gait.BIG)
+
+
+## The weight goes from one foot to the other on the beat. The knees give, the free foot
+## comes up, the shoulders go against the hips, and the arms and head are late to hear.
+func _dance() -> void:
+	var beat := groove * 5.6
+	var side := sin(beat)
+	var give := 0.5 + 0.5 * cos(beat * 2.0) # Lowest in the middle, between feet.
+	_groove = {"hips_at": Vector3(0.055 * side, -0.050 * give, 0) * Gait.BIG}
+	for foot: int in [-1, 1]:
+		var up := maxf(-side * foot, 0.0)
+		_groove["foot%d" % foot] = Vector3(0, 0.060 * up * up, -0.02 * up) * Gait.BIG
+	var add := {"hips": Vector3(0, 0.16 * side, -0.10 * side), "chest": Vector3(0.05 - 0.10 * give, -0.20 * side, 0.17 * side),
+		"neck": Vector3(0.10 * cos(beat * 2.0 - 0.7), 0, 0.12 * sin(beat - 0.8)), "head": Vector3(0, 0, 0.10 * sin(beat - 1.2)), "tail1": Vector3(0, 0.45 * sin(beat - 0.9), 0),
+		"arm1_1": Vector3(0.35 * sin(beat * 2.0), 0, 0.28 * sin(beat - 0.5)), "arm-1_1": Vector3(-0.35 * sin(beat * 2.0), 0, 0.28 * sin(beat - 0.5))}
+	for key: String in add:
+		aim(key, _aims.get(key, Vector3.ZERO) + add[key] * Gait.BIG)
 
 
 ## Held for a photo.
@@ -312,7 +348,7 @@ func unwind() -> void:
 ## Puts the hips over the feet, and the feet where they belong.
 func _stand(delta: float) -> void:
 	var hips := skeleton.find_bone("hips")
-	_poses_at["hips"] = _follow("hips_at", tread.hips_at + gesture.get("hips_at", Vector3.ZERO) + Vector3(0, clampf(_drag.y, -1.0, 1.0) * -0.03, 0), _poses_at.get("hips", Vector3.ZERO), delta)
+	_poses_at["hips"] = _follow("hips_at", tread.hips_at + asked("hips_at") + _groove.get("hips_at", Vector3.ZERO) + Vector3(0, clampf(_drag.y, -1.0, 1.0) * -0.03, 0), _poses_at.get("hips", Vector3.ZERO), delta)
 	var body := Transform3D(Basis.from_euler(_poses.get("hips", Vector3.ZERO)), _rest.hips + _poses_at.hips)
 	skeleton.set_bone_pose_position(hips, body.origin)
 	var back := body.affine_inverse()
@@ -323,7 +359,7 @@ func _stand(delta: float) -> void:
 		var place := tread.foot(side)
 		if tread.airborne:
 			place.origin += Vector3(0, -0.015, 0)
-		_poses_at[foot] = _follow("foot_at%d" % side, gesture.get(foot + "_at", Vector3.ZERO), _poses_at.get(foot, Vector3.ZERO), delta)
+		_poses_at[foot] = _follow("foot_at%d" % side, asked(foot + "_at") + _groove.get(foot, Vector3.ZERO) + _pedal(side), _poses_at.get(foot, Vector3.ZERO), delta)
 		place.origin += _poses_at[foot]
 		place.basis = place.basis * Basis.from_euler(_poses.get(foot, Vector3.ZERO))
 		_bend_leg(side, back * place)

@@ -131,6 +131,12 @@ func shove(push: Vector3) -> void:
 			puppet.tread.shove(push)
 
 
+func pedal(hard: float) -> void:
+	for puppet in _puppets:
+		if puppet is Relative:
+			puppet.pedal = hard
+
+
 func hold_feet(off_the_ground: bool) -> void:
 	for puppet in _puppets:
 		if puppet is Relative:
@@ -152,6 +158,8 @@ func calm() -> void:
 	sulking = false
 	flat = false
 	gesture()
+	hold_feet(false)
+	pedal(0.0)
 	for puppet in _puppets:
 		if puppet is Papa:
 			puppet.dropped = false
@@ -191,9 +199,13 @@ func _move_body(delta: float) -> void:
 	var stretch := 1.0 + _bounce
 	var lift := 0.0
 	var tilt := 0.0
-	if dancing:
+	if dancing and _puppets.is_empty(): # The cake has no feet.
 		lift = absf(sin(_clock * 6.0)) * 0.16
 		tilt = sin(_clock * 6.0) * 0.14
+	for i in _puppets.size():
+		var dancer := _puppets[i] as Relative
+		if dancer: # Everybody hears the same beat, and half of them start on the other foot.
+			dancer.groove = _clock - kind.hash() % 100 + PI / 5.6 * (kind.hash() / 100 % 2 + i) if dancing and dancer.gesture.is_empty() else -1.0
 	if asleep:
 		stretch += sin(_clock * 2.6) * 0.09
 	if sulking:
