@@ -12,6 +12,8 @@ var asleep := false
 var sulking := false
 ## While a finger is holding it, it follows the finger every frame.
 var carried := false
+## Lying down, so a squash flattens it front to back.
+var flat := false
 
 var _body: Node3D
 var _held := Transform3D.IDENTITY
@@ -112,6 +114,29 @@ func look_at_point(point: Vector3) -> void:
 		puppet.look_at_point(point)
 
 
+## Strikes a pose over whatever the mood was doing, bone by bone. Empty lets go of it.
+## Each joint gets there in its own time, so ask for the big poses and nothing between.
+func gesture(pose := {}) -> void:
+	for puppet in _puppets:
+		if puppet is Relative:
+			puppet.gesture = pose
+			if pose.is_empty():
+				puppet.unwind()
+
+
+## A push to the top of the body. It rocks over its feet and comes back.
+func shove(push: Vector3) -> void:
+	for puppet in _puppets:
+		if puppet is Relative:
+			puppet.tread.shove(push)
+
+
+func hold_feet(off_the_ground: bool) -> void:
+	for puppet in _puppets:
+		if puppet is Relative:
+			puppet.tread.airborne = off_the_ground
+
+
 ## Give the felt a squash. Positive stretches up, negative squashes down.
 func boing(amount := -3.0) -> void:
 	_bounce_speed += amount
@@ -125,6 +150,11 @@ func calm() -> void:
 	running = false
 	asleep = false
 	sulking = false
+	flat = false
+	gesture()
+	for puppet in _puppets:
+		if puppet is Papa:
+			puppet.dropped = false
 	rotation = Vector3(0, rotation.y, 0)
 	for part in _parts:
 		part.visible = true
@@ -172,7 +202,8 @@ func _move_body(delta: float) -> void:
 		(_puppets[0] as Tio).asleep = asleep
 	_body.position.y = lift
 	_body.rotation.z = tilt
-	_body.scale = Vector3(1.0 / sqrt(stretch), stretch, 1.0 / sqrt(stretch))
+	var thin := 1.0 / sqrt(stretch)
+	_body.scale = Vector3(thin, thin, stretch) if flat else Vector3(thin, stretch, thin)
 	if kind == &"cousins":
 		for i in _parts.size():
 			var rest := Vector3((i - 1) * 0.29, 0, 0.14 if i == 1 else -0.10)

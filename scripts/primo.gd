@@ -97,7 +97,8 @@ func act(delta: float) -> void:
 	_fold.scale = Vector3.ONE * (1.0 + sniff * 0.44)
 	var cap := skeleton.find_bone("cap")
 	skeleton.set_bone_pose_position(cap, skeleton.get_bone_rest(cap).origin + Vector3.UP * hat_lift)
-	if flung or soaked:
+	feet_free = flung or soaked
+	if feet_free:
 		_drag = Vector3.ZERO # Keep the wrists on the rim or the arms spread in flight.
 	if flung or soaked or sneeze != 0.0:
 		aim("hips", Vector3.ZERO)
@@ -113,7 +114,8 @@ func act(delta: float) -> void:
 		elif soaked:
 			offset = Vector3(0, 0.12, -0.16)
 			aim(foot, Vector3(1.32, 0, side * 0.26))
-		shift(foot, offset)
+		if feet_free:
+			shift(foot, offset)
 	if flung and hanging:
 		face.mood = &"startled"
 		face.hold = {"lid": 1.3 if clock < _blink_until else 0.0}
