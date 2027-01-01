@@ -30,6 +30,7 @@ func _run() -> void:
 	Felt.set_fuzz(set_to.fuzz)
 	for id in ids:
 		var seen := AABB()
+		var lift := 0.0
 		for old: bool in [false, true]:
 			Plush.old_ones = old
 			if not old and not Plush.has(id):
@@ -48,6 +49,12 @@ func _run() -> void:
 					first = false
 					tris += node.mesh.get_faces().size() / 3
 				print(id, " ", tris, " triangles, ", item.find_children("*", "MeshInstance3D", true, false)[0].get_aabb())
+			if seen.position.y < -0.1: # Hanging things hang below the floor without this.
+				item.position.y = 0.05 - seen.position.y
+				seen.position.y = 0.05
+			elif old and item.position.y == 0 and lift > 0:
+				item.position.y = lift
+			lift = item.position.y
 			camera.position = seen.get_center() + camera.basis.z * seen.size.length() * 2.75 * 100.0 / float(set_to.zoom)
 			for i in 4:
 				await RenderingServer.frame_post_draw
@@ -62,7 +69,7 @@ func _make(id: String, look: int) -> Node3D:
 		return Decor.make(StringName(id), look)
 	if PartyPieces.PIECES.has(id):
 		return PartyPieces.build(id, look)
-	return HallThings.make(StringName(id)) if HallThings.LIST.has(id) else CleaningThings.build(id, look)
+	return HallThings.make(StringName(id)) if HallThings.LIST.has(id) and id != "carpet" else CleaningThings.build(id, look)
 
 
 func _light() -> void:

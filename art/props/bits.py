@@ -67,13 +67,22 @@ def rod(w, a, b, r, dye, tris=160, top=None):
     a, b = A(*a), A(*b); top = r if top is None else top; w.part(tube([(*a, r), (*(a + (b - a) / 3), r + (top - r) / 3), (*(a + (b - a) * 2 / 3), r + (top - r) * 2 / 3), (*b, top)], 4), np.minimum(a, b) - max(r, top) - 0.006, np.maximum(a, b) + max(r, top) + 0.006, dye, tris, max(0.0035, r / 6), 0.0)
 
 
-def skirt(w, edge, along, low, high, flare, pleat, often, dye, tris, reach, swags=None, thick=0.006, voxel=0.006, lumps=0.0006):
+def skirt(w, edge, along, low, high, flare, pleat, often, dye, tris, reach, swags=None, thick=0.006, voxel=0.006, lumps=0.0006, out=0.0, span=None, beads=None):
     """Cloth gathered around a table. edge: distance to the table's rim from above. along: how far around it.
-    swags: (how often, how deep) for a hem that is caught up."""
+    swags: (how often, how deep) for a hem that is caught up. Layers with the same pleats and span lie over each
+    other without touching when each has a bigger out. beads: (gap, r, dye) along the hem."""
+    lo, hi = span or (low, high)
+    def hem(s): return low + (swags[1] * (1 - np.abs(np.sin(s * swags[0] / 2))) if swags else 0)
     def f(P):
-        y = P[:, 1]; k = np.clip((high - y) / (high - low), 0, 1); s = along(P); d = edge(P) - flare * k ** 0.8 - pleat * (0.25 + 0.75 * k) * (np.sin(s * often) + 0.35 * np.sin(s * often * 2.3 + 1)); hem = low + (swags[1] * (1 - np.abs(np.sin(s * swags[0] / 2))) if swags else 0)
-        return smax((np.abs(d) - thick) * 0.72, np.maximum(hem - y, y - high) * 0.8, 0.005)
-    return w.part(f, (-reach[0], low - 0.01, -reach[1]), (reach[0], high + 0.01, reach[1]), dye, tris, voxel, lumps)
+        y = P[:, 1]; k = np.clip((hi - y) / (hi - lo), 0, 1); s = along(P); d = edge(P) - out - flare * k ** 0.8 - pleat * (0.2 + 0.8 * k) * np.sin(s * often)
+        return smax((np.abs(d) - thick) * 0.72, np.maximum(hem(s) - y, y - high) * 0.8, 0.005)
+    p = w.part(f, (-reach[0], low - 0.01, -reach[1]), (reach[0], high + 0.01, reach[1]), dye, tris, voxel, lumps)
+    if beads:
+        gap, r, shine = beads; t = np.linspace(0, 2 * np.pi, 1440, endpoint=False); ray = np.stack([np.cos(t) * reach[0], 0 * t, np.sin(t) * reach[1]], 1).astype(F); a, b_ = np.zeros(1440), np.full(1440, 1.5)
+        for _ in range(26):
+            m = (a + b_) / 2; c = ray * m[:, None]; c[:, 1] = hem(along(c)) + 0.007; k = np.clip((hi - c[:, 1]) / (hi - lo), 0, 1); d = edge(c) - out - thick - flare * k ** 0.8 - pleat * (0.2 + 0.8 * k) * np.sin(along(c) * often); a, b_ = np.where(d < 0, m, a), np.where(d < 0, b_, m)
+        line = c.astype(F); spots = resample(line, gap, True); b = w.part(egg(r, r, r), (-r * 1.2,) * 3, (r * 1.2,) * 3, shine, 44, r / 3, 0.0); b.copies = [(np.eye(3, dtype=F), c, shine, 1.0) for c in spots]
+    return p
 
 
 def heart_shape(r, n=60):

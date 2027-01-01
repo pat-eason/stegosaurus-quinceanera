@@ -188,7 +188,8 @@ def gift_big(w):
 
 
 if __name__ == "__main__":
-    import furniture
-    PROPS.update(furniture.PROPS)
+    sys.modules["make"] = sys.modules["__main__"]
+    for more in ("furniture", "party", "tools", "decorations"):
+        if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), more + ".py")): PROPS.update(__import__(more).PROPS)
     for name in sys.argv[sys.argv.index("--") + 1:] or PROPS:
         w = Prop(name, 1024); PROPS[name](w); w.finish()
