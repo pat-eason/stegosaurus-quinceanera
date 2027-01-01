@@ -23,6 +23,7 @@ func add_face(who: String, pupil: float, own: Dictionary) -> void:
 	face.moods.merge(own, true)
 	face.gathers = true
 	face.pout = 0.0
+	face.domed = true
 	add_child(face)
 	face.setup(self, [Vector3(-0.10, 0, -0.995), Vector3(0.10, 0, -0.995)])
 

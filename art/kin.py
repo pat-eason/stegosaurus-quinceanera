@@ -10,13 +10,15 @@ HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatch
 GOLD = tuple(hexa("f0b23c")); STITCH = dict(gap=0.0205, length=0.0150, thick=0.0023, color=tuple(hexa("e6d3a6")), slant=0.08)
 
 
-def head_of(crown=((146, 462, 0), (57, 76, 74)), snout=((63, 501, 0), (52, 39, 59)), jaw=((82, 523, 0), (60, 44, 63)), cheek=((110, 503, 54), (36, 31, 31)), bridge=((92, 474, 0), (33, 34, 19)), eye=((104, 459, 40), 24.5)):
-    """Her head as soft balls run together, like estela_face.head_form, with other sizes. In her drawing's pixels."""
+def head_of(crown=((146, 462, 0), (57, 76, 74)), snout=((63, 501, 0), (52, 39, 59)), jaw=((82, 523, 0), (60, 44, 63)), cheek=((110, 503, 54), (36, 31, 31)), bridge=((92, 474, 0), (33, 34, 19)), eye=((104, 459, 40), 24.5), rim=9.5, cup=(-.66, .36, .66)):
+    """Her head as soft balls run together, like estela_face.head_form, with other sizes. In her drawing's pixels.
+    rim: how thick the wool is around her eyes. Thin rims let them stand out of her head.
+    cup: which way the wool around her eyes opens. Where it reaches over the top of them on the inside, she glares."""
     def form(P):
         Q = P * A(1, 1, 0) + np.abs(P) * A(0, 0, 1); b = lambda c: ball(*c)(Q)
         d = smin(smin(b(crown), smin(b(snout), b(bridge), 12), 20), b(jaw), 9); d = smin(d, b(cheek), 16)
-        e = Q - A(*eye[0]); far = np.linalg.norm(e, axis=1); way = unit(A(-.66, .36, .66))
-        d = smin(d, np.maximum(far - eye[1] - 9.5, e @ way - 2.5), 7)
+        e = Q - A(*eye[0]); far = np.linalg.norm(e, axis=1); way = unit(A(*cup))
+        d = smin(d, np.maximum(far - eye[1] - rim, e @ way - 2.5), 7)
         return smax(d, eye[1] + 2 - np.linalg.norm(e - A(0, -1.4, 0), axis=1), 3)
     return form
 
@@ -33,8 +35,9 @@ class Kin(Relative):
         self.skeleton()
 
     def felted(self, tone, mottle=1.0): return self.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105))
+    thick = 1.0  # How coarse the curls of wool are. Somebody twice as big in her drawing needs them twice as big.
     def looped(self, tone, strand, mottle=0.65, warm=(1.06, 1.02, 0.90), cool=(0.93, 0.97, 1.02), fine=520, bold=360):
-        return self.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105, strand=hexa(strand), warm=A(*warm), cool=A(*cool), loops=((fine, 0.0052, 0.00055), (bold, 0.0060, 0.00072))))
+        return self.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105, strand=hexa(strand), warm=A(*warm), cool=A(*cool), loops=((fine / self.thick, 0.0052 * self.thick, 0.00055 * self.thick), (bold / self.thick, 0.0060 * self.thick, 0.00072 * self.thick))))
 
     def skeleton(self):
         up = ""
@@ -55,7 +58,7 @@ class Kin(Relative):
         return super().part(shape, low, high, tris, skin, *more, **extra)
 
     # ------------------------------------------------ face
-    def kin_face(self, at, size, form, eye, brow, brow_cloth, mouth="531216", tongue="df767f", stitches=True, girth=(6.1, 7.2, 7.5, 7.2, 6.5, 5.2), lash="291e19", lids=None, stretch=(1, 1, 1), lips=None, gather=True, purse=(1.0, 0.0)):
+    def kin_face(self, at, size, form, eye, brow, brow_cloth, mouth="531216", tongue="df767f", stitches=True, girth=(6.1, 7.2, 7.5, 7.2, 6.5, 5.2), lash="291e19", lids=None, stretch=(1, 1, 1), lips=None, gather=True, purse=(1.0, 0.0), snout=None):
         """at: the middle between her eyes. size: meters to a pixel of Estela's drawing. eye: its place and size in those pixels."""
         K, (ex, ey, es), er = size, *eye; c = A(*at); self.K, self.eye_size = K, er * K
         X, Y, S = (K * v for v in stretch)  # stretch: along the snout, up, and across.
@@ -65,12 +68,15 @@ class Kin(Relative):
         self.bone("jaw", "head", q(134, 513)); self.eyes = [A(*q(ex, ey, es * s)) for s in (-1, 1)]; ways = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
         for s, n in ((-1, "l"), (1, "r")):
             e = self.eyes[(s + 1) // 2]; self.bone("lid_" + n, "head", e); self.bone("under_" + n, "head", e)
-            h = 1.0 if er > 19 else er / 24.5  # Small eyes, small brows.
+            h = 1.0 if er > 20 else er / 24.5  # Small eyes, small brows.
             self.bone("brow_" + n, "head", q(ex, ey - 45 * h, 36 * h * s)); self.bone("brow_in_" + n, "brow_" + n, q(ex - 4 * h, ey - 49 * h, 24 * h * s)); self.bone("brow_out_" + n, "brow_" + n, q(ex + 12 * h, ey - 37 * h, 52 * h * s))
         self.MOUTH, self.TONGUE = self.felted(mouth, 0.45), self.felted(tongue, 0.30)
         self.morphs, self.blush, self.forehead = make_face(self, K, q, px, self.skin, self.belly, self.MOUTH, self.TONGUE, STITCH["color"] if stitches is True else None)
         if gather: keep_inside(*[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px)
         if gather: round_mouth(self, *[p for p in self.parts if hasattr(p, "pattern")][:2], form, q, px, K, *purse)
+        if snout is not None:
+            face = next(p for p in self.parts if hasattr(p, "pattern")); self.dye_snout(face, hexa(snout))
+            if hasattr(face, "second_pose"): self.dye_snout(face.second_pose, hexa(snout))
         if os.environ.get("FACE"): show_face(self, K)
         if stitches == "snout":  # One long seam, from behind her nostrils over the top of her head.
             f = next(p for p in self.parts if hasattr(p, "pattern")); ridge, up = f.v[::112], f.n[::112]; i = np.arange(50, 72); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ridge[i], axis=0), axis=1))]); arc = np.linspace(-1, 1, 6)[:, None]
@@ -90,7 +96,15 @@ class Kin(Relative):
             way = np.array(brow, F); g = np.array(girth) * K; on = self.forehead(way[:, 0] * s, way[:, 1])
             on[:, 1] += K; on[:, 2] = np.polyval(np.polyfit(way[:, 0], on[:, 2], 2), way[:, 0]) - 3.0 * K
             r = np.concatenate([on - A(0, 0, 0.38) * g[:, None], g[:, None]], 1); rib = Chain(r, many=50, belly=A(0, 0, -1)); self.brows.append(rib)
-            self.part(rib, r[:, :3].min(0) - 0.02, r[:, :3].max(0) + 0.02, 1500, [(self.id("brow_in_" + n), r[0, :3], r[1, :3]), (self.id("brow_" + n), r[2, :3], r[3, :3]), (self.id("brow_out_" + n), r[4, :3], r[5, :3])], brow_cloth, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 99
+            room = max(0.02, 1.4 * g.max()); self.part(rib, r[:, :3].min(0) - room, r[:, :3].max(0) + room, 1500, [(self.id("brow_in_" + n), r[0, :3], r[1, :3]), (self.id("brow_" + n), r[2, :3], r[3, :3]), (self.id("brow_out_" + n), r[4, :3], r[5, :3])], brow_cloth, voxel=0.0026, soft=0.020, lumps=0.0012).face = lambda P: P[:, 0] < 99
+
+    def dye_snout(self, face, tone):
+        """Another shade over her snout, fading out toward her eyes and cheeks."""
+        old = face.paint; ratio = tone / np.asarray(self.cloths[self.skin]["base"])
+        def paint(pattern, *rest, **more):
+            out = old(pattern, *rest, **more); pose = rest[0] if rest else more.get("pose", face); ring = pattern[:, 0]; on = np.clip((11.6 - ring) / 2.2, 0, 1) * np.clip((ring - 4.0) / 0.6, 0, 1) * (out == self.skin) * np.clip(1.4 - 1.2 * np.abs(pattern[:, 1] - 0.55), 0, 1)
+            pose.tint = np.asarray(pose.tint) * (1 + on[:, None] * (ratio - 1)); return out
+        face.paint = paint
 
     def paint_lips(self, face, cloth, reach=0.52, full=4.7, plump=0.0085, lining=3.6):
         """Lipstick on the front of the mouth, and plumper lips under it. reach: how far round towards the corners."""
@@ -132,7 +146,7 @@ class Kin(Relative):
     def notes(self):
         """What the game has to know about her, beside her model: where her eyes are, and whatever her file says about moods and soft parts."""
         eye, size = self.eyes[1] * self.grow, self.eye_size * self.grow
-        json.dump(dict(eyes=[round(float(v), 6) for v in eye], eye=round(float(size), 6), pupil=getattr(self, "pupil", 0.40), four_legs=any(b[0] == "arm1_1" for b in self.bones) and getattr(self, "on_fours", False), **(self.acts or {})),
+        json.dump(dict(eyes=[round(float(v), 6) for v in eye], eye=round(float(size), 6), pupil=getattr(self, "pupil", 0.40), head=round(230 * self.K * self.grow, 4), four_legs=any(b[0] == "arm1_1" for b in self.bones) and getattr(self, "on_fours", False), **(self.acts or {})),
                   open(os.path.join(self.out, self.name + ".json"), "w"), indent="\t")
 
     def finish(self):

@@ -202,12 +202,12 @@ class Workshop:
 
     def tooth(self, c, out, w, h, bone, fabric, down=True):
         """A soft round peg. Its root sits at c, inside the lip."""
-        rows, around, v = 7, 10, []
+        rows, around, v = 11, 14, []
         for k in np.linspace(0, 1, rows):
-            g = interp(k, (0, 0.3, 0.6, 0.85, 1), (0.95, 1.0, 0.86, 0.60, 0.22))
+            k = np.sin(k * np.pi / 2); g = 0.97 if k < 0.5 else np.sqrt(max(1 - ((k - 0.5) / 0.52) ** 2, 0.0))  # Straight, then a round end.
             a = np.linspace(0, 2 * np.pi, around, endpoint=False)
             v.append(np.stack([np.cos(a) * w / 2 * g, np.full(around, -k * h), np.sin(a) * w * 0.42 * g], 1))
-        v = np.concatenate(v + [A([0, -h * 1.02, 0])])
+        v = np.concatenate(v + [A([0, -h * 1.01, 0])])
         t = []
         for i in range(rows - 1):
             for j in range(around):

@@ -1,6 +1,6 @@
 """Builds a character from art/<name>.py, checks it and lays it beside its drawings.
 
-python tools/make_character.py <name> [shapes|face|draft|final|look] [--sheet drawing.png] [--faces drawing.png] [--out folder] [--threads 2]
+python tools/make_character.py <name> [shapes|face|draft|final|look] [--sheet drawing.png] [--faces drawing.png] [--out folder] [--turn 30] [--threads 2]
 
 shapes  Bare shapes from four sides, in about half a minute. Get the body and head right here first.
 face    Every sound and the steps between them, and the checks for what goes wrong in mouths. Under a minute.
@@ -14,9 +14,9 @@ from PIL import Image
 HOME = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ART = os.environ.get("CONCEPT_ART", "/mnt/project-files/concept-art")
 p = argparse.ArgumentParser(); p.add_argument("name"); p.add_argument("stage", nargs="?", default="draft", choices="shapes face draft final look".split())
 for o in ("--sheet", "--faces", "--out"): p.add_argument(o)
-p.add_argument("--threads", default="2"); a = p.parse_args(); name = a.name; out = a.out or os.path.join(HOME, "build", "characters"); os.makedirs(out, exist_ok=True); began = time.time(); bad = []
+p.add_argument("--threads", default="2"); p.add_argument("--turn", default="30", help="how far the faces on her sheet are turned away, 0 for straight on"); a = p.parse_args(); name = a.name; out = a.out or os.path.join(HOME, "build", "characters"); os.makedirs(out, exist_ok=True); began = time.time(); bad = []
 open(os.path.join(HOME, "build", ".gdignore"), "a").close()
-env = dict(os.environ, NUMBA_NUM_THREADS=a.threads, OMP_NUM_THREADS=a.threads); godot = os.environ.get("GODOT") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot"
+env = dict(os.environ, NUMBA_NUM_THREADS=a.threads, OMP_NUM_THREADS=a.threads, FACES_TURN=a.turn); godot = os.environ.get("GODOT") or shutil.which("godot") or "/Applications/Godot.app/Contents/MacOS/Godot"
 def say(*words): print("%4.0fs" % (time.time() - began), *words, flush=True)
 def python(*args, **more): return subprocess.run([sys.executable, *args], cwd=HOME, env={**env, **more}, capture_output=True, text=True)
 def must(done, what):
@@ -25,7 +25,7 @@ def must(done, what):
 def game(*args, size=400, wait=True):
     run = [godot, "--path", HOME, *args]
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"): run = ["xvfb-run", "-a", "-s", "-screen 0 %dx%dx24" % (size, size)] + run
-    return subprocess.Popen(run, cwd=HOME, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return subprocess.Popen(run, cwd=HOME, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 def drawing(given, *places): return given or next((f for q in places for f in glob.glob(os.path.join(ART, q % name))), None)
 sheet, faces = drawing(a.sheet, "guests/%s-sheet.png", "%s-turnaround.png"), drawing(a.faces, "expressions/%s-expressions.png")
 def beside(rows, to, wide=1600):

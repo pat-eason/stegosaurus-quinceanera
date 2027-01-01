@@ -17,7 +17,7 @@ A plain character is about 20 lines in `art/<name>.py`. Start from a copy of one
 - **An expressions sheet**: two rows of four faces. It decides her head, eyes and every mood. Where the two drawings disagree about the face, this one wins.
 - Python with `numba`, `scikit-image`, `scipy`, `trimesh`, `embreex`, `xatlas` and `pillow`, and Godot.
 
-Put the drawings in the folder that `CONCEPT_ART` names, as `<name>-turnaround.png` (or `guests/<name>-sheet.png`) and `expressions/<name>-expressions.png`. Or pass `--sheet` and `--faces`.
+Put the drawings in the folder that `CONCEPT_ART` names, as `<name>-turnaround.png` (or `guests/<name>-sheet.png`) and `expressions/<name>-expressions.png`. Or pass `--sheet` and `--faces`. If her sheet shows her from straight ahead, add `--turn 0`.
 
 ## One command
 
@@ -108,3 +108,9 @@ When you film: wait until Godot is done importing, and look at the finished fram
 | `tools/check_face.py`, `tools/character_sheet.gd` | The checks, and the pictures |
 
 Changing `kin.py`, `round_mouth.py` or `face_rig.gd` changes everybody. Abuela's, Papá's and Chuy's mouths are approved as they are, so compare them before and after.
+
+## If the likeness is off
+
+- She glares from the front: the wool covers the inner tops of her eyes. Turn `cup` in `head_of(...)` outward, as in `art/renata.py`, before touching her brows.
+- The wool looks smooth beside her drawing: raise `thick`. 1.5 to 2 suits a big dinosaur.
+- Her eyes look aside: a mood without `look` watches the player.

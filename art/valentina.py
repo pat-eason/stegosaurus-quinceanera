@@ -1,19 +1,15 @@
-"""Valentina the velociraptor, after her round 1 turnaround.
+"""Valentina the velociraptor, body after her round 1 turnaround, head and faces after her expressions sheet.
 Run: python art/valentina.py [atlas size]"""
-from workshop import *
+from girls import *
 
-w = Workshop("valentina", 3072 if len(sys.argv) < 2 else None)
-TEAL = w.cloth(felt("38666a", "24494f", "98b8ac")); CREAM = w.cloth(felt("d9caa0", "b9a677", "fbf3da"))
-CLAW = w.cloth(wool("f0e4c8")); MOUTH = w.cloth(plain("a04a42", "bd6a5c")); TONGUE = w.cloth(plain("f08672", "f7a491"))
-TOOTH = w.cloth(wool("f5e6c6")); BUTTON = w.cloth(wood("d9a05c")); BROW = w.cloth(felt("274d52", "193b41", "6b958f"))
+w = Girl("valentina", "3f7276", "aacdc4", "e2d0a4", 1.0, 1.4)
+TEAL, CREAM = w.skin, w.belly; CLAW = w.NAIL; BUTTON = w.cloth(wood("d9a05c")); BROW, LIDS = w.felted("274d52", 0.4), w.felted("56707a", 0.4)
 CALICO = w.cloth(cotton("f6ead2", "e23a7c", "f2923c", "e8605f")); CHECK = w.cloth(gingham("fbf0d8", "e2467f", 0.0155)); SPOT = w.cloth(spotted("f2b13c", "fff3d6"))
 MANGO, MAGENTA, CORAL, PEACH, LEAF = hexa("e09a30"), hexa("d02f6e"), hexa("ea5555"), hexa("eb9a6e"), hexa("3a6e70")
 
 # ---------------------------------------------------------------- bones
 w.bone("hips", "", (0, 0.555, 0.03)); w.bone("chest", "hips", (0, 0.61, -0.12))
 w.bone("neck1", "chest", (0, 0.74, -0.205)); w.bone("neck2", "neck1", (0, 0.88, -0.215)); w.bone("head", "neck2", (0, 1.02, -0.185))
-w.bone("jaw", "head", (0, 1.035, -0.165))
-for s in (-1, 1): w.bone("brow%d" % s, "head", (0.082 * s, 1.165, -0.275))
 w.bone("tail1", "hips", (0, 0.59, 0.15)); w.bone("tail2", "tail1", (0, 0.602, 0.25)); w.bone("tail3", "tail2", (0, 0.62, 0.34)); w.bone("tail4", "tail3", (0, 0.645, 0.42)); w.bone("plume", "tail4", (0, 0.66, 0.455))
 for i, p in enumerate(((1.190, -0.225), (1.196, -0.180), (1.175, -0.135), (1.135, -0.105), (1.080, -0.090))): w.bone("crest%d" % i, "head", (0, *p))
 w.bone("ruff", "chest", (0, 0.76, -0.12))
@@ -24,12 +20,12 @@ for s in (-1, 1):
     w.bone("claw%d" % s, "leg%d_3" % s, (0.121 * s, 0.10, 0.045))
 
 # ---------------------------------------------------------------- body
-sock = Chain([(0, 1.09, -0.170, 0.080), (0, 1.02, -0.172, 0.086), (0, 0.93, -0.198, 0.072), (0, 0.84, -0.218, 0.070), (0, 0.75, -0.203, 0.086), (0, 0.665, -0.155, 0.110),
+sock = Chain([(0, 1.085, -0.190, 0.060), (0, 1.02, -0.184, 0.078), (0, 0.93, -0.198, 0.072), (0, 0.84, -0.218, 0.070), (0, 0.75, -0.203, 0.086), (0, 0.665, -0.155, 0.110),
               (0, 0.605, -0.080, 0.126), (0, 0.575, 0.005, 0.126), (0, 0.578, 0.090, 0.108), (0, 0.595, 0.175, 0.083), (0, 0.610, 0.260, 0.062), (0, 0.630, 0.350, 0.046), (0, 0.652, 0.430, 0.032), (0, 0.660, 0.460, 0.020)], flat=0.93, many=240)
 L = sock.length[-1]
 panel = lambda s: interp(s, [0.0, 0.12, 0.30, 0.45, 0.62, 0.80, L * 0.93], [1.25, 1.05, 0.98, 1.02, 0.92, 0.72, 0.18])
 def body_cloth(P, N):
-    s, a = sock.where(P); return np.where(P[:, 1] > 0.955, np.where(np.abs(a) < 1.5, MOUTH, TEAL), np.where((np.abs(a) < panel(s)) & (s < L * 0.93), CREAM, TEAL))
+    s, a = sock.where(P); return np.where((np.abs(a) < panel(s)) & (s < L * 0.93), CREAM, TEAL)
 body = w.part(sock, (-0.16, 0.42, -0.33), (0.16, 1.17, 0.50), 9000,
               w.run("head", tip=(0, 1.1, -0.18)) + w.run("neck2", "head")[:1] + w.run("neck1", "neck2")[:1] + w.run("chest", "neck1")[:1] + w.run("chest", tip=(0, 0.58, -0.05))
               + w.run("hips", tip=(0, 0.575, -0.03)) + w.run("hips", "tail1")[:1] + w.run("tail1", "tail2", "tail3", "tail4", tip=(0, 0.67, 0.47)), body_cloth, soft=0.028)
@@ -46,49 +42,9 @@ SPLAY = 0.034
 def splay(P, s):
     k = np.clip((P[:, 1] - 0.10) / 0.28, 0, 1); Q = P.copy(); Q[:, 0] -= s * SPLAY * (1 - k * k * (3 - 2 * k)); return Q
 
-EYE = [(A(0.080 * s, 1.108, -0.262), 0.055, unit(A(0.34 * s, 0.06, -0.94))) for s in (-1, 1)]
-snout = snoutish((-0.555, -0.51, -0.44, -0.355, -0.27, -0.17, -0.10), (0.060, 0.066, 0.071, 0.082, 0.102, 0.114, 0.10), (1.038, 1.050, 1.070, 1.095, 1.120, 1.15, 1.15), (0.978, 0.976, 0.984, 1.000, 1.018, 1.030, 1.03), 0.36)
-nape = Chain([(0, 1.08, -0.160, 0.092), (0, 1.02, -0.158, 0.088), (0, 0.965, -0.170, 0.076)], many=30)
-skull = ball((0, 1.085, -0.200), (0.112, 0.112, 0.112))
-lip = lambda z: interp(z, (-0.555, -0.46, -0.37, -0.27, -0.20, -0.165), (0.986, 0.986, 1.000, 1.024, 1.050, 1.074))
-HOLE = {}
-def head_shape(P):
-    d = smin(snout(P), skull(P), 0.05)
-    for s in (-1, 1): d = smin(d, ball((0.066 * s, 1.030, -0.135), (0.046, 0.060, 0.050))(P), 0.03)
-    d = smin(d, nape(P), 0.03)
-    # The roof of her mouth: nothing hangs below the lip in front.
-    d = smax(d, interp(P[:, 2], (-0.58, -0.46, -0.37, -0.27, -0.18, -0.150, -0.10), (0.974, 0.976, 0.990, 1.014, 1.044, 0.92, 0.70)) - P[:, 1], 0.010)
-    for c, r, way in EYE: d = smax(d, -ball(c, r * 0.96)(P), 0.010)
-    for s in (-1, 1):
-        n = A(0.029 * s, 1.034, -0.520)
-        d = smin(d, ball(n, (0.0175, 0.0120, 0.018))(P), 0.016); d = smax(d, -ball(HOLE[s], (0.0120, 0.0110, 0.0125))(P), 0.004)
-        d = smin(d, ball((0.112 * s, 1.052, -0.180), (0.022, 0.024, 0.028))(P), 0.02)  # Dimples at the ends of the smile.
-    return d
-for s in (-1, 1): HOLE[s] = A(0.0, 5.0, 0.0)
-for s, at in [(s, lay(head_shape, np.array([[0.016 * s, 1.012, -0.500]]), unit(np.array([[0.42 * s, 0.62, -0.66]])), far=0.12)[0]) for s in (-1, 1)]: HOLE[s] = at
-def head_cloth(P, N):
-    inside = (P[:, 1] < lip(P[:, 2]) - 0.006) & (np.abs(P[:, 0]) < 0.092) & (P[:, 2] < -0.165)
-    nostril = np.min([np.linalg.norm(P - HOLE[s], axis=1) for s in (-1, 1)], 0) < 0.0125
-    return np.where(inside, MOUTH, np.where(nostril, BROW, TEAL))
-stiff = [(w.id("head"), A(0, 1.1, -0.2), A(0, 1.1, -0.4))]
-head = w.part(head_shape, (-0.16, 0.94, -0.59), (0.16, 1.22, -0.06), 8500, stiff, head_cloth, voxel=0.0033, lumps=0.0010)
-w.seam(head, lay(head_shape, *muzzle(lip, -0.165, -0.50), far=0.2, many=90), puff=0.0026, slant=0.0, length=0.013)
-z = np.linspace(-0.51, -0.24, 60); turn = np.linspace(0.0, 2.5, 60)
-w.seam(head, lay(head_shape, np.concatenate([np.stack([z * 0, interp(z, (-0.51, -0.24), (1.01, 1.09)), z], 1), np.tile([[0, 1.085, -0.205]], (60, 1))]),
-                 np.concatenate([np.tile([[0, 1.0, 0]], (60, 1)), np.stack([turn * 0, np.cos(turn), np.sin(turn)], 1)]), far=0.2, many=90), slant=0.0)
-
-jaw_shape = snoutish((-0.478, -0.44, -0.36, -0.265, -0.175, -0.11), (0.036, 0.047, 0.066, 0.092, 0.112, 0.080), (0.922, 0.928, 0.956, 1.006, 1.060, 1.066), (0.888, 0.884, 0.894, 0.914, 0.944, 0.970), -0.10, 2.0)
-gum = lambda z: interp(z, (-0.478, -0.44, -0.36, -0.265, -0.175), (0.914, 0.918, 0.945, 0.994, 1.044))
-def jaw_scoop(P):  # A shallow bowl for the tongue.
-    return smax(jaw_shape(P), -ball((0, 1.014, -0.285), (0.068, 0.068, 0.180))(P), 0.010)
-jaw = w.part(jaw_scoop, (-0.14, 0.86, -0.51), (0.14, 1.09, -0.09), 3900, [(w.id("jaw"), A(0, 1, -0.2), A(0, 0.95, -0.4))],
-             lambda P, N: np.where((N[:, 1] > 0.30) & (P[:, 1] > gum(P[:, 2]) - 0.05) & (N[:, 1] > 0.45) & (np.abs(P[:, 0]) < 0.084 * np.sqrt(np.clip((P[:, 2] + 0.455) / 0.30, 0, 1))), MOUTH, CREAM), voxel=0.0033, lumps=0.0010)
-w.part(ball((0, 0.952, -0.325), (0.040, 0.018, 0.105)), (-0.07, 0.92, -0.45), (0.07, 0.99, -0.17), 400, [(w.id("jaw"), A(0, 1, -0.2), A(0, 0.95, -0.4))], TONGUE)
-w.teeth(head_shape, *muzzle(lambda z: lip(z) - 0.004, -0.21, -0.50), [(0.0215, 0.0215), (0.0215, 0.0220), (0.0220, 0.0225), (0.0215, 0.0215), (0.0205, 0.0205), (0.0200, 0.0190), (0.0190, 0.0175), (0.0180, 0.0160)], 0.0105, "head", TOOTH, True, spread=1.36)
-w.teeth(jaw_shape, *muzzle(gum, -0.21, -0.43), [(0.0170, 0.0150), (0.0170, 0.0150), (0.0165, 0.0140), (0.0160, 0.0130)], 0.0085, "jaw", TOOTH, False, spread=1.9)
-for s in (-1, 1):  # Brows that have already decided. Soft enough to be funny.
-    b = Chain([(0.142, 1.142, -0.262, 0.0095), (0.126, 1.166, -0.284, 0.0125), (0.094, 1.182, -0.300, 0.0140), (0.058, 1.173, -0.312, 0.0130), (0.030, 1.150, -0.316, 0.0100)], many=40)
-    w.part((lambda s, b: lambda P: b(P * A(s, 1, 1)))(s, b), (0.005 * s, 1.11, -0.345), (0.17 * s, 1.21, -0.23), 420, [(w.id("brow%d" % s), w.at("brow%d" % s), w.at("brow%d" % s) + A(0.02, 0, 0))], BROW, voxel=0.0028, lumps=0.0016)
+K_ = 0.0021; EYE = ((104, 459, 44.5), 26.0); AT = (0, 1.108, -0.262)
+w.kin_face(AT, K_, head_of(crown=((136, 462, 0), (48, 57, 62)), snout=((60, 501, 0), (54, 25, 36)), jaw=((80, 515, 0), (58, 25, 45)), cheek=((112, 502, 46), (30, 29, 27)), bridge=((90, 476, 0), (38, 28, 18)), eye=EYE, rim=5.0), EYE, [(15, 421), (22, 411), (30, 406), (39, 406), (48, 411), (55, 421)], BROW, girth=(3.2, 4.8, 5.4, 5.2, 4.4, 2.8), lids=LIDS, stretch=(1.42, 0.95, 0.85), stitches="snout")
+w.pegs([(0.0230, 0.0270), (0.0230, 0.0280), (0.0225, 0.0270), (0.0215, 0.0250), (0.0205, 0.0230), (0.0190, 0.0200)], spread=1.04)
 
 # ---------------------------------------------------------------- limbs
 for s in (-1, 1):
@@ -143,12 +99,10 @@ for s in (-1, 1):
             w.feather("fan%d" % s, on(t0 + (t1 - t0) * k) + A(0.70 * s, 0.10, -0.40) * out + A(0.010 * s, 0, 0.014), (0.95 * s * np.sin(a) + 0.14 * s, -np.cos(a), 0.55 * np.sin(a) + 0.08), (0.66 * s, 0.20, -0.72), long * (0.90 + 0.16 * np.sin(k * 3.1)), wide, hue, tip, bend=0.14, twist=w.luck.uniform(-0.12, 0.12))
 
 # ---------------------------------------------------------------- crest and tail
-for i in range(10):
-    k = i / 9; a = 0.36 + 1.95 * k; o = (0.05, 0.62, -0.62, 0.22, -0.30, 0.50, -0.50, 0.18, -0.22, 0.05)[i]
-    d = A(o * 0.85, np.cos(a - 0.05), np.sin(a - 0.05) + 0.18)
-    root = A(o * 0.03, 1.085 + 0.098 * np.cos(a), -0.200 + 0.098 * np.sin(a))
-    hue = (MAGENTA, MANGO, MANGO, MAGENTA, CORAL, MANGO, MAGENTA, CORAL, MANGO, MANGO)[i]
-    w.feather("crest%d" % min(int(k * 5), 4), root, d, (0.80 if o >= 0 else -0.80, 0.15, -0.70), (0.255, 0.225, 0.245, 0.262, 0.232, 0.250, 0.222, 0.240, 0.205, 0.180)[i], 0.078, hue, MANGO if hue is CORAL else (CORAL if hue is MAGENTA else None), bend=0.30, twist=o * 0.5)
+for i in range(18):  # A fan swept back over her head, in two leaning halves, so both sides of her show whole feathers.
+    k = i / 17; s = 1 if i % 2 else -1; a = 0.34 + 2.20 * k; o = s * (0.10 + 0.34 * np.sin(np.pi * min(k * 1.25, 1)) + 0.06 * (i % 3)); long = interp(k, (0, 0.12, 0.45, 0.8, 1), (0.230, 0.345, 0.335, 0.290, 0.220)) * w.luck.uniform(0.95, 1.06)
+    d = A(o * 0.9, np.cos(a), np.sin(a)); root = A(o * 0.07, 1.085 + 0.092 * np.cos(a), -0.200 + 0.092 * np.sin(a)); hue = (MAGENTA, MANGO, MANGO, MAGENTA, MAGENTA, CORAL)[i % 6]
+    w.feather("crest%d" % min(int(k * 5), 4), root, d, (0.82 * s, 0.10, -0.60), long, 0.076, hue, MANGO if hue is CORAL else (CORAL if hue is MAGENTA else None), bend=0.42)
 for row, (many, hues, long, wide, back) in enumerate(((8, (MAGENTA, CORAL, MANGO, PEACH, MAGENTA, PEACH, CORAL, MAGENTA), 0.345, 0.086, 0.440), (7, (MANGO, MAGENTA, MANGO, PEACH, MANGO, CORAL, MANGO), 0.250, 0.076, 0.415), (6, (LEAF,) * 6, 0.125, 0.052, 0.375))):
     for i in range(many):
         k = (i / (many - 1) * 2 - 1); a = k * 1.85

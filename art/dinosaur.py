@@ -18,9 +18,11 @@ BROW = [(13, 416), (20, 410), (27, 408), (34, 409), (41, 414), (48, 421)]  # One
 
 
 class Dinosaur(Kin):
-    def __init__(self, name, skin, strand, belly, belly_strand="f4ead0", floor=1000, middle=500, scale=0.0012, grow=1.0, size=3072):
+    def __init__(self, name, skin, strand, belly, belly_strand="f4ead0", floor=1000, middle=500, scale=0.0012, grow=1.0, size=3072, thick=1.0):
         """skin and belly: wool colors, strand: its lighter hairs. floor and middle: where the ground and the middle of her body are in
-        the side view, in pixels, looking left. scale: meters to a pixel. grow: makes everything bigger at the end."""
+        the side view, in pixels, looking left. scale: meters to a pixel. grow: makes everything bigger at the end.
+        thick: how coarse the curls of her wool are; compare them with her sheet."""
+        self.thick = thick
         self.sketch, self.acts = False, {}; self.floor, self.middle, self.scale = floor, middle, scale
         Workshop.__init__(self, name, size if len(sys.argv) < 2 else None, grow=grow)
         self.skin = self.looped(skin, strand, 0.55, (1.06, 1.02, 0.94), (0.92, 0.96, 1.03)); self.belly = self.looped(belly, belly_strand, 0.42, (1.03, 1.00, 0.95), (0.97, 0.99, 1.00))

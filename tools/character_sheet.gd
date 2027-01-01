@@ -8,6 +8,7 @@ const N := 400
 const STEPS := [[Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0], [Vector3(0, -0.02, 0), Vector3(0, 0, 0.15), Vector3(0, 0, -0.17), 0.35], [Vector3(0, -0.03, 0), Vector3.ZERO, Vector3(0, 0.11, -0.09), 0.2], [Vector3(0, -0.11, 0.03), Vector3.ZERO, Vector3.ZERO, 0.0]]
 
 var _who: Relative
+var _name := ""
 var _cam := Camera3D.new()
 var _board: Image
 var _at := 0
@@ -30,6 +31,7 @@ func _initialize() -> void:
 	root.add_child(_cam)
 	_cam.current = true
 	await process_frame
+	_name = args[0]
 	_who = make(args[0])
 	_who.set("posing", true)
 	root.add_child(_who)
@@ -77,10 +79,11 @@ func _looks() -> void:
 	var looks: Array = _who.get("LOOKS") if _who.get("LOOKS") else []
 	while looks.size() < 8:
 		looks = looks + [{"mood": [&"rest", &"happy", &"embarrassed", &"hopeful", &"delighted", &"startled", &"sad", &"cross"][looks.size()]}]
-	_face_to(30.0)
+	_face_to(float(OS.get_environment("FACES_TURN")) if OS.has_environment("FACES_TURN") else 30.0)
 	for look: Dictionary in looks.slice(0, 8):
 		_who.face.mood = look.mood
 		_who.face.hold = look.get("hold", {})
+		_who.face.watching = Vector3.INF if _who.face.moods[look.mood].has("look") else _cam.global_position # Looking at you, as she is drawn.
 		await _shoot()
 
 
@@ -101,9 +104,16 @@ func _room() -> Vector3:
 
 func _face_to(turned: float) -> void:
 	var size := _who.eyes[0].global_position.distance_to(_who.eyes[1].global_position) # Heads come in all sizes.
-	var middle := _eyes() + Vector3(0, -size * 0.35, 0)
+	var far := maxf(size * 21.0, 1.9)
+	var drop := size * 0.35
+	var notes := "res://models/%s/%s.json" % [_name, _name]
+	if ResourceLoader.exists(notes) and load(notes).data.has("head"):
+		var head: float = load(notes).data.head
+		far = head * 5.4
+		drop = head * 0.20
+	var middle := _eyes() + Vector3(0, -drop, 0)
 	_cam.fov = 14.0
-	_cam.position = middle + Vector3(0, 0.08, -maxf(size * 21.0, 1.9)).rotated(Vector3.UP, deg_to_rad(turned))
+	_cam.position = middle + Vector3(0, 0.08, -far).rotated(Vector3.UP, deg_to_rad(turned))
 	_cam.look_at(middle)
 
 

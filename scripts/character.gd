@@ -49,6 +49,7 @@ func _ready() -> void:
 	add_eyes(Character.place(notes.eyes), notes.eye, notes.pupil)
 	face.moods.merge(notes.moods, true)
 	face.pout = 0.0
+	face.domed = true
 	for part: Dictionary in notes.get("soft", []):
 		flop(part.start, part.end, part.limp, part.spring, part.drag, part.droop, WAYS[part.way])
 	merge_parts()
