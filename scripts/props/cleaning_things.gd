@@ -4,6 +4,8 @@ extends HallThings
 
 
 static func build(id: String, look := 0) -> Node3D:
+	if Plush.has(id):
+		return Plush.make(id, look)
 	var kit := CleaningThings.new()
 	kit.part.name = id
 	kit.call("_build_" + id, look)

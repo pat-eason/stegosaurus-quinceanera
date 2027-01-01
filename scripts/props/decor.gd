@@ -74,6 +74,8 @@ static var _papers := {}
 
 
 static func make(id: StringName, look := 0) -> Node3D:
+	if Plush.has(id):
+		return Plush.make(id, look)
 	var kit := Decor.new()
 	return kit._build(String(id), look % 4)
 

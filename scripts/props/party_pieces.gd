@@ -32,6 +32,8 @@ static func _round_bead() -> SphereMesh:
 
 
 static func build(id: String, look: int) -> Node3D:
+	if Plush.has(id):
+		return Plush.make(id, look)
 	var kit := PartyPieces.new()
 	var colors: Array = Decor.PALETTES[look % 4]
 	kit._a = colors[0]
