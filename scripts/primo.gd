@@ -10,6 +10,8 @@ const MANGO := Color("ffb941")
 var flung := false
 var soaked := false
 var hanging := false # In mid-air, and just starting to notice.
+var sniff := 0.0
+var hat_lift := 0.0
 var sneeze := 0.0
 
 var _blink_until := 0.0
@@ -100,12 +102,17 @@ func act(delta: float) -> void:
 	var sick := mood == Mood.UNMET and not soaked and not flung
 	var windup := maxf(sneeze, 0.0)
 	var size := (2.15 if sick else 1.0) + windup * (0.55 if sick else 1.45)
+	size += sniff * 0.26
 	_nose.scale = _nose.scale.lerp(Vector3.ONE * size, 1.0 - exp(-16.0 * delta))
 	_tears.visible = sick
 	_slice.visible = soaked
 	_trail.visible = flung
-	_fold.rotation.z = 0.0
-	_fold.scale.y = 1.0
+	# One sniff pulls the loose tissue clear of its box.
+	_fold.position = Vector3(-0.07, 0.53, -0.21).lerp(Vector3(0, 0.665, -0.407), sniff)
+	_fold.rotation.z = -0.38 * sniff
+	_fold.scale = Vector3.ONE * (1.0 + sniff * 0.44)
+	var cap := skeleton.find_bone("cap")
+	skeleton.set_bone_pose_position(cap, skeleton.get_bone_rest(cap).origin + Vector3.UP * hat_lift)
 	if flung or soaked:
 		_drag = Vector3.ZERO # Keep the wrists on the rim or the arms spread in flight.
 	if flung or soaked or sneeze != 0.0:

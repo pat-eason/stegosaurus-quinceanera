@@ -36,7 +36,7 @@ var _stale := false
 
 ## Dust over every part under a node, seen from a fixed eye. Scale is the
 ## distance at which the picture is life size.
-func _init(over: Node3D, eye: Transform3D, scale: float, lint := Color("7d726c"), polished := false) -> void:
+func _init(over: Node3D, eye: Transform3D, scale: float, lint := Color("7d726c"), polished := false, shader := SHADER) -> void:
 	_polished = polished
 	_gather(over)
 	var view := eye.affine_inverse()
@@ -69,7 +69,7 @@ func _init(over: Node3D, eye: Transform3D, scale: float, lint := Color("7d726c")
 	_left = _total
 	_passed.resize(_dirt.size())
 	_picture = ImageTexture.create_from_image(_image())
-	_look.shader = SHADER
+	_look.shader = shader
 	_look.set_shader_parameter(&"mask", _picture)
 	_look.set_shader_parameter(&"polished", polished)
 	_look.set_shader_parameter(&"wiped", 0.0)
@@ -209,6 +209,38 @@ func from_text(text: String) -> void:
 	_left = 0
 	for i in _dirt.size():
 		_left += int(_inside[i] and _dirt[i] > GONE)
+	_picture.update(_image())
+
+
+## Sets how it looks, for shaders with more to say than dust.
+func dress(what: StringName, value: Variant) -> void:
+	_look.set_shader_parameter(what, value)
+
+
+func look() -> ShaderMaterial:
+	return _look
+
+
+## True if the film is all that is left here: sprayed, and ready to wipe.
+func filmed(at: Vector2) -> bool:
+	if not bounds.has_point(at):
+		return false
+	var cell := Vector2i((at - bounds.position) / CELL)
+	return _dirt[cell.y * _size.x + cell.x] <= FILM
+
+
+## Takes away the dirt wherever this says so, given a point as the player sees it.
+func clear_where(hidden: Callable) -> void:
+	for y in _size.y:
+		for x in _size.x:
+			var i := y * _size.x + x
+			if _dirt[i] > 0 and hidden.call(bounds.position + Vector2(x + 0.5, y + 0.5) * CELL):
+				if _inside[i]:
+					_total -= 1
+					if _dirt[i] > GONE:
+						_left -= 1
+				_inside[i] = 0
+				_dirt[i] = 0
 	_picture.update(_image())
 
 

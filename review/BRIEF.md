@@ -1,6 +1,6 @@
 # Art review brief
 
-A cozy, silly puzzle game in Godot 4.8 (Mobile renderer, must run at 60 fps on an iPhone). Felt puppet dinosaurs plan a quinceañera inside a toy room on a craft table, seen from above through a tilt-shift lens.
+A cozy, silly puzzle game in Godot 4.8 (Forward+ on computers, Mobile on phones, must run at 60 fps on an iPhone). Felt puppet dinosaurs plan a quinceañera inside a toy room on a craft table, seen from above through a tilt-shift lens.
 
 Pat, whose game it is, said: "the diorama style is adorable and the bouncy, floppy animations are perfect. the other assets could be improved so that they look as good as the primary actor."
 

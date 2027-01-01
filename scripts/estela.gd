@@ -4,8 +4,12 @@ extends BirthdayGirl
 ## roughly; spring bones make her plates wobble and her tail follow through.
 ## She faces local -Z and is about two tiles long, nose to tail.
 
-const PLATES := 11
+const PLATES := 8
 
+## Her expressions and her talking.
+var face := FaceRig.new()
+## Swings her gown.
+var skirt := Skirt.new()
 ## Extra sideways swing of the tail, used by the twirl.
 var tail_swing := 0.0
 ## Holds the tail dead straight for the moment it hits something.
@@ -15,10 +19,11 @@ var striking := false
 var gown := false:
 	set(on):
 		gown = on
-		if _gown:
-			_gown.visible = on
+		if is_node_ready():
+			dress({} if on else null)
 
-var _gown: MeshInstance3D
+## The pieces she has on, and their file names.
+var _gown: Dictionary[String, MeshInstance3D] = {}
 var _held := Transform3D.IDENTITY
 var _rise := Vector3.ZERO
 var _lean := Vector3.ZERO
@@ -36,16 +41,37 @@ var _sorry_pose := 0
 
 func _ready() -> void:
 	wear("estela")
-	_gown = wear("estela", "dress")
-	gown = gown
 	finish_bones()
 	var head := holder_at_origin("head")
 	for side: int in [-1, 1]:
-		add_eye(head, Vector3(0.1176 * side, 0.997, -0.703), 0.0676, Vector3(0.08, -0.36 * side, 0))
+		add_eye(head, Vector3(0.08134 * side, 0.79955, -0.5476), 0.0486, Vector3(0.03, -0.30 * side, 0), 1.0)
 	flop("tail2", "tail4", 0.16, 3.4, 0.35, 0.10, SkeletonModifier3D.BONE_DIRECTION_PLUS_Z)
 	for i in PLATES:
 		flop("plate%d" % i, "plate%d" % i, 0.2, 3.6, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	merge_parts()
+	add_child(face)
+	face.setup(self, [Vector3(-0.30, 0.03, -0.95), Vector3(0.30, 0.03, -0.95)])
+	gown = gown
+
+
+## Puts on her gown, or takes it off with null. `look` can have skirt "bell" or
+## "slim", bow and crown from 0 to 2, and the colors cloth and trim. An empty
+## look is the gown as drawn.
+func dress(look: Variant) -> void:
+	for piece: MeshInstance3D in _gown.values():
+		piece.visible = false
+	if look == null:
+		return
+	for piece: String in ["dress_" + look.get("skirt", "bell"), "dress_bow%d" % look.get("bow", 0), "dress_crown%d" % look.get("crown", 0)]:
+		if piece not in _gown:
+			_gown[piece] = wear("estela", piece)
+		_gown[piece].visible = true
+		skirt.setup(self)
+		for i in _gown[piece].mesh.get_surface_count():
+			var mat: ShaderMaterial = _gown[piece].get_surface_override_material(i)
+			mat.set_shader_parameter(&"dyed", look.has("cloth"))
+			mat.set_shader_parameter(&"cloth_dye", look.get("cloth", Color.WHITE))
+			mat.set_shader_parameter(&"trim_dye", look.get("trim", Color.WHITE))
 
 
 ## Between poses, stay put even though the tween carries on underneath.
@@ -100,8 +126,6 @@ func pose(delta: float) -> void:
 	for i in 4:
 		aim("tail%d" % (i + 1), Vector3(0, (0.0 if striking else sin(clock * 1.7 - i * 0.6) * 0.10) + tail_swing, 0))
 	aim("neck1", Vector3(sin(clock * 1.3) * 0.05, sin(clock * 0.9) * 0.10, 0))
-	var chatter := absf(sin(clock * 9.0)) * 0.35 if cheering or stride > 0.3 else 0.0
-	aim("jaw", Vector3(-0.03 - chatter * 0.7 - mouth * 0.5, 0, 0))
 	# Follow the windup tween all the way to a rigid contact pose.
 	_spring_limit = 1.0
 	if on_twos and striking and not sorry:
@@ -122,7 +146,6 @@ func pose(delta: float) -> void:
 		aim("chest", Vector3(-0.16 * bow, 0, 0))
 		aim("neck1", Vector3(-0.42 * bow, shiver, 0))
 		aim("neck2", Vector3(0.22, 0, 0.16) * bow)
-		aim("jaw", Vector3(-0.42, 0, 0))
 		for i in 4: # Hiding the evidence.
 			aim("tail%d" % (i + 1), Vector3(0.10, 0.48, 0) * tuck)
 	if posing:
@@ -135,3 +158,6 @@ func pose(delta: float) -> void:
 		_poses[bone_name] = true
 	for bone_name: String in _poses:
 		turn(bone_name, _aims.get(bone_name, Vector3.ZERO))
+	face.act(delta)
+	if not _gown.is_empty():
+		skirt.act(delta)

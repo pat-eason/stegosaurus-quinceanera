@@ -55,6 +55,40 @@ def fbm(P, scale, seed=0, octaves=3):
     return total / (2 - 2 ** (1 - octaves))
 
 
+class Swatch:
+    """A scanned square of cloth, stamped over a shape in overlapping scraps so
+    that it never repeats, stretches or shows an edge."""
+
+    def __init__(self, path, wide):
+        from scipy.ndimage import gaussian_filter
+        img = np.asarray(Image.open(path).convert("RGB"), F) / 255; img = np.where(img <= 0.04045, img / 12.92, ((img + 0.055) / 1.055) ** 2.4)
+        # Even out the light across the scan, then keep the color as a share of the average.
+        soft = np.stack([gaussian_filter(img[..., k], 260, mode="wrap") for k in range(3)], -1); self.img = (img / soft).astype(np.float32)
+        lum = self.img.mean(-1); self.high = (gaussian_filter(lum, 1.2, mode="wrap") - gaussian_filter(lum, 14, mode="wrap")).astype(np.float32)
+        self.wide, self.n = wide, len(img)
+
+    def lay(self, P, N, gap, seed):
+        luck = np.random.default_rng(seed); pool = luck.choice(len(P), min(len(P), 80000), replace=False); tree = cKDTree(P[pool])
+        left, pick = np.ones(len(pool), bool), []
+        for k in range(len(pool)):
+            if left[k]: pick.append(pool[k]); left[tree.query_ball_point(P[pool[k]], gap)] = False
+        c, n = P[pick], N[pick]; x, y, _ = frame(n); a = luck.uniform(0, 6.283, len(pick))[:, None]
+        return dict(tree=cKDTree(c), c=c, n=n, x=x * np.cos(a) + y * np.sin(a), y=y * np.cos(a) - x * np.sin(a), at=luck.uniform(0, 1, (len(pick), 2)), gap=gap)
+
+    def read(self, u, v, img):
+        u, v = (u % 1) * self.n, (v % 1) * self.n; a, b = u.astype(int), v.astype(int); f, g = u - a, v - b; n = self.n; c, d = (a + 1) % n, (b + 1) % n; a, b = a % n, b % n
+        if img.ndim > 2: f, g = f[..., None], g[..., None]
+        return (img[b, a] * (1 - f) + img[b, c] * f) * (1 - g) + (img[d, a] * (1 - f) + img[d, c] * f) * g
+
+    def __call__(self, P, N, laid, height=False):
+        k = min(4, len(laid["c"])); d, i = laid["tree"].query(P, k=k, workers=-1); d, i = d.reshape(len(P), k), i.reshape(len(P), k); v = P[:, None] - laid["c"][i]
+        face = (laid["n"][i] * N[:, None]).sum(2); d = d / laid["gap"] + 0.9 * (1 - face)
+        d = d + 0.16 * np.stack([noise(P + 3.1 * j, 70, 7) for j in range(k)], 1) * (np.arange(k) % 2 * 2 - 1)
+        w = np.exp(-(d - d.min(1, keepdims=True)) / 0.035); w /= w.sum(1, keepdims=True)
+        a, b = (v * laid["x"][i]).sum(2) / self.wide + laid["at"][i, 0], (v * laid["y"][i]).sum(2) / self.wide + laid["at"][i, 1]
+        return (self.read(a, b, self.high) * w).sum(1) if height else (self.read(a, b, self.img) * w[..., None]).sum(1)
+
+
 # ---------------------------------------------------------------- shapes
 
 def spline(points, many=160):
@@ -188,8 +222,9 @@ def settle(f, P, steps=4):
     return P
 
 
-def sculpt(f, low, high, voxel, triangles):
-    """Turns a shape into a clean, light mesh."""
+def sculpt(f, low, high, voxel, triangles, focus=None):
+    """Turns a shape into a clean, light mesh. focus: a place, a reach and how
+    much finer the mesh is there, such as a face."""
     from skimage.measure import marching_cubes
     import fast_simplification
     low, high = np.asarray(low, F), np.asarray(high, F)
@@ -200,7 +235,13 @@ def sculpt(f, low, high, voxel, triangles):
     v, t, _, _ = marching_cubes(d.reshape(n), 0.0, spacing=(voxel,) * 3)
     v = settle(f, v + low, 2)
     if len(t) > triangles:
+        if focus:  # Swell that place first, so that its folds count for more.
+            c, reach, gain = np.asarray(focus[0], F), focus[1], focus[2]; far = np.linspace(0, 8 * reach, 4000)
+            swollen = np.concatenate([[0], np.cumsum((1 + (gain - 1) * np.exp(-(far[1:] / reach) ** 4)) * np.diff(far))])
+            r = np.linalg.norm(v - c, axis=1); v = c + (v - c) * (np.interp(r, far, swollen) / np.maximum(r, 1e-9))[:, None]
         v, t = fast_simplification.simplify(v.astype(np.float32), t.astype(np.int32), target_count=triangles, agg=3)
+        if focus:
+            v = v.astype(F); r = np.linalg.norm(v - c, axis=1); v = c + (v - c) * (np.interp(r, swollen, far) / np.maximum(r, 1e-9))[:, None]
         v = settle(f, v.astype(F), 3)
     t = t.astype(np.int64)
     n = unit(gradient(f, v))
@@ -453,7 +494,7 @@ def write_glb(path, bones, surfaces, grow=1.0):
         return len(accs) - 1
 
     bones = [(n, p, np.asarray(at) * grow) for n, p, at in bones]
-    prims, mats = [], []
+    meshes, mats = {}, []  # Surfaces with a "mesh" name get their own mesh, for morphs.
     for s in surfaces:
         at = {"POSITION": put((s["v"] * grow).astype("f4"), "VEC3", 34962, True), "NORMAL": put(s["n"].astype("f4"), "VEC3", 34962),
               "JOINTS_0": put(s["j"].astype("u2"), "VEC4", 34962), "WEIGHTS_0": put(s["w"].astype("f4"), "VEC4", 34962)}
@@ -461,7 +502,10 @@ def write_glb(path, bones, surfaces, grow=1.0):
         if "uv" in s: at["TEXCOORD_0"] = put(s["uv"].astype("f4"), "VEC2", 34962)
         if "uv2" in s: at["TEXCOORD_1"] = put(s["uv2"].astype("f4"), "VEC2", 34962)
         if "c" in s: at["COLOR_0"] = put(s["c"].astype("f4"), "VEC4", 34962)
-        prims.append({"attributes": at, "indices": put(s["t"].astype("u4").ravel(), "SCALAR", 34963), "material": len(mats)})
+        prim = {"attributes": at, "indices": put(s["t"].astype("u4").ravel(), "SCALAR", 34963), "material": len(mats)}
+        if "morphs" in s: prim["targets"] = [{"POSITION": put((d * grow).astype("f4"), "VEC3", 34962, True), "NORMAL": put(m.astype("f4"), "VEC3", 34962)} for d, m in s["morphs"].values()]
+        mesh = meshes.setdefault(s.get("mesh", "Body"), {"name": s.get("mesh", "Body"), "primitives": []}); mesh["primitives"].append(prim)
+        if "morphs" in s: mesh["extras"] = {"targetNames": list(s["morphs"])}; mesh["weights"] = [0.0] * len(s["morphs"])
         mats.append({"name": s["name"], "doubleSided": bool(s.get("both"))})
     nodes = []
     for name, parent, place in bones:
@@ -473,9 +517,9 @@ def write_glb(path, bones, surfaces, grow=1.0):
     for i, b in enumerate(bones):
         inverse[i, 3, :3] = -np.asarray(b[2])
     skin = {"joints": list(range(len(bones))), "inverseBindMatrices": put(inverse.reshape(-1, 16), "MAT4")}
-    nodes.append({"name": "Body", "mesh": 0, "skin": 0})
-    doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [i for i, b in enumerate(bones) if b[1] < 0] + [len(nodes) - 1]}], "nodes": nodes,
-           "meshes": [{"name": "Body", "primitives": prims}], "materials": mats, "skins": [skin], "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+    first = len(nodes); nodes += [{"name": name, "mesh": i, "skin": 0} for i, name in enumerate(meshes)]
+    doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [i for i, b in enumerate(bones) if b[1] < 0] + list(range(first, len(nodes)))}], "nodes": nodes,
+           "meshes": list(meshes.values()), "materials": mats, "skins": [skin], "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
     text = json.dumps(doc, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4); blob.extend(b"\0" * (-len(blob) % 4))
     with open(path, "wb") as f:

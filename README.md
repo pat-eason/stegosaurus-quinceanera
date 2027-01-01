@@ -56,7 +56,7 @@ You need Xcode, a cable and an Apple ID signed in to Xcode. The iOS Simulator ca
 
 Export from the Godot window, not with `--headless`. Godot can only prepare the iOS shaders in advance when it has a window, and without that the game may freeze when it first draws.
 
-On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt-shift blur** on and off. Turn on **Frame rate** in Settings to see it. The target is a steady 60.
+On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt-shift blur** on and off. Turn on **Frame rate** in Settings to see it. The target is a steady 60. Computers use Godot's Forward+ renderer and phones use Mobile. If a picture takes too long, `scripts/ui/steady.gd` lowers the sharpness first, then the softest shadows and bounced light.
 
 ## Where things are
 
@@ -135,3 +135,23 @@ Brígida, Valentina and Renata are puppets on the same rig as the relatives (`sc
 - `mouth` opens the jaw from 0 to 1, `look_at_point()` aims the eyes, and `eyes[0].target` and `eyes[1].target` aim them apart.
 - Brígida: `lag`, `sleepy` (eyelids), `snack` (her sunflower). Valentina: `composed`, `coffee`, `Valentina.loose_feather()`. Renata: `crying`, `smile` from -1 to 1, `perch()` (where Pepita stands).
 - `godot --path . --fixed-fps 12 --script res://tools/girl_shots.gd -- <folder> [names]` renders each one from every side.
+
+## Sculpted characters
+
+Estela, her face and her gown are built by Python scripts in `art/`, which write the `.glb` and texture files in `models/`. They need Python with `bpy`, `numba`, `scikit-image`, `scipy`, `trimesh`, `embreex`, `xatlas` and `pillow`.
+
+- `python art/estela.py` sculpts her, paints her with scanned wool and writes her face shapes. It takes about ten minutes. `python art/estela.py 1024` makes a quick, coarse one.
+- `python art/estela_dress.py [bell slim bow0 crown0 …]` hangs the gown's ruffles in Blender's cloth simulation and sews on the sequins, flowers and bows. Run it after her body.
+
+`scripts/face_rig.gd` works her face: set `estela.face.mood` to one of `FaceRig.MOODS`, blend a second one with `also` and `also_amount`, and call `estela.face.say("a line")` to make her talk. It blinks and looks around by itself. `scripts/skirt.gd` swings the gown.
+
+To look at her:
+
+```sh
+# Her two poses from the outfit art. Add fine for a sharper picture.
+godot --path . --resolution 1400x1050 --fixed-fps 12 --script res://tools/outfit_pair.gd -- <folder>
+# Every mood and sound on one sheet.
+godot --path . --resolution 480x480 --fixed-fps 24 --script res://tools/face_sheet.gd -- estela <picture.png>
+# Film frames of her talking, walking and twirling in the play set.
+godot --path . --resolution 1280x720 --fixed-fps 24 --script res://tools/estela_reel.gd -- <folder>
+```

@@ -10,9 +10,10 @@ YELLOW, RUBBER, INK = hexa("eba52a"), hexa("f4eddd"), hexa("2b3157")
 t = Wrap(girl.w, "brigida_dress", {}, girl.body, girl.sock); skin = lambda P: dict(zip("jw", skin_weights(np.atleast_2d(P), girl.body.skin, girl.body.soft)))
 low = high(1112)
 def waistline(k): return interp(k, (0, 0.40, 0.80, 1.57, np.pi), (low, high(1070), high(1040), high(980), high(925))), interp(k, (0, 0.40, 0.80, 1.57, np.pi), (0.2, 0.86, 1.22, 1.75, np.pi))
+t.net, t.curl = 0.050, 0.016
 t.cut(waistline, q(700, 0)[2], opening=(0.42, 0.90), fall=1.25, out=0.60)
 def fancy(tier, P, N, j, w, here): t.scatter(P, N, j, w, here, SILVER, lambda at, n, **on: t.star(at + n * 0.003, n, t.luck.choice([0.017, 0.024, 0.034]), SILVER, spin=t.luck.uniform(-0.3, 0.3), **on), every=0.17)
-t.skirt(0, width=lambda b: 0.44 + 0.08 * b, reach=lambda b: 0.42 + 0.34 * b, hem=None, tiers=5, satin=[LILAC, NAVY, VIOLET, NAVY, VIOLET], trim=None, step=0.0105, tulle=NET, fancy=fancy, lining=NAVY)
+t.skirt(0, width=lambda b: 0.57 + 0.08 * b, reach=lambda b: 0.48 + 0.34 * b, hem=None, tiers=4, satin=[LILAC, NAVY, VIOLET, NAVY], trim=None, step=0.0105, tulle=NET, fancy=fancy, lining=NAVY)
 
 # A velvet bodice over her chest, with a string of beads along its edge.
 a = np.linspace(-1.02, 1.02, 40); top = lambda a: high(985) + 0.085 * np.exp(-(a / 0.42) ** 2); rows = []
@@ -24,7 +25,7 @@ p, n = t.ring(np.array([top(0) + 0.030]), np.zeros(1), 0.016); t.star(p[0], n[0]
 for _ in range(46):
     k = A(t.luck.uniform(-0.8, 0.8)); p, n = t.ring(top(k) + t.luck.uniform(0.05, 0.22, 1), k, 0.011); t.bead(p[0], 0.0036, SILVER, seg=6, **skin(p))
 
-t.ruff(high(868), [(NAVY, "satin", 0.082, -0.45, 24, 0.0), (LILAC, "satin", 0.076, 0.15, 21, -0.012), (NET, "tulle", 0.115, 0.45, 19, -0.018), (NET, "tulle", 0.105, -0.15, 17, 0.004)])
+t.ruff(high(868), [(NAVY, "satin", 0.070, -0.50, 30, 0.0), (NET, "tulle", 0.110, -0.20, 28, 0.003), (LILAC, "satin", 0.066, 0.20, 27, -0.010), (NET, "tulle", 0.112, 0.40, 25, -0.016), (NET, "tulle", 0.090, 0.95, 23, -0.022)], 700, 0.013)
 p, n = t.ring(np.array([high(880)]), np.zeros(1), 0.090); t.star(p[0], n[0], 0.052, SILVER, **skin(p))
 
 # Lights and stars wound up her neck.

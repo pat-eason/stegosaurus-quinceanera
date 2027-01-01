@@ -14,6 +14,7 @@ def felt(base, deep, strand, dot=None):
 def cotton(ground, *tints): return dict(kind="floral", ground=hexa(ground), tints=[hexa(t) for t in tints])
 def gingham(ground, check, size=0.0115): return dict(kind="gingham", ground=hexa(ground), check=hexa(check), size=size)
 def spotted(ground, dot, size=0.0140): return dict(kind="spotted", ground=hexa(ground), dot=hexa(dot), size=size)
+def stripes(ground, dot, size=0.030, along=0): return dict(kind="stripes", ground=hexa(ground), dot=hexa(dot), size=size, along=along)
 def wool(tone): return dict(kind="wool", base=hexa(tone))
 def wood(tone): return dict(kind="wood", base=hexa(tone))
 def plain(tone, strand=None): return dict(kind="plain", base=hexa(tone), strand=hexa(strand or tone))
@@ -86,6 +87,9 @@ class Part:
         self.shape, self.box, self.tris, self.skin, self.fabric = shape, box, tris, skin, fabric
         self.voxel, self.soft, self.folds, self.lumps = voxel, soft, folds, lumps
         self.seams, self.patches, self.tree, self.local = [], [], None, None
+        self.focus, self.face, self.jaw = None, None, None  # A finely meshed place, what belongs to the face, and how much each place follows the jaw.
+        self.lit = 0.0  # The least light a part gets, for lids that are tucked away.
+        self.wrap = None  # Lays printed cloth flat: places to meters across and down.
 
     def ready(self):
         if self.seams:
@@ -119,7 +123,7 @@ class Part:
 
 
 class Solid:
-    seams, tree, patches = (), None, ()
+    seams, tree, patches, face, jaw, lit = (), None, (), None, None, 0.0
     def __init__(self, v, t, bone, fabric, local=None):
         self.v, self.t, self.n = v, t, mesh_normals(v, t)
         self.j, self.w = pack_weights(np.ones((len(v), 1)), np.array([bone])); self.fabric, self.local = fabric, local
@@ -155,7 +159,7 @@ class Workshop:
         p = Part(shape, (np.minimum(low, high), np.maximum(low, high)), tris, skin, fabric, voxel, soft, folds, lumps)
         self.parts.append(p); return p
 
-    def seam(self, part, line, closed=False, puff=0.0020, dent=0.0024, sew=True, gap=0.0175, length=0.0175, thick=0.0020, **more):
+    def seam(self, part, line, closed=False, puff=0.0020, dent=0.0024, sew=True, gap=0.0185, length=0.0185, thick=0.0026, **more):
         part.seams.append(dict(line=resample(line, 0.0012, closed)[0], raw=line, closed=closed, puff=puff, dent=dent,
                                sewing=dict(gap=gap, length=length, thick=thick, **more) if sew else None))
 
@@ -216,7 +220,7 @@ class Workshop:
 
     def teeth(self, shape, c, d, sizes, inset, bone, fabric, down, spread=1.1, far=0.2):
         """Two mirrored rows along a lip, from the middle outward."""
-        line = lay(shape, c, d, far=far, many=120)
+        line = lay(shape, c, d, far=far, many=120) if shape else c  # Or give the line itself.
         run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]); mid = run[-1] / 2
         on = lambda k: A(*[interp(k, run, line[:, q]) for q in range(3)])
         for side in (-1, 1):
@@ -228,13 +232,13 @@ class Workshop:
                 self.tooth(p - n * inset, n, w * self.luck.uniform(0.95, 1.05), h * self.luck.uniform(0.94, 1.07), bone, fabric, down)
 
     # ------------------------------------------------ feathers
-    def feather(self, bone, root, up, face, long, wide, hue, tip=None, bend=0.25, cup=0.15, twist=0.0, notches=2, thick=0.0035, stiff=1.0):
+    def feather(self, bone, root, up, face, long, wide, hue, tip=None, bend=0.25, cup=0.15, twist=0.0, notches=0, thick=0.0058, stiff=1.0):
         """Cut from two layers of felt, with a stitched vein. Grows along up."""
         fl = self.luck; up = unit(A(*up)); face = A(*face); face = unit(face - up * (face @ up)); side = np.cross(up, face)
         side, face = side * np.cos(twist) + face * np.sin(twist), face * np.cos(twist) - side * np.sin(twist)
-        ts = np.linspace(0, 1, 15); cuts = [np.sort(fl.uniform(0.35, 0.88, notches)) for _ in range(2)]
+        ts = np.concatenate([np.linspace(0, 0.90, 14), [0.94, 0.965, 0.985, 0.995, 1.0]]); cuts = [np.sort(fl.uniform(0.35, 0.88, notches)) for _ in range(2)]
         ts = np.unique(np.concatenate([ts] + [np.concatenate([c - 0.004, c + 0.010]) for c in cuts])).clip(0, 1)
-        w = wide / 2 * (0.14 + 0.86 * np.sin(np.pi * ts ** 0.85) ** 0.75) * np.sqrt(np.clip((1 - ts) * 9 + 0.03, 0, 1))
+        w = wide / 2 * (0.16 + 0.84 * np.sin(np.pi * ts ** 0.92) ** 0.72) * np.sqrt(np.clip(1 - (np.clip(ts - 0.86, 0, 1) / 0.142) ** 2, 0, 1))
         def reach(k):
             r = np.ones(len(ts))
             for c in cuts[k]:
@@ -266,15 +270,27 @@ class Workshop:
             q["c"].append(np.concatenate([c, np.ones((len(v), 1))], 1)); q["j"].append(np.full(len(v), self.id(bone))); self.plume_count += len(v)
 
     # ------------------------------------------------ finishing
-    def finish(self):
+    def weigh(self, p, P):
+        j, w = skin_weights(P, p.skin, p.soft)
+        if p.jaw is None: return j, w
+        k = p.jaw(P); w[:, 3] = 0; w *= ((1 - k) / np.maximum(w.sum(1), 1e-9))[:, None]; j[:, 3], w[:, 3] = self.id("jaw"), k; return j, w
+
+    def finish(self, shut=None, morphs=None, blush=None):
+        """shut: a jaw bone and the turn that closes it, when she is sculpted with her mouth open."""
         say, parts, thread, SIZE = self.say, self.parts, self.thread, self.size
         for p in parts:
             if isinstance(p, Solid): continue
-            p.ready(); p.v, p.n, p.t = sculpt(p, *p.box, p.voxel, p.tris)
-            p.j, p.w = skin_weights(p.v, p.skin, p.soft)
+            p.ready(); p.v, p.n, p.t = sculpt(p, *p.box, p.voxel * (1.4 if os.environ.get("SKETCH") else 1), p.tris, p.focus)
+            p.j, p.w = self.weigh(p, p.v)
             for sm in p.seams:
                 if sm["sewing"]: thread.sew(p, sm["raw"], p, closed=sm["closed"], **sm["sewing"])
         say("sculpted")
+        if os.environ.get("SKETCH"):  # Stop at the shapes, for a quick look.
+            tint = lambda p: np.array([np.asarray(c.get("base", c.get("ground"))) for c in self.cloths])[p.fabrics(p.v, p.n)]
+            at = np.cumsum([0] + [len(p.v) for p in parts]); TV, TN, TT, TC, TK = thread.mesh(); v = np.concatenate([p.v for p in parts] + [TV])
+            np.savez(os.environ["SKETCH"], v=v, n=np.concatenate([p.n for p in parts] + [TN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1]]), c=np.concatenate([tint(p) for p in parts] + [TC]),
+                     k=np.concatenate([p.jaw(p.v) if p.jaw else np.where(p.j == self.id("jaw"), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV))]), n0=len(parts[0].v))
+            say({i: len(p.t) for i, p in enumerate(parts)}); return
         count = 0; V, N, T, J, W, ID = [], [], [], [], [], []
         for i, p in enumerate(parts):
             V.append(p.v); N.append(p.n); T.append(p.t + count); J.append(p.j); W.append(p.w); ID.append(np.full(len(p.v), i)); count += len(p.v)
@@ -294,6 +310,7 @@ class Workshop:
             if isinstance(p, Part):
                 P[w] = settle(p, P[w], 2); Ns[w] = unit(gradient(p, P[w], 0.0006))
                 if p.tree is not None: near[w] = np.minimum(p.tree.query(P[w], workers=-1, distance_upper_bound=0.03)[0], 0.03)
+                if p.wrap: flat[w] = p.wrap(P[w])
                 for q in p.patches:
                     d, u, v, _ = q["inside"](P[w]); k = d < 0.004; flat[w[k]] = np.stack([u[k], v[k]], 1)
             kind[w] = p.fabrics(P[w], Nm[w])
@@ -314,8 +331,8 @@ class Workshop:
                 for a, way in ((0, tx), (1, ty)):
                     Q = P[i] + way[i] * e
                     slope[i, a] = (print_(Q, Nm[i], flat[i], True) + pinch(Q) - h0) / e
-            rough[w] = {"wood": 0.36, "floral": 0.88, "gingham": 0.88, "spotted": 0.88}.get(cloth["kind"], 0.96)
-            fuzz[w] = {"wood": 0.0, "floral": 0.3, "gingham": 0.3, "spotted": 0.3, "wool": 0.45}.get(cloth["kind"], 1.0)
+            rough[w] = {"wood": 0.36, "floral": 0.88, "gingham": 0.88, "spotted": 0.88, "stripes": 0.88}.get(cloth["kind"], 0.96)
+            fuzz[w] = {"wood": 0.0, "floral": 0.3, "gingham": 0.3, "spotted": 0.3, "stripes": 0.3, "wool": 0.45}.get(cloth["kind"], 1.0)
         for i, p in enumerate(parts):  # Buttons: a pressed rim, grain and four holes.
             if p.local is None: continue
             w = np.flatnonzero(who == i); m, c, r = p.local; q = (P[w] - c) @ m / r; R = np.hypot(q[:, 0], q[:, 1])
@@ -328,8 +345,10 @@ class Workshop:
         say("painted")
         TV, TN, TT, TC, TK = thread.mesh()
         allv, allt = np.concatenate([V, TV]), np.concatenate([T, TT + len(V)])
-        open_ = shade(P, unit(Nm * 0.5 + Ns), allv, allt, rays=56)
-        felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "plain", "floral", "gingham", "spotted")])
+        some = np.random.default_rng(5).choice(len(P), max(len(P) // 4, 1), replace=False)  # Shade changes slowly, so measure a quarter and blend.
+        d_, i_ = cKDTree(P[some]).query(P, k=4, workers=-1); d_ = 1 / (d_ + 1e-4); open_ = (shade(P[some], unit(Nm * 0.5 + Ns)[some], allv, allt, rays=56)[i_] * d_).sum(1) / d_.sum(1)
+        open_ = np.maximum(open_, np.array([p.lit for p in parts])[who])
+        felted = np.isin(kind, [i for i, c in enumerate(self.cloths) if c["kind"] in ("felt", "scan", "plain", "floral", "gingham", "spotted", "stripes")])
         wear = np.exp(-((near - 0.0062) / 0.0028) ** 2) * np.clip(0.35 + 0.8 * noise(P, 120, 80), 0, 1) * felted
         color = mix(color, color * 1.25 + 0.02, wear * 0.35) * (1 - 0.40 * felted * np.exp(-(near / 0.0021) ** 2))[:, None]
         bt = np.cross(Nm, Tm) * hand[:, None]
@@ -343,10 +362,37 @@ class Workshop:
         for i, k in enumerate(TK): owners.setdefault(k, []).append(i)
         for k, i in owners.items():
             if isinstance(k, str): TJ[i, 0], TW[i, 0] = self.id(k), 1
-            else: TJ[i], TW[i] = skin_weights(TV[i], k.skin, k.soft)
+            else: TJ[i], TW[i] = self.weigh(k, TV[i])
         dim = shade(TV + TN * 0.001, TN, allv, allt, rays=24, far=0.05)
-        surfaces = [dict(name="cloth", v=V, n=N, t=T, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1)),
-                    dict(name="thread", v=TV, n=TN, t=TT, j=TJ, w=TW, c=np.concatenate([TC * (0.45 + 0.55 * dim)[:, None], np.ones((len(TV), 1))], 1))]
+        TCOL = np.concatenate([TC * (0.45 + 0.55 * dim)[:, None], np.ones((len(TV), 1))], 1)
+        part_of = {id(p): i for i, p in enumerate(parts)}; TID = np.array([-1 if isinstance(k, str) else part_of[id(k)] for k in TK])
+        flagged = lambda P, own: np.array(sum((np.where(own == i, p.face(P), False).astype(int) for i, p in enumerate(parts) if p.face), np.zeros(len(P), int)), bool)
+        VF, TF = flagged(V, ID), flagged(TV, TID); red = blush(V) if blush else np.zeros(len(V))
+        if shut:
+            jaw, a = self.id(shut[0]), shut[1]; c, s_ = np.cos(a), np.sin(a); R = np.array([[1, 0, 0], [0, c, -s_], [0, s_, c]]); h = self.at(shut[0])
+            for P_, dirs, j_, w_ in ((V, (N, TAN), J, W), (TV, (TN,), TJ, TW)):
+                k = np.where(j_ == jaw, w_, 0).sum(1)[:, None]; P_ += k * ((P_ - h) @ R.T + h - P_)
+                for D in dirs: D[:] = unit(D + k * (D @ R.T - D))
+        def shapes(P_, N_, j_, w_, own, tris):
+            """Pushes and turned normals for each face shape, on whatever follows the jaw."""
+            jaw = self.id(shut[0]); live = np.isin(own, [i for i, p in enumerate(parts) if p.jaw]); k = np.where(j_ == jaw, w_, 0).sum(1)
+            _, weld = np.unique(np.round(P_ * 1e5).astype(np.int64), axis=0, return_inverse=True); weld = weld.ravel(); first = np.zeros(weld.max() + 1, int); first[weld] = np.arange(len(weld)); base = mesh_normals(P_[first], weld[tris])[weld]
+            out = {}
+            for name, d in morphs(P_, N_, k).items():
+                d = d * live[:, None]; m = mesh_normals((P_ + d)[first], weld[tris])[weld]; m = unit(N_ + m - base) - N_; out[name] = (d, m)
+            return out
+        def pieces(name, tris, face, **arrays):
+            """Splits a surface into the face, which has shapes, and the rest."""
+            on = face[tris].any(1); own = arrays.pop("own"); done = []
+            for mesh, pick in (("Body", tris[~on]), ("Face", tris[on])):
+                if not len(pick): continue
+                keep = np.unique(pick); back = np.zeros(len(face), int); back[keep] = np.arange(len(keep)); part = {k: v[keep] for k, v in arrays.items()}
+                if mesh == "Face" and morphs: part["morphs"] = shapes(part["v"], part["n"], part["j"], part["w"], own[keep] if own is not TID else TID[keep], back[pick])
+                done.append(dict(name=name, mesh=mesh, t=back[pick], **part))
+            return done
+        surfaces = pieces("cloth", T, VF, own=ID, v=V, n=N, uv=UV, j=J, w=W, tan=np.concatenate([TAN, HAND[:, None]], 1), **({"c": np.stack([red, red * 0, red * 0, red * 0 + 1], 1)} if blush else {}))
+        surfaces += pieces("thread", TT, TF, own=TID, v=TV, n=TN, j=TJ, w=TW, c=TCOL)
+        surfaces.sort(key=lambda s: s["mesh"])
         if self.plume_count:
             q = {k: np.concatenate(v) for k, v in self.plumes.items()}
             j, w = np.zeros((len(q["v"]), 4), np.uint16), np.zeros((len(q["v"]), 4), np.float32); j[:, 0], w[:, 0] = q["j"], 1
@@ -364,8 +410,24 @@ class Print:
     def __init__(self, cloth, P, N, seed):
         self.c, self.seed, k = cloth, seed, cloth["kind"]
         self.spots = None
+        self.curls = None
+        self.laid = None if k != "scan" else cloth["swatch"].lay(P, N, cloth["gap"], seed)
+        if k in ("felt", "plain", "wool"): self.lay_curls(P, N, {"felt": 260, "plain": 60, "wool": 90}[k])
         if k == "floral": self.scatter(P, N, 0.0185)
         elif k == "felt" and cloth["dot"] is not None: self.scatter(P, N, 0.040)
+
+    def lay_curls(self, P, N, dense, long=0.034, step=0.0011):
+        """Loose wool pressed into the surface: single curled hairs. dense is meters of hair per square meter."""
+        luck = np.random.default_rng(self.seed + 50); pool = luck.choice(len(P), min(len(P), 250000), replace=False); tree = cKDTree(P[pool])
+        near = np.median(tree.query(P[pool[:4000]], k=2)[0][:, 1]); area = len(pool) * (near / 0.5) ** 2 * 0.80  # From how close random points lie.
+        many, steps = max(int(area * dense / long), 8), int(long / step); i = luck.choice(len(P), many); p, n = P[i], N[i]; x, y, _ = frame(n)
+        a = luck.uniform(0, 2 * np.pi, many); way = x * np.cos(a)[:, None] + y * np.sin(a)[:, None]; bend = luck.normal(0, 1, many) * 75; drift = luck.normal(0, 1, many) * 55; tone = luck.uniform(0.45, 1.0, many); pts, tones = [], []
+        for k in range(steps):
+            t = k / (steps - 1); pts.append(p); tones.append(tone * np.minimum(1, 6 * np.minimum(t, 1 - t) + 0.25))
+            turn = (bend + drift * np.sin(t * 7 + a)) * step; n = N[pool[tree.query(p, workers=-1)[1]]]
+            way = unit(way + np.cross(n, way) * turn[:, None]); way = unit(way - n * (way * n).sum(1, keepdims=True)); p = p + way * step
+            if k % 4 == 3: q = P[pool[tree.query(p, workers=-1)[1]]]; p = p - n * ((p - q) * n).sum(1, keepdims=True)
+        self.curls, self.tones = cKDTree(np.concatenate(pts)), np.concatenate(tones)
 
     def scatter(self, P, N, gap):
         luck = np.random.default_rng(self.seed)
@@ -387,7 +449,12 @@ class Print:
         return i, (v * self.sx[i]).sum(2), (v * self.sy[i]).sum(2), (self.sn[i] * N[:, None]).sum(2)
 
     def strands(self, P):
-        """Loose curled fibers felted into the surface: 0 to 1."""
+        """Loose curled fibers felted into the surface: 0 to 1, and the shade beside them."""
+        d, i = self.curls.query(P, workers=-1, distance_upper_bound=0.006); tone = np.append(self.tones, 0)[i]; d = np.minimum(d, 0.006)
+        return np.exp(-(d / 0.00066) ** 2) * tone, np.exp(-((d - 0.0018) / 0.0010) ** 2) * tone
+
+    def fluff(self, P):
+        """Fine softer hairs under them, seen as a mottle."""
         warp = np.stack([noise(P, 42, 90 + a) for a in range(3)], 1) * 0.013
         one = np.exp(-(noise(P + warp, 78, 93) / 0.050) ** 2) * np.clip(0.55 + 1.5 * noise(P, 34, 94), 0, 1)
         two = np.exp(-(noise(P - warp * 1.3, 104, 95) / 0.062) ** 2) * np.clip(0.45 + 1.5 * noise(P, 38, 96), 0, 1)
@@ -398,12 +465,17 @@ class Print:
         c, k = self.c, self.c["kind"]; soft = 0.0011
         if k == "wood":
             return np.zeros(len(P)) if only_height else (np.tile(c["base"], (len(P), 1)), np.zeros(len(P)))
-        cotton_ = k in ("floral", "gingham", "spotted")
+        if k == "scan":
+            w = c["swatch"]
+            h = 0.0011 * w(P, N, self.laid, True)
+            if only_height: return h
+            C = 1 + (w(P, N, self.laid) - 1) * c["mottle"]; return c["base"] * np.clip(C, 0.05, 3) * (1 + 0.10 * fbm(P, 7, 40, 3))[:, None], h
+        cotton_ = k in ("floral", "gingham", "spotted", "stripes")
         h = (0.00020 * noise(P, 700, 70) + 0.00026 * noise(P, 330, 71) + 0.00032 * noise(P, 150, 72)) * (0.4 if cotton_ else 1.0)
         s = None
-        if k in ("felt", "plain"): s = self.strands(P); h += 0.00042 * s
+        if k in ("felt", "plain"): s, dip = self.strands(P); h += 0.00055 * s - 0.00012 * dip
         if k == "wool":
-            s = np.abs(noise(P * A(1, 0.45, 1) + 0.004 * noise(P, 90, 65)[:, None], 220, 62)); s = np.clip(s * 2.2, 0, 1); h += 0.0006 * s
+            s = np.abs(noise(P * A(1, 0.45, 1) + 0.004 * noise(P, 90, 65)[:, None], 220, 62)); s = np.clip(s * 2.2, 0, 1); web, dip = self.strands(P); h += 0.0005 * s + 0.0006 * web
         if k == "felt" and self.spots is not None:
             i, x, y, face = self.near(P, N, 3)
             d = np.where(face > 0.2, np.hypot(x, y * 1.15) - 0.0088 * self.big[i], 1).min(1) + noise(P, 260, 31) * 0.0011
@@ -413,15 +485,17 @@ class Print:
         if k == "felt":
             C = mix(one * c["base"], c["deep"], np.clip(0.45 + 0.60 * fbm(P, 30, 40, 4), 0, 1) * 0.75)
             C = C * (1 + 0.16 * noise(P, 420, 41) + 0.14 * noise(P, 900, 42))[:, None]
-            C = mix(C, c["strand"], s * 0.50)
+            C = mix(C, c["strand"], self.fluff(P) * 0.22); C = C * (1 - 0.20 * dip)[:, None]; C = mix(C, c["strand"], s * 0.46)
             if self.spots is not None: C = mix(C, c["dot"], edge(d, soft) * 0.95)
         elif k == "plain":
-            C = mix(one * c["base"] * (1 + 0.14 * fbm(P, 60, 60, 4) + 0.08 * noise(P, 700, 61))[:, None], c["strand"], s * 0.35)
+            C = mix(one * c["base"] * (1 + 0.14 * fbm(P, 60, 60, 4) + 0.08 * noise(P, 700, 61))[:, None], c["strand"], s * 0.40)
         elif k == "wool":
-            C = one * c["base"] * (1 + 0.08 * fbm(P, 110, 60, 4) + 0.05 * noise(P, 800, 61))[:, None] * (0.88 + 0.18 * s)[:, None]
+            C = one * c["base"] * (1 + 0.08 * fbm(P, 110, 60, 4) + 0.05 * noise(P, 800, 61))[:, None] * (0.90 + 0.14 * s)[:, None]; C = C * (1 - 0.10 * dip + 0.10 * web)[:, None]
         elif k == "gingham":
             u = lambda q: edge(np.abs(((q / c["size"]) % 1) - 0.5) - 0.25, 0.10)
             C = mix(one * c["ground"], c["check"], (u(flat[:, 0]) + u(flat[:, 1])) * 0.46)
+        elif k == "stripes":
+            C = mix(one * c["ground"], c["dot"], edge(np.abs((flat[:, c["along"]] / c["size"]) % 1 - 0.5) - 0.25, 0.05))
         elif k == "spotted":
             q = flat / c["size"]; q = q + np.stack([0.5 * (np.floor(q[:, 1]) % 2), q[:, 1] * 0], 1)
             C = mix(one * c["ground"], c["dot"], edge(np.linalg.norm(q % 1 - 0.5, axis=1) - 0.25, 0.08))

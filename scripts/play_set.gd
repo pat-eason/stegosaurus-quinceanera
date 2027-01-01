@@ -213,13 +213,14 @@ func _cushion(size: float, tall: float) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Retain the rounded edge samples and span the flat middle in one step.
-	const SAMPLES := [-1.0, -0.975, -0.901, -0.782, 0.782, 0.901, 0.975, 1.0]
+	const SAMPLES := [-1.0, -0.98, -0.93, -0.84, -0.70, 0.70, 0.84, 0.93, 0.98, 1.0]
 	var steps := SAMPLES.size() - 1
 	for z in steps + 1:
 		for x in steps + 1:
 			var at := Vector2(SAMPLES[x], SAMPLES[z])
 			var edge := minf(1.0 - absf(at.x), 1.0 - absf(at.y))
-			var puff := sqrt(clampf(edge / 0.07, 0.0, 1.0))
+			var in_from := clampf(1.0 - edge / 0.30, 0.0, 1.0)
+			var puff := sqrt(1.0 - in_from * in_from) # Stuffed, so it swells up from the seams.
 			tool.set_smooth_group(0)
 			tool.add_vertex(Vector3(at.x * size / 2, tall * puff, at.y * size / 2))
 	for z in steps:

@@ -6,6 +6,11 @@ render_mode cull_disabled;
 
 uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
 
+// The dress-up room can dye gold cloth and pink trimmings another color.
+uniform bool dyed = false;
+uniform vec3 cloth_dye : source_color;
+uniform vec3 trim_dye : source_color;
+
 varying vec3 across;
 varying vec3 sheen;
 varying float gather;
@@ -37,6 +42,11 @@ void fragment() {
 	NORMAL = normalize(NORMAL + across * gather * 0.40);
 
 	vec3 dye = COLOR.rgb;
+	if (dyed) {
+		float shade = clamp(max(dye.r, dye.g) / 0.76, 0.0, 1.15);
+		float gold = (dye.g - dye.b) / max(dye.r, 0.001);
+		dye = gold < 0.05 ? trim_dye * shade : (gold > 0.25 ? cloth_dye * shade : dye);
+	}
 	float rose = smoothstep(0.0, 0.05, dye.b - dye.g) * smoothstep(0.0, 0.3, dye.r - dye.b);
 	float berry = rose * (1.0 - smoothstep(0.03, 0.18, dye.g));
 	float ivory = smoothstep(0.16, 0.42, dye.b) * smoothstep(0.0, 0.10, dye.g - dye.b);

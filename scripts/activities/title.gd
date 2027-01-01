@@ -42,20 +42,20 @@ func _process(delta: float) -> void:
 
 
 func main_button() -> Array:
-	return ["Seat the family", "guests", true]
+	return ["Keep planning" if not Run.made().is_empty() else "Estela’s party", "play", true]
 
 
 func main() -> void:
-	game.go(&"puzzle")
+	game.go(&"run")
 
 
-## The other half of the comparison, in a button of the same size and color.
+## The two halves of the comparison, side by side behind one button.
 func side_button() -> Array:
-	return ["Fix up the hall", "location", true]
+	return ["Quick games", "scrapbook", true]
 
 
 func side() -> void:
-	game.go(&"hall")
+	game.open_games()
 
 
 func confirm() -> void:

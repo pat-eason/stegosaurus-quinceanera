@@ -13,6 +13,12 @@ const ACTIVITIES := {
 	&"food": preload("res://scripts/activities/lost_recipe.gd"),
 	&"decorations": preload("res://scripts/activities/paper_cutting.gd"),
 	&"bigday": preload("res://scripts/activities/big_day.gd"),
+	&"run_profile": preload("res://scripts/run/run_profile.gd"),
+	&"run_clean": preload("res://scripts/run/run_clean.gd"),
+	&"run_interview": preload("res://scripts/run/run_interview.gd"),
+	&"run_decorate": preload("res://scripts/run/run_decorate.gd"),
+	&"run_plan": preload("res://scripts/run/run_plan.gd"),
+	&"run_feed": preload("res://scripts/run/run_feed.gd"),
 }
 const WISHES := [
 	[&"twirl", "A twirl to remember", "The twirl"], [&"recipe", "Abuela's real recipe", "The recipe"],
@@ -42,6 +48,8 @@ var _main := FeltButton.make("", &"marigold", "", &"main", &"big").set_lift(9.0)
 var _prompts := FeltPatch.new(&"milk")
 var _note := FeltPatch.new(&"milk")
 var _note_timer := 0.0
+var _hand := Vector2.INF
+var _hand_there := 0.0
 var _speed: Label
 var _modal: Control
 var _focus_before: Control
@@ -110,15 +118,26 @@ func _process(delta: float) -> void:
 			_place_floating()
 	if stage.activity and get_window().has_focus():
 		PlayLog.spend(stage.activity.job(), delta)
+	if _note.visible:
+		var hidden := _note.get_rect().grow(18.0).has_point(_hand) and _hand_there > 0.0
+		_note.modulate.a = move_toward(_note.modulate.a, 0.2 if hidden else 1.0, delta * 5.0)
+	_hand_there -= delta
 	if _speed.visible:
 		_speed.text = "%d fps" % Engine.get_frames_per_second()
 
 
 # --- Moving between activities ----------------------------------------------
 
+## Parts that go back to the title, not to the old planning table.
+static func _alone(what: StringName) -> bool:
+	return what in [&"puzzle", &"hall"] or String(what).begins_with("run_")
+
+
 func go(to: StringName) -> void:
 	if _changing:
 		return
+	if to == &"run": # Wherever Estela's party was left.
+		to = Run.part()
 	_changing = true
 	part = to
 	var old := stage.activity
@@ -136,11 +155,11 @@ func go(to: StringName) -> void:
 	next.game = self
 	stage.world.add_child(next)
 	stage.activity = next
-	if to in [&"puzzle", &"hall"] and (not old or old.get_script() != ACTIVITIES[to]):
+	if _alone(to) and (not old or old.get_script() != ACTIVITIES[to]):
 		PlayLog.open(String(to))
 	next.changed.connect(_refresh)
 	next.rebuild.connect(_fill_tray)
-	next.left.connect(go.bind(&"title" if to in [&"puzzle", &"hall"] else &"table"))
+	next.left.connect(go.bind(&"title" if _alone(to) else &"table"))
 	_heading.fill(Cloth.label(next.heading(), &"title", Cloth.on(&"rosa")))
 	_back.visible = to != &"title"
 	_hint.visible = to != &"title"
@@ -175,7 +194,7 @@ func retitle(words: String) -> void:
 func go_back() -> void:
 	if stage.activity.back():
 		return
-	if part in [&"table", &"puzzle", &"hall"]:
+	if part == &"table" or _alone(part):
 		go(&"title")
 	elif part != &"title":
 		go(&"table")
@@ -208,6 +227,12 @@ func say(who: String, words: String, mood := &"plain", seconds := 6.0) -> void:
 		_note.pivot_offset = Vector2(60, 0)
 		_note.rotation_degrees = -3.0
 		_note.create_tween().tween_property(_note, "rotation_degrees", 0.0, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## Speech fades out of the way of a hand that is working under it.
+func hand_at(at: Vector2) -> void:
+	_hand = at + stage.position
+	_hand_there = 0.3
 
 
 func quiet() -> void:
@@ -307,6 +332,8 @@ func _show_wishes() -> void:
 	for old in _wishes.get_children():
 		_wishes.remove_child(old)
 		old.queue_free()
+	if not stage.activity: # Between two of them.
+		return
 	_wishes.visible = not stage.activity.wide and not _note.visible
 	for wish: Array in WISHES:
 		_wishes.add_child(Kit.wish(wish[2 if Cloth.compact else 1], Party.wished(wish[0])))
@@ -624,6 +651,22 @@ func close_modal() -> void:
 			_focus_before.grab_focus()
 		else:
 			_find_focus()
+
+
+## The two shorter games from the comparison, as equals.
+func open_games() -> void:
+	open_modal("Quick games", func(list: VBoxContainer) -> void:
+		for game_of: Array in [["Seat the family", &"puzzle", "guests"], ["Fix up the hall", &"hall", "location"]]:
+			var button := FeltButton.make(game_of[0], &"marigold", game_of[2])
+			button.size_flags_horizontal = SIZE_EXPAND_FILL
+			button.pressed.connect(func() -> void:
+				close_modal()
+				go(game_of[1]))
+			list.add_child(button)
+		var back := FeltButton.make("Back", &"petal")
+		back.size_flags_horizontal = SIZE_EXPAND_FILL
+		back.pressed.connect(close_modal)
+		list.add_child(back))
 
 
 func open_settings() -> void:

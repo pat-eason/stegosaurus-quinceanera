@@ -75,14 +75,7 @@ func wishes(piece: StringName) -> Array:
 ## Tall things on the straight line between two cells, nearest to the first one
 ## first. Gaps in the floor never block a view.
 func blockers(plan: Dictionary, from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	var tall: Array[Vector2i] = []
-	for piece: StringName in plan:
-		if piece in GUESTS or piece in TALL:
-			tall.append(plan[piece])
-	for row in size.y:
-		for column in size.x:
-			if at(Vector2i(column, row)) == "S":
-				tall.append(Vector2i(column, row))
+	var tall := _tall(plan)
 	var line := to - from
 	var found: Array = []
 	for cell in tall:
@@ -107,6 +100,19 @@ func blockers(plan: Dictionary, from: Vector2i, to: Vector2i) -> Array[Vector2i]
 	for one: Array in found:
 		cells.append(one[1])
 	return cells
+
+
+## Every cell with something on it that nobody can see past.
+func _tall(plan: Dictionary) -> Array[Vector2i]:
+	var tall: Array[Vector2i] = []
+	for piece: StringName in plan:
+		if piece in GUESTS or piece in TALL:
+			tall.append(plan[piece])
+	for row in size.y:
+		for column in size.x:
+			if at(Vector2i(column, row)) == "S":
+				tall.append(Vector2i(column, row))
+	return tall
 
 
 ## The empty tiles that lead to her, around corners if needed, ending beside

@@ -14,11 +14,19 @@ var target := Vector3.INF
 var pupil := 0.52
 var glow := 1.0
 
+## How round the ball is from front to back.
+var deep := 0.75
+## Points the pupil by hand, across and up from -1 to 1. INF follows the target.
+var gaze := Vector2.INF
+## Makes the pupil smaller or bigger, for a fright or a delight.
+var squeeze := 1.0
+
 ## How far a sleepy felt lid is pulled down, from 0 to 1. Needs add_lid first.
 var droop := 0.0
 
 var _pupil: MeshInstance3D
 var _lid: MeshInstance3D
+var _gleam: MeshInstance3D
 var _offset := Vector2.ZERO
 var _velocity := Vector2.ZERO
 var _last_position := Vector3.INF
@@ -42,8 +50,14 @@ func _ready() -> void:
 		for mesh: SphereMesh in [ball, dot]:
 			mesh.radial_segments = 48
 			mesh.rings = 24
-	Felt.add(self, ball, white, Vector3.ZERO, Vector3(1, 1, 0.75))
+	Felt.add(self, ball, white, Vector3.ZERO, Vector3(1, 1, deep))
 	_pupil = Felt.add(self, dot, black, Vector3.ZERO, Vector3(1, 1, 0.35))
+	if deep >= 1.0: # A window's reflection, for life.
+		var gleam := StandardMaterial3D.new()
+		gleam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		gleam.albedo_color = Color(1.0, 0.99, 0.96)
+		_gleam = Felt.add(self, Felt.ball(radius * 0.085), gleam)
+		_gleam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pupil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -75,6 +89,8 @@ func _process(frame_delta: float) -> void:
 	if target != Vector3.INF:
 		var toward := to_local(target).normalized()
 		look = Vector2(toward.x, toward.y).limit_length(1.0)
+	if gaze != Vector2.INF:
+		look = gaze.limit_length(1.0)
 	var side := global_basis.orthonormalized().inverse() * shove
 	_velocity -= Vector2(side.x, side.y) * 4.0
 	_velocity += (look - _offset) * STIFFNESS * delta
@@ -85,4 +101,10 @@ func _process(frame_delta: float) -> void:
 		_velocity = _velocity.bounce(-_offset) * 0.5
 	var spot := _offset * radius * 0.46
 	var depth := sqrt(maxf(1.0 - spot.length_squared() / (radius * radius), 0.0))
-	_pupil.position = Vector3(spot.x, spot.y, -depth * radius * 0.75)
+	_pupil.position = Vector3(spot.x, spot.y, -depth * radius * (deep if deep < 1.0 else 0.90))
+	if deep >= 1.0: # Lie flat on a round eye.
+		_pupil.position = Vector3(spot.x, spot.y, -depth * radius) * 0.915
+		_pupil.basis = Basis(Quaternion(Vector3.FORWARD, _pupil.position.normalized()))
+	if _gleam:
+		_gleam.position = (Vector3(spot.x, spot.y, -depth * radius) + Vector3(0.15, 0.17, 0) * radius * squeeze).normalized() * radius * 0.985
+	_pupil.scale = Vector3(squeeze, squeeze, 0.35 if deep < 1.0 else 0.2)

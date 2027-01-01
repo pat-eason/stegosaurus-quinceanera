@@ -19,6 +19,8 @@ var turned := -9.0
 ## How much of the picture stays in focus, as a share of its height from the
 ## middle. Work laid out flat needs all of it sharp.
 var sharp := 0.42
+## How shallow the lens is, for portraits. At 0 only the tilt-shift blurs.
+var depth := 0.0
 ## Fills the screen with the stage, with no tray beside it.
 var wide := false
 ## Room at the bottom of the screen for things the activity floats there itself.
@@ -127,6 +129,11 @@ func drag(_at: Vector2) -> void:
 
 
 func release(_at: Vector2) -> void:
+	pass
+
+
+## The mouse wheel or a trackpad. Down is positive.
+func wheel(_by: float) -> void:
 	pass
 
 

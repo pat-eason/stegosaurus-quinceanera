@@ -7,6 +7,7 @@ const SHADER := preload("res://shaders/felt.gdshader")
 const FUZZ_LEVELS: Array[int] = [0, 1, 3]
 
 static var _fibers: ImageTexture
+static var _relief: ImageTexture
 static var _materials: Array[ShaderMaterial] = []
 static var _fuzz_layers := 0
 static var _plain := {}
@@ -44,7 +45,24 @@ static func fibers() -> ImageTexture:
 			image.set_pixel(x, y, Color(wool[y * SIZE + x], hairs.get_pixel(x, y).r, blobs.get_pixel(x, y).r))
 	image.generate_mipmaps()
 	_fibers = ImageTexture.create_from_image(image)
+	_relief = _slopes(wool, SIZE)
 	return _fibers
+
+
+## The same strands as bumps: red and green are which way the wool leans, so
+## a low lamp catches every fiber.
+static func _slopes(wool: PackedFloat32Array, size: int) -> ImageTexture:
+	var bytes := PackedByteArray()
+	bytes.resize(size * size * 2)
+	for y in size:
+		for x in size:
+			var across := wool[y * size + (x + 1) % size] - wool[y * size + posmod(x - 1, size)]
+			var down := wool[((y + 1) % size) * size + x] - wool[posmod(y - 1, size) * size + x]
+			bytes[(y * size + x) * 2] = clampi(roundi((across * 0.5 + 0.5) * 255.0), 0, 255)
+			bytes[(y * size + x) * 2 + 1] = clampi(roundi((down * 0.5 + 0.5) * 255.0), 0, 255)
+	var image := Image.create_from_data(size, size, false, Image.FORMAT_RG8, bytes)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 static func _noise(frequency: float, octaves: int, size: int, noise_seed := 16) -> Image:
@@ -67,6 +85,7 @@ static func material(color: Color, fuzzy := true, body_pattern := false, fuzz_le
 		mat.set_meta(&"paint", [color, "felt %s %s" % [fuzzy, fuzz_length], fuzzy, fuzz_length])
 	mat.set_shader_parameter(&"color", color)
 	mat.set_shader_parameter(&"fibers", fibers())
+	mat.set_shader_parameter(&"relief", _relief)
 	mat.set_shader_parameter(&"body_pattern", body_pattern)
 	mat.set_shader_parameter(&"fuzz_length", fuzz_length)
 	if fuzzy:

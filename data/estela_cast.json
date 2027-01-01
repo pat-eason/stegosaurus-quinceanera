@@ -1,0 +1,1681 @@
+{
+ "about": "Estela's cast. Wishes use the verbs in game-design/estela-placement/rules.js. Tags are the gameplay loop's: music dj/trio/records, food sweets/tacos/fruit, decorations flowers/dots/stripes, dress gown/short. love and hate become placement wishes in the final room (dress never does). always_invited: must be at every final party. eats: a leaf beside a bone goes wrong, both is safe with everyone. opinion_only is just talk: never build it as a rule. *squeak* is a sound, text in (parentheses) is a stage direction.",
+ "estela": {
+  "name": "Estela",
+  "species": "Stegosaurus, almost fifteen",
+  "hook": "She apologizes to furniture. Her tail tells the truth.",
+  "who": "Estela is all heart and no brakes. She has said sorry to a lamp, a door and, once, a photograph of a lamp. She gives up anything she wants the second somebody frowns, so listen to her words, then look at her tail. When it wags, that’s the real answer.",
+  "secret": "She’s ashamed of her tail and tucks it in for photos. What she’d love, and will never ask for, is a ribbon on it.",
+  "given": "The lamp’s bandages. Every one is tied in a bow, very carefully, by someone practicing.",
+  "wants": [
+   [
+    "Dress",
+    "Oh, any dress! The small one’s easier for everybody.",
+    "The tail sweeps the big gown off its hanger and hugs it."
+   ],
+   [
+    "Music",
+    "A DJ is fine! Everyone likes a DJ.",
+    "It taps along to Abuelo’s records. She learned to dance standing on his feet."
+   ],
+   [
+    "Flowers",
+    "We can skip them. Chuy’s nose comes first.",
+    "It wags at the marigolds. She only needs to see them from her mark."
+   ],
+   [
+    "Her tail",
+    "Maybe we could put a coat over it?",
+    "It curls around a ribbon and won’t let go."
+   ]
+  ],
+  "blurts": [
+   [
+    "A second twirl",
+    "Could I… no. Well. Could I go around TWICE?"
+   ],
+   [
+    "A dance with Chuy",
+    "Chuy never gets asked to dance. I’d like to ask him. I’ll bring tissues."
+   ],
+   [
+    "The cake by the carpet",
+    "Can the cake be where I walk in? I want it to be the first thing that sees me."
+   ]
+  ],
+  "lines": [
+   "Sorry! Sorry. Oh. It’s a chair. Sorry, chair.",
+   "I’m growing a new plate. Right in the middle. TODAY. Nobody look at it.",
+   "I’m almost a grown-up. I have a purse. There’s a snack in it.",
+   "My brain is the size of a plum, and it’s using all of it to be nervous.",
+   "¡Qué osaurio!",
+   "I felt that. I felt everything. I’m felt."
+  ],
+  "stars": {
+   "3": "You heard the thing I didn’t say. How did you hear it? …Was it the tail?",
+   "2": "It was lovely. It was! Only… no, it was lovely. (The tail droops a little.)",
+   "1": "Thank you for trying so hard. I’m going to go say sorry to everybody. I’ll start with the tuba."
+  },
+  "doll": "Señor Botones, her oldest doll, is a sock with two buttons that Abuela made. Estela tells everyone she lost him ages ago. He’s behind the lamp. At the last doll, she dances with him once and gives him to Tito, who asks whether Señor Botones knows the way back from Childhood. “He’s the one who showed me,” she says. No joke after that. Let it sit."
+ },
+ "guests": [
+  {
+   "id": "mama",
+   "name": "Mamá",
+   "species": "Stegosaurus",
+   "hook": "Running the whole party with three pins in her mouth.",
+   "who": "Mamá never finishes a sentence, because she is also talking to the oven. She is still wearing her apron over her good dress and nobody dares tell her. Ask what she wants and she will tell you what everyone else wants.",
+   "secret": "Mamá never had a quinceañera. There was a cake, and she says it was a good cake. She sewed a note into Estela’s hem and hasn’t told anyone.",
+   "opener": "Sit, sit. Not there. Have you eaten? Tito, down. What was the question?",
+   "clues": {
+    "see": "Put me anywhere, I don’t need to see. I only sewed the thing. By hand. For four months.",
+    "near:papa": "And put somebody next to Papá, to hold him up. Somebody strong. I’m just saying I’m free."
+   },
+   "opinions": {
+    "food": "Whatever people like. As long as it’s tacos, and hot, and there’s enough for forty more.",
+    "dress": "She says any dress is fine. She says it while holding the big one. So I made the big one.",
+    "decorations": "The paper banners stay. I cut those. My thumb still has a corner.",
+    "music": "Something slow, so I can fix her collar while we dance."
+   },
+   "tags": {
+    "love": [
+     "gown"
+    ],
+    "hate": [],
+    "opinion_only": [
+     "tacos"
+    ]
+   },
+   "party": {
+    "bothered": "No, no, I’m fine. (She is standing on a chair.)",
+    "disaster": "Nobody move. I have a needle.",
+    "perfect": "I’m not crying, I have pins in my eyes. In my mouth. I have pins."
+   },
+   "given_away_by": "Abuela: “Ask her about her own party. Then pass her a tissue and look at the wall.”",
+   "eats": "leaf",
+   "about_the_other_side": "Everyone in this house eats. Nobody in this house eats each other. That’s the rule, it’s on the fridge."
+  },
+  {
+   "id": "papa",
+   "name": "Papá",
+   "species": "Stegosaurus",
+   "hook": "A shoemaker with four heels and no dry handkerchiefs.",
+   "who": "Papá makes shoes for a living and puns for free. He says he isn’t crying, he has allergies, an excuse he borrowed from Chuy. He has rehearsed the changing of the shoes eleven times on a kitchen chair.",
+   "secret": "He made Estela’s first heels one size too big on purpose. She’ll grow into them. He would like that to take a while.",
+   "opener": "Do I look calm? Good. I’ve been standing like this since Thursday.",
+   "clues": {
+    "walk": "I just need a clear way to her. I’ve got four heels, one box, and I can’t see a thing when I cry.",
+    "near:fan": "If there’s a fan, I’ll stand by the fan. It dries my face. From the allergies."
+   },
+   "opinions": {
+    "food": "Tacos. I like a dinner you can hold like a tiny shoe.",
+    "dress": "Any dress. I’m only looking at the feet. If I look up, I’m finished.",
+    "decorations": "Oh, anything. If you see me hugging a balloon, leave us alone.",
+    "music": "Abuelo’s records. She learned to dance to those. On his feet. I’m fine. It’s allergies."
+   },
+   "tags": {
+    "love": [
+     "tacos"
+    ],
+    "hate": [],
+    "opinion_only": [
+     "records"
+    ]
+   },
+   "party": {
+    "bothered": "Excuse me. Sorry. Father coming through. Emotional father coming through.",
+    "disaster": "I’m all right! The shoes are all right! I have lost my sole!",
+    "perfect": "She’s standing on her own four feet. Look at that. Look at… excuse me. Allergies."
+   },
+   "given_away_by": "Maya: “I tried the heels on. They’re huge. I think he knows.”",
+   "eats": "leaf",
+   "about_the_other_side": "I’m not afraid of them. I made one a pair of boots once. He was very calm. I was in the closet."
+  },
+  {
+   "id": "hermanito",
+   "name": "Tito",
+   "species": "Baby Stegosaurus, age five",
+   "hook": "He heard Estela is leaving Childhood and wants to know which bus.",
+   "who": "Tito takes words exactly as they are. Someone told him Estela is “leaving childhood”, so he thinks it’s a town. He has packed her a sandwich.",
+   "secret": "He wants the dotted balloons so he can tie one to Estela. Then he’ll always be able to see where she went.",
+   "opener": "Does Childhood have a door? I’m going to stand in front of it.",
+   "clues": {
+    "near:dots": "I need the balloons with the dots. ALL the dots. It’s for a plan.",
+    "near:sweets": "I should be near the candy, because I am little and that’s where little people go.",
+    "see": "I have to be able to see her. If I blink she’ll be a grown-up."
+   },
+   "opinions": {
+    "food": "Candy. And for dinner, the other candy.",
+    "dress": "It should have a pocket. For me.",
+    "decorations": "Dots! Dots are balloons that are ON a balloon.",
+    "music": "The song that goes BOM. You know the one. BOM."
+   },
+   "tags": {
+    "love": [
+     "dots"
+    ],
+    "hate": [],
+    "opinion_only": [
+     "sweets"
+    ]
+   },
+   "party": {
+    "bothered": "My balloon is over THERE and I am over HERE and nobody is doing anything about it.",
+    "disaster": "I can see our house! We’re in our house!",
+    "perfect": "She came back! She went all the way to fifteen and she came back!"
+   },
+   "given_away_by": "His suitcase: one sandwich, one balloon string, and a map of the living room.",
+   "eats": "leaf",
+   "about_the_other_side": "Why does that lady have so many teeth? Is she sharing them?"
+  },
+  {
+   "id": "abuela",
+   "name": "Abuela Chelo",
+   "species": "Stegosaurus",
+   "hook": "Every compliment comes with a hook in it.",
+   "who": "Abuela has never raised her voice, because she has never needed to. She knits, she watches, and she remembers what you wore in 1998. She brings her own cushion, because she has met other people’s chairs.",
+   "secret": "At her own quinceañera a boy stood in front of her for the whole waltz and she saw nothing. She married him so she’d always know where he was.",
+   "opener": "You’re the planner? So young. Good. You’ll have time to learn.",
+   "clues": {
+    "see": "I missed my own waltz because of a tall boy. I will not miss hers. I want to see her, mija, not the back of somebody’s hat.",
+    "near:flowers": "Put me beside the flowers. People will say, how lovely, and I’ll let them wonder which one they mean.",
+    "far:speaker": "Not by the speaker. At my age, if I want to feel my bones shake, I take the stairs.",
+    "far:fan": "And not beside the fan. This shawl took me two winters. It is not a kite."
+   },
+   "opinions": {
+    "food": "A little of this, a little of that. If you write it down, I will deny it.",
+    "dress": "The gown. In my day a skirt had its own seat.",
+    "decorations": "Flowers. Real ones. Paper ones don’t know when to leave.",
+    "music": "Not a DJ. A boy with a laptop is not a band, he’s a boy with a laptop."
+   },
+   "tags": {
+    "love": [
+     "flowers",
+     "gown"
+    ],
+    "hate": [
+     "dj"
+    ]
+   },
+   "party": {
+    "bothered": "No, it’s a very nice hat. I’ve been looking at it all evening.",
+    "disaster": "Finally. A good seat.",
+    "perfect": "I saw everything. I saw every bit of it. Give me that handkerchief, your father’s is full."
+   },
+   "given_away_by": "The photo in her album. It shows a waltz, and the back of a very tall boy.",
+   "eats": "leaf",
+   "about_the_other_side": "She told me I look delicious. At my age, you say thank you."
+  },
+  {
+   "id": "abuelo",
+   "name": "Abuelo Memo",
+   "species": "Stegosaurus",
+   "hook": "The most he has ever liked anything is “regular”.",
+   "who": "Abuelo grumbles the way other people hum. He says the music is too loud while turning it up. The whole family knows his scale: “terrible” means fine, “regular” means good, and nobody has ever heard what comes after regular.",
+   "secret": "He is the tall boy from Abuela’s quinceañera. He has stood beside her, never in front, for fifty years. He has also been practicing the waltz in the garage with a broom.",
+   "opener": "In my day we didn’t have planners. We had a tree, and you stood under it.",
+   "clues": {
+    "near:abuela": "I go beside Chelo. Not in front. I made that mistake once and it cost me fifty years.",
+    "near:speaker": "Put me by the speaker. It’s terrible, that noise. I can hardly hear how terrible it is from here.",
+    "see": "I don’t need to see the girl dance. Just leave a gap. For the air. In that direction."
+   },
+   "opinions": {
+    "food": "Terrible. Give me another one so I can be sure.",
+    "dress": "Too long, too short, what do I know? She looks like her grandmother. Next question.",
+    "decorations": "In my day the decoration was that everybody showed up.",
+    "music": "My records. They’re old and scratched and they skip. So do I. Put them on."
+   },
+   "tags": {
+    "love": [
+     "records"
+    ],
+    "hate": []
+   },
+   "party": {
+    "bothered": "Where’s Chelo? I had her a minute ago. About this tall. Disappointed.",
+    "disaster": "Chelo, you’ve gotten taller. And you have a mustache. Never mind, keep dancing.",
+    "perfect": "…It was good. (The room goes silent. Abuela drops a stitch.)"
+   },
+   "given_away_by": "The broom in the garage. It’s wearing a corsage.",
+   "eats": "leaf",
+   "about_the_other_side": "In my day we ran. It was good exercise. Now they want a table."
+  },
+  {
+   "id": "tia",
+   "name": "Tía Raya",
+   "species": "Crested hadrosaur",
+   "hook": "Has worn stripes every day since a promise got broken.",
+   "who": "Tía Raya runs the salon, so she knows everybody’s real color. She speaks as if a magazine is writing it down. Everything she owns is striped, including her opinions, which go straight up and down.",
+   "secret": "She and Doña Lunares once agreed to wear matching stripes to a party. Lunares came in dots. Then a hat went missing. They were best friends, and she still has the photo, folded so only half of it shows.",
+   "opener": "Is this the light we’re using? No, it’s fine. I’ll bring my own.",
+   "clues": {
+    "near:stripes": "I stand by the striped balloons. I’m not being difficult, I’m being a set.",
+    "far:dots": "Dots? On a balloon? Near me? I was told this was a nice party.",
+    "far:fan": "No fan. This crest is four hours and a full can of hairspray. It moves when I move.",
+    "see": "I need to see the dress when it spins. I have to know who did that hem, and whether to congratulate them."
+   },
+   "opinions": {
+    "food": "Something small, on a tray, carried by someone who looks up to me.",
+    "dress": "Short, darling. Nobody ever saw a good shoe under a tent.",
+    "decorations": "Stripes. Stripes are just lines that know where they’re going.",
+    "music": "Something with an entrance in it. For Estela. And one other person."
+   },
+   "tags": {
+    "love": [
+     "stripes",
+     "short"
+    ],
+    "hate": [
+     "dots"
+    ]
+   },
+   "party": {
+    "bothered": "I’m not upset. This is my face when I’m being brave.",
+    "disaster": "I’m spotted. I’VE BEEN SPOTTED.",
+    "perfect": "Stunning. The dress was good too."
+   },
+   "given_away_by": "The folded photo in her handbag. The half you can’t see has a polka-dot elbow.",
+   "eats": "leaf",
+   "about_the_other_side": "I do their claws at the salon. Wonderful tippers. I work with the door open."
+  },
+  {
+   "id": "comadre",
+   "name": "Doña Lunares",
+   "species": "Oviraptor",
+   "hook": "She didn’t steal the hat. She was sitting on it.",
+   "who": "Mamá’s comadre, and Tito’s godmother. She dresses head to toe in polka dots and is very, very dignified about it. Scientists once named her kind “egg thief”, then found out the poor thing had been looking after its own eggs. She brings this up a lot.",
+   "secret": "She does have Tía Raya’s hat. She found it on a wet bench, sat on it to keep it dry, and by then everyone was already shouting. That was years ago. She keeps it brushed.",
+   "opener": "Before we begin, I’d like it noted that I have never stolen anything.",
+   "clues": {
+    "far:tia": "Seat me anywhere but next to That Woman. I won’t say her name. It rhymes with Mía and she’s Tía Raya.",
+    "near:flowers": "Beside the flowers, please. Flowers have never accused me of anything.",
+    "near:sweets": "I wouldn’t mind the sweets table. I’ll guard it. I’m an excellent sitter."
+   },
+   "opinions": {
+    "food": "Nothing with eggs. People look at me.",
+    "dress": "The gown. A big skirt keeps so many things safe and warm.",
+    "decorations": "No stripes. A dot is just a stripe that learned to be happy.",
+    "music": "Anything. I’ll be crying to it privately."
+   },
+   "tags": {
+    "love": [
+     "flowers",
+     "gown"
+    ],
+    "hate": [
+     "stripes"
+    ]
+   },
+   "party": {
+    "bothered": "Somebody here is wearing stripes at me.",
+    "disaster": "Fans out, Raya. We do this properly.",
+    "perfect": "She laughed at something I said. That Woman. It was a very small laugh, but I’m keeping it."
+   },
+   "given_away_by": "She will not stand up while you’re looking at the chair.",
+   "eats": "both",
+   "about_the_other_side": "I eat a little of everything, so I’m seated in the middle of every argument."
+  },
+  {
+   "id": "tio",
+   "name": "Tío Tanque",
+   "species": "Ankylosaurus",
+   "hook": "He has been awake since the Triassic.",
+   "who": "Tío is the night baker. He starts at ten, finishes at six, and then somebody has a party. He made the cake, all three tiers, and hasn’t slept since the frosting. He is the kindest person in the room and about to be asleep on you.",
+   "secret": "He could have stayed home in bed. He put on the hat instead, because he promised Estela when she was four that he’d dance at this party. He has slept through every party since. He is determined not to sleep through this one.",
+   "opener": "I’m awake. Ask me anything. What day is it? No, I’m asking you.",
+   "clues": {
+    "alone": "Don’t put anybody beside me. It’s not personal. I tip.",
+    "near:fan": "Is there a fan? I’d stand by a fan. I’ve been next to an oven for twenty years.",
+    "far:speaker": "Away from the speaker, please. If it goes BOM, I wake up swinging, and I have a club on my tail."
+   },
+   "opinions": {
+    "food": "I’ve been looking at sugar since ten last night. It’s started looking back.",
+    "dress": "The short one, so she can move. I’m armored, she can bump me as much as she likes.",
+    "decorations": "Something soft. At floor level.",
+    "music": "Not the DJ. Every time it goes BOM I take it out of the oven."
+   },
+   "tags": {
+    "love": [
+     "short"
+    ],
+    "hate": [
+     "dj"
+    ]
+   },
+   "party": {
+    "bothered": "Mm? No. Just resting my eyes on this gentleman.",
+    "disaster": "Zzzz… two hundred degrees… forty minutes…",
+    "perfect": "I stayed up. Did you see? I saw the whole dance. Good night, everybody. (He is asleep before “everybody”.)"
+   },
+   "given_away_by": "The alarm clocks in his armor. There are six. One is set for “DANCE”.",
+   "eats": "leaf",
+   "about_the_other_side": "One of them bit me in ’94. We’re friends now. He sends me his dentist’s bill."
+  },
+  {
+   "id": "madrina",
+   "name": "Madrina Cornelia",
+   "species": "Triceratops",
+   "hook": "She’d never mention that she paid for the cake. Here’s the receipt.",
+   "who": "Madrina is the generous one, and she would like that in writing. She arrives with a ribbon that matches the cake, a hat with its own zip code, and a framed photo of herself with the cake. She calls it a tres-leches-ceratops.",
+   "secret": "The receipt is fifteen years long. If you unroll it past the cake, there are crayons, one tooth-fairy coin, a school backpack, and a bandage for a lamp. She has never told anyone about those.",
+   "opener": "Don’t thank me. Thank me later, louder, near the microphone.",
+   "clues": {
+    "near:cake": "I’ll stand by the cake. Not because I paid for it. Because I paid for all of it.",
+    "far:speaker": "Not near the speaker. When people whisper “who bought that cake?”, I need to hear it.",
+    "see": "I want to see her face when she dances. I’ve known that face since it was mostly cheeks."
+   },
+   "opinions": {
+    "food": "Cake first, cake after, and a small dinner for contrast.",
+    "dress": "The gown. I like a dress you can see from the parking lot.",
+    "decorations": "Anything that goes with the cake. Everything should go with the cake.",
+    "music": "No DJ. He’ll talk over my toast. It’s a short toast. It has chapters."
+   },
+   "tags": {
+    "love": [
+     "gown"
+    ],
+    "hate": [
+     "dj"
+    ]
+   },
+   "party": {
+    "bothered": "They’re taking pictures of the cake. Without its mother.",
+    "disaster": "I regret nothing. It’s very moist.",
+    "perfect": "Worth every peso. Not that I counted. It was four thousand two hundred and six."
+   },
+   "given_away_by": "The receipt itself, if you pull it. Keep pulling.",
+   "eats": "leaf",
+   "about_the_other_side": "The cake is for both sides. I paid for peace. It’s on the receipt, under “peace”."
+  },
+  {
+   "id": "primo",
+   "name": "Chuy",
+   "species": "Young plant-eater, seventeen",
+   "hook": "He sneezes his own name. Ah… ah… CHUY!",
+   "who": "Chuy is a gentle boy with a bad nose and a tissue box he treats like a pet. He apologizes before he sneezes, during, and in writing the next day. He has never once complained, so you have to notice.",
+   "secret": "He picked the flowers himself. He knows they’re Estela’s favorite. He did it with a clothespin on his nose and told her they were delivered.",
+   "opener": "Hi. Sorry. That one’s not for you, it’s in advance.",
+   "clues": {
+    "far:flowers": "I love flowers. I love them from over there. If I’m beside them I say my own name very, very loudly.",
+    "see": "I’d like to see her dance. My eyes water anyway, so nobody will know."
+   },
+   "opinions": {
+    "food": "Anything without pepper. Please. For everyone.",
+    "dress": "She looks nice in all of them. I cried at one, but that was the glue.",
+    "decorations": "Not flowers. Balloons are good. I’ve never sneezed at a balloon. I sneezed ON a balloon.",
+    "music": "A DJ, please. The loud kind. It covers a lot."
+   },
+   "tags": {
+    "love": [
+     "dj"
+    ],
+    "hate": [
+     "flowers"
+    ]
+   },
+   "party": {
+    "bothered": "Ah… no. I’m okay. Ah… nope. Everybody stay calm. Ah…",
+    "disaster": "CHUY! …Sorry. Hello. Yes. That’s me.",
+    "perfect": "I breathed in the whole time. Through my NOSE."
+   },
+   "given_away_by": "The clothespin on his cuff, and a dent in his nose exactly the same size.",
+   "eats": "leaf",
+   "about_the_other_side": "If I sneeze on one, does that count as seasoning?"
+  },
+  {
+   "id": "cousins",
+   "name": "Chispa, Migaja and Betún",
+   "species": "A horned mastermind, a long-necked lookout, a baby Stegosaurus",
+   "hook": "Named Sprinkle, Crumb and Frosting. Nobody learned from this.",
+   "who": "Three tiny cousins who work as one criminal. Chispa has the plan, Migaja has the view, and Betún has already told you the plan. They treat dessert as a heist and bedtime as prison.",
+   "secret": "They’re saving a slice for Estela. They always do. It has bites in it by the time it arrives, but it always arrives.",
+   "opener": "CHISPA: We’ve never seen a cake before. MIGAJA: What’s a cake? BETÚN: It’s at two o’clock behind the lady.",
+   "clues": {
+    "cake": "CHISPA: If we can’t see the cake, we won’t eat the cake. MIGAJA: That’s the law. BETÚN: We can see the cake.",
+    "near:sweets": "CHISPA: Put us by the candy. It’ll keep us busy. BETÚN: So we don’t do the OTHER thing. MIGAJA: Betún.",
+    "far:abuela": "MIGAJA: Not next to Abuela. CHISPA: She doesn’t yell. She just looks. BETÚN: And then you’re sorry for things you didn’t do yet."
+   },
+   "opinions": {
+    "food": "CHISPA: Candy, please. BETÚN: What’s that one? MIGAJA: That’s fruit. It’s a trick.",
+    "dress": "CHISPA: Big. MIGAJA: How many of us fit under it? BETÚN: Three. We checked.",
+    "decorations": "BETÚN: Balloons, for a distraction. CHISPA: For DECORATION, Betún.",
+    "music": "MIGAJA: Something sneaky. On tiptoes."
+   },
+   "tags": {
+    "love": [
+     "sweets",
+     "gown"
+    ],
+    "hate": [
+     "fruit"
+    ]
+   },
+   "party": {
+    "bothered": "(Napkins on. Forks up. This is the happiest they have ever been.)",
+    "disaster": "BETÚN: We only wanted to see how it ended.",
+    "perfect": "CHISPA: They just… GAVE us some? MIGAJA: It was legal the whole time? BETÚN: I feel terrible. Is there more?"
+   },
+   "given_away_by": "Estela: “I get a slice every year. It’s mostly plate. I’ve kept all the plates.”",
+   "eats": "leaf",
+   "about_the_other_side": "CHISPA: Would you eat us? DOÑA COLMILLA: No, mija. MIGAJA: Why not? BETÚN: What’s WRONG with us?"
+  },
+  {
+   "id": "dama",
+   "name": "Maya",
+   "species": "Maiasaura, fifteen and four months",
+   "hook": "Best friend, dance captain, emergency kit.",
+   "who": "Maya’s whole species is named “good mother lizard” and she takes it seriously. She has tissues, tape, snacks and a spare left shoe. She turned fifteen four months ago and talks about it like the old country.",
+   "secret": "She changed the waltz. Every place where Estela usually trips is now a step, and the whole court trips with her on purpose. Estela thinks she finally got it right.",
+   "opener": "I remember being fourteen. You think you know everything. Do you have a stapler?",
+   "clues": {
+    "see": "I have to be able to see Estela. I do a hand signal. This one means “smile”. This one means “lamp”.",
+    "near:speaker": "Put me near the speaker so I catch the first beat. If I’m late, twelve people are late, and then it’s a pile.",
+    "far:cousins": "Not next to the little cousins. I’m wearing white, and they’re mostly frosting.",
+    "near:flowers": "Beside the flowers would be nice. I need somewhere to hide the emergency kit."
+   },
+   "opinions": {
+    "food": "Finger food. I’ve seen the court with forks.",
+    "dress": "Short, so I can see her feet and warn people.",
+    "decorations": "Flowers. Pretty, and you can hide a whole first-aid kit in there.",
+    "music": "A DJ, right where I can hear the first beat. I love Abuelo’s records, but they skip, and then so do twelve people."
+   },
+   "tags": {
+    "love": [
+     "dj",
+     "short"
+    ],
+    "hate": [],
+    "opinion_only": [
+     "flowers"
+    ]
+   },
+   "party": {
+    "bothered": "Lamp. LAMP. She can’t see me. Lamp!",
+    "disaster": "And five, six, seven, everybody down.",
+    "perfect": "She didn’t miss one step. Not one. I’ll tell her when we’re forty."
+   },
+   "given_away_by": "Her dance notes. Step nine says “everybody trip”.",
+   "eats": "leaf",
+   "about_the_other_side": "Carlitos is a meat-eater and he’s the gentlest boy I know. He cried at a kebab. The onion kind. I think it was the onion."
+  },
+  {
+   "id": "chambelan",
+   "name": "Carlitos",
+   "species": "Carnotaurus, sixteen",
+   "hook": "He offers his arm. It’s about this long.",
+   "who": "Carlitos has the shortest arms in the Cretaceous and the best manners. His voice is changing, which for a puppet means the squeaker is coming loose. He has a mustache now. It’s three threads, and one of them is lint.",
+   "secret": "He’s vegetarian. A Carnotaurus, whose name means “meat-eating bull”, and all he wants is a melon. He hasn’t told his family.",
+   "opener": "Good eve— *squeak*. Good evening.",
+   "clues": {
+    "near:dama": "I have to stand right beside Maya. I’m her escort, and also my arm only reaches one tile."
+   },
+   "opinions": {
+    "food": "The fruit on sticks! A stick is basically an arm.",
+    "dress": "She looks very… *squeak*. Yes. That.",
+    "decorations": "Not too high up, please. Or too low. Chin height is good.",
+    "music": "A trio. If I squeak, I can say it was the violin."
+   },
+   "tags": {
+    "love": [
+     "trio"
+    ],
+    "hate": [],
+    "opinion_only": [
+     "fruit"
+    ]
+   },
+   "party": {
+    "bothered": "(He is holding out his arm to nobody. From a distance it looks like he’s cold.)",
+    "disaster": "I’ve bowed. I live here now.",
+    "perfect": "I came back up! Did anyone see me come back UP? *squeak*"
+   },
+   "given_away_by": "The steak he’s been eating all evening. It’s watermelon. He carved the bone himself.",
+   "eats": "leaf",
+   "about_the_other_side": "I love a good st— *squeak*. Steak. Yes. With seeds in it. I mean bones."
+  },
+  {
+   "id": "foto",
+   "name": "Foco",
+   "species": "Diplodocus, “the Diplofocus”",
+   "hook": "Takes four hundred photos and is in none of them.",
+   "who": "Foco is all neck and no patience. They talk to everyone the way you talk to a lens: chin down, no, down, that’s a knee. They say every family photo has one blink, one blur and one uncle.",
+   "secret": "In fifteen years of photographing this family, Foco has never been in a picture. If the party goes perfectly, Estela takes the camera and says, “Now you.” It comes out blurry. It’s the only one they frame.",
+   "opener": "Don’t pose. Look natural. Not like that. Who told you that was natural?",
+   "clues": {
+    "see": "I need to see the birthday girl. I shoot what I see. Last year I got an elbow, and the family bought six copies.",
+    "near:cake": "I want to stand by the cake. It’s the only guest who holds still."
+   },
+   "opinions": {
+    "food": "No tacos. I have nine hundred photos of cilantro in teeth.",
+    "dress": "The gown. It fills a frame. The short one fills the frame and leaves.",
+    "decorations": "Anything but mirrors. I’ve seen what’s back there. It’s me.",
+    "music": "Whatever you like. In a photo it’s all very quiet."
+   },
+   "tags": {
+    "love": [
+     "gown"
+    ],
+    "hate": [
+     "tacos"
+    ]
+   },
+   "party": {
+    "bothered": "I have eleven wonderful pictures of that gentleman’s ear.",
+    "disaster": "Beautiful. Nobody help them yet.",
+    "perfect": "Say queso! …Wait. Me? Where do I stand? What do I do with my neck?"
+   },
+   "given_away_by": "Mamá: “Who’s this in the album?” It’s a thumb. It’s labeled “me”.",
+   "eats": "leaf",
+   "about_the_other_side": "Meat-eaters on the left, plant-eaters on the right, and nobody say “cheese”. Or “dinner”."
+  },
+  {
+   "id": "colmilla",
+   "name": "Doña Colmilla",
+   "species": "Carnotaurus, Carlitos’s mother",
+   "hook": "The nicest guest at the party, and everyone is standing on a chair.",
+   "who": "Doña Colmilla is enormous, elegant and trying so hard. She has practiced all week by sitting next to a hedge. She remembers every name, brings a gift for everyone, and has no idea why nobody will share a bench with her.",
+   "secret": "She knows Carlitos is vegetarian. She has known for a year. She’s waiting for him to tell her, and she carries a melon in her purse, cut like a steak, for the day he does.",
+   "opener": "Good evening. I’m a hugger. No? No. That’s fine. I’ll hug my purse.",
+   "clues": {
+    "see": "I want to see my son waltz. I’ll sit far back, I’ll be no trouble. I just want to see him come back up."
+   },
+   "opinions": {
+    "food": "Something small. I ate before I came. I ate SO much before I came. For everyone’s sake.",
+    "dress": "The gown. When a girl looks like a cupcake, I behave myself. I like to look at the cupcakes.",
+    "decorations": "Flowers are lovely. You see? I can be around plants.",
+    "music": "A slow one. When I dance fast, people think it’s a chase."
+   },
+   "tags": {
+    "love": [],
+    "hate": []
+   },
+   "party": {
+    "bothered": "I’m sure he’s dancing beautifully behind that very tall gentleman. That very tall, very tender gentleman. No. NO.",
+    "disaster": "I only leaned in to say hello. …Is this your sleeve?",
+    "perfect": "He told me. He finally told me. Here, mijo. (She opens her purse. It’s a melon.) I’m your mother. I do the shopping."
+   },
+   "given_away_by": "The purse. It’s round on one side, it’s heavy, and it smells like summer.",
+   "eats": "bone",
+   "about_the_other_side": "I’d love to stand beside my son. Everyone gets very quiet when I say so. Is it my perfume?",
+   "always_invited": true
+  }
+ ],
+ "families": [
+  {
+   "id": "triceratias",
+   "name": "The Tricera-Tías",
+   "count": 3,
+   "who": "Three aunts, nine horns, one conversation since 1987.",
+   "joke": "“We don’t gossip. We publish.”",
+   "wish": "far:speaker",
+   "clue": "“Not by the speaker. We can’t hear what we’re not supposed to hear.”",
+   "wrong": "“WHAT? Who’s a LOBSTER? Oh. A MONSTER. …Who’s a monster?”",
+   "right": "“We have nothing to report. It’s the worst night of our lives. Beautiful party.”",
+   "eats": "leaf",
+   "always_invited": false
+  },
+  {
+   "id": "calcetines",
+   "name": "The Odd Socks",
+   "count": 9,
+   "who": "Nine sock puppets who each lost their twin in the wash.",
+   "joke": "“We all came alone. Together.”",
+   "wish": "far:fan",
+   "clue": "“No fan, please. The last time we got near warm air, there were eighteen of us.”",
+   "wrong": "“NOT THE DRYER.”",
+   "right": "“I met someone. They’re argyle. We don’t match at all.”",
+   "eats": "both",
+   "always_invited": false
+  },
+  {
+   "id": "espinozas",
+   "name": "The Spiky Espinozas",
+   "count": 12,
+   "who": "Papá’s side. Twelve Stegosaurs, all huggers, all pointy.",
+   "joke": "“We’re a very close family. Not physically.”",
+   "wish": "far:dots, far:stripes",
+   "clue": "“Keep us off the balloons. We only wanted to say hi to them.”",
+   "wrong": "Pop. “Sorry!” Pop. “Sorry!” Pop pop. “SORRY!”",
+   "right": "“Twelve of us and nothing popped. Somebody write down the date.”",
+   "eats": "leaf",
+   "always_invited": false
+  },
+  {
+   "id": "cuellos",
+   "name": "The Cuellos",
+   "count": 4,
+   "who": "Four long-necks who are happy anywhere, which is the problem.",
+   "joke": "“We look down on nobody. We just can’t find you.”",
+   "wish": "none",
+   "clue": "“Put us wherever! We can see from everywhere!” (Nobody behind them can.)",
+   "wrong": "“Is someone tapping my ankle? How sweet. They love us.”",
+   "right": "“We bent down for the photo. It took a while. We’ll be back up on Tuesday.”",
+   "eats": "leaf",
+   "always_invited": false
+  },
+  {
+   "id": "corte",
+   "name": "The rest of the court",
+   "count": 12,
+   "who": "Six more damas, six more chambelanes, all fifteen-ish, all mortified.",
+   "joke": "“We’re not embarrassed. We’re standing behind this plant for fun.”",
+   "wish": "far:papa",
+   "clue": "“Not next to Estela’s dad. He’ll tell the shoe joke. There are eleven of them.”",
+   "wrong": "PAPÁ: “I used to be a baker, but I couldn’t make enough…” COURT: “Please.” PAPÁ: “…LOAFERS.”",
+   "right": "“That was actually… fine. Don’t tell anyone we clapped.”",
+   "eats": "both",
+   "always_invited": false
+  },
+  {
+   "id": "compis",
+   "name": "The Compis",
+   "count": 24,
+   "who": "Twenty-four tiny neighbors who arrive as a carpet.",
+   "joke": "“We’re one plus-one.”",
+   "wish": "near:sweets",
+   "clue": "“We’ll be at the sweets. We’re not hungry. We’re many.”",
+   "wrong": "(Twenty-four small voices.) “Hello. Hello. Hello. Is this candy? Is THIS candy? Is she candy?”",
+   "right": "“We each had one. It’s all gone. We each had one.”",
+   "eats": "both",
+   "always_invited": false
+  },
+  {
+   "id": "tecnicamente",
+   "name": "The Technicallys",
+   "count": 5,
+   "who": "A pterosaur, a plesiosaur, a mosasaur, a Dimetrodon and a crocodile. None of them is a dinosaur, technically.",
+   "joke": "“The invitation said ‘Dear dinosaurs’. We came anyway. We’re very big about it.”",
+   "wish": "near:foto",
+   "clue": "“We’ll be next to the photographer. We’d like it on record that we were here. As ourselves.”",
+   "wrong": "“Cropped out. Again. Sixty-six million years of this.”",
+   "right": "“The caption says ‘and friends’. We’re FRIENDS.”",
+   "eats": "both",
+   "always_invited": false
+  },
+  {
+   "id": "huevitos",
+   "name": "The Nursery",
+   "count": 15,
+   "who": "Fifteen eggs in a wagon, and one very tired sitter who didn’t count herself.",
+   "joke": "“They’re no trouble. They haven’t started yet.”",
+   "wish": "near:comadre",
+   "clue": "“They settle down next to Doña Lunares. She doesn’t even do anything. She just sits.”",
+   "wrong": "(The whole wagon hums, louder and louder, and starts to roll.)",
+   "right": "Crack. One small eye looks out at the party. “Okay,” it says, and closes the lid.",
+   "eats": "both",
+   "always_invited": false
+  },
+  {
+   "id": "domino",
+   "name": "The Dominosaurs",
+   "count": 4,
+   "who": "Abuelo’s domino club. Four chairs, one table, no smiles since Tuesday.",
+   "joke": "“We’re not grumpy. This is the face it came with.”",
+   "wish": "far:cousins",
+   "clue": "“Keep those three small ones away. We’ve been setting up these tiles since March.”",
+   "wrong": "Click. Click-click-click-click. “…Who sat them there.”",
+   "right": "“Good party. Regular. I’d say regular.” “Easy, Ramiro.”",
+   "eats": "leaf",
+   "always_invited": false
+  },
+  {
+   "id": "salon",
+   "name": "The Salon Regulars",
+   "count": 6,
+   "who": "Tía Raya’s best customers. Six crests, one can of spray.",
+   "joke": "“We woke up like this. At four. There were ladders.”",
+   "wish": "near:tia",
+   "clue": "“We go where Raya goes. If something falls, only she knows how it was attached.”",
+   "wrong": "“Nobody touch it. NOBODY TOUCH IT. It’s sliding.”",
+   "right": "“Not one crest moved. We danced for three hours and not ONE crest moved.”",
+   "eats": "leaf",
+   "always_invited": false
+  },
+  {
+   "id": "carnales",
+   "name": "Los Carnales",
+   "count": 7,
+   "who": "Carlitos’s family: seven big meat-eaters on their very best behavior. Always invited, always hungry.",
+   "joke": "“We don’t bite. It’s more of a reflex.”",
+   "wish": "near:tacos",
+   "clue": "“Put us by the tacos. If we’re by the tacos, we’re not by the salad. By salad I mean your aunt.”",
+   "wrong": "“I only wanted to smell her hat. …Yes. It’s in my mouth. I know it’s in my mouth.”",
+   "right": "“Four hours. Nobody nibbled. I’ve never been so proud, or so hungry.”",
+   "eats": "bone",
+   "always_invited": true
+  }
+ ],
+ "carnales": [
+  [
+   "Bistec",
+   "The big brother. Says what he’s thinking.",
+   "“Hi! You smell amazing. As a PERSON.”"
+  ],
+  [
+   "Tío Costilla",
+   "Brings a grill to everything.",
+   "“It’s only coals. Nobody look at the coals and then at a guest.”"
+  ],
+  [
+   "Chuletón",
+   "The bodybuilder. Protein is his whole personality.",
+   "“What do you bench? You look like about six servings. SETS.”"
+  ],
+  [
+   "La Nana Molar",
+   "The oldest. One tooth left, and it’s retired.",
+   "“Relax, dear. I could only gum you.”"
+  ],
+  [
+   "Milanesa",
+   "Fifteen, mortified by all of them.",
+   "“I had cereal. I had CEREAL. Please sit by me.”"
+  ],
+  [
+   "Los Gemelos Taquito (2)",
+   "Twins who finish each other’s dinners.",
+   "“We’re not hungry.” “We’re not NOT hungry.”"
+  ]
+ ],
+ "court": [
+  {
+   "name": "Regina",
+   "type": "mean girl",
+   "line": "Cute dress. I love that you just wear anything.",
+   "soft_side": "Lends Estela her own ribbon and says she “was throwing it out”."
+  },
+  {
+   "name": "Priscila",
+   "type": "boujee",
+   "line": "Is the water imported? From where? From the kitchen?",
+   "soft_side": "Goes back for tacos four times. “For research.”"
+  },
+  {
+   "name": "Inés",
+   "type": "meek",
+   "line": "I’m under the table. It’s fine. It’s nice under here.",
+   "soft_side": "Gives the best toast of the night, from under the table."
+  },
+  {
+   "name": "Ofelia",
+   "type": "dramatic",
+   "line": "He didn’t save me a dance. I’ll be in the rain. Is there rain?",
+   "soft_side": "Catches Estela when she trips and never mentions it."
+  },
+  {
+   "name": "Camila",
+   "type": "competitive",
+   "line": "I’m not racing. I finished the waltz first, though.",
+   "soft_side": "Slows down so Carlitos can keep up."
+  },
+  {
+   "name": "Lucía",
+   "type": "can’t lie",
+   "line": "Your hair looks like a lot of work. Did it work?",
+   "soft_side": "“You look happy.” Everyone knows it’s true."
+  },
+  {
+   "name": "Diego",
+   "type": "too cool",
+   "line": "I don’t dance. I lean.",
+   "soft_side": "He leans the entire choreography, perfectly."
+  },
+  {
+   "name": "Sebas",
+   "type": "class clown",
+   "line": "Knock knock. No, seriously, I’m stuck in the door.",
+   "soft_side": "Lets the joke be on him when Estela knocks the punch."
+  },
+  {
+   "name": "Mateo",
+   "type": "timid",
+   "line": "I practiced saying hello all week. Goodbye.",
+   "soft_side": "Asks one of the Odd Socks to dance."
+  },
+  {
+   "name": "Joaquín",
+   "type": "know-it-all",
+   "line": "Actually, it’s pronounced “party”.",
+   "soft_side": "Doesn’t correct Abuelo. It nearly kills him."
+  },
+  {
+   "name": "Leo",
+   "type": "hopeless romantic",
+   "line": "I’ve been in love four times since the parking lot.",
+   "soft_side": "Brings everybody a flower. Chuy waves from outside."
+  },
+  {
+   "name": "Damián",
+   "type": "teacher’s pet",
+   "line": "I made a feedback form.",
+   "soft_side": "Every box on his is already ticked “perfect”."
+  }
+ ],
+ "band": "**Don Tubo** plays the tuba and is the only member of his band to arrive. “The others are on their way,” he says, for the whole stage. He plays every part himself, on a tuba. The other six turn up during the last waltz of the final party, out of breath, one of them with a triangle. It’s the biggest cheer of the night.",
+ "crowd": [
+  {
+   "theme": "Dinosaurs",
+   "name": "Gerardo, Gallimimus",
+   "count": 1,
+   "line": "I came as fast as I could. I left an hour late, but I came as fast as I could."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Doña Iguana, Iguanodon",
+   "count": 1,
+   "line": "Two thumbs up! They don’t go down. It’s a condition."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Señorita Alló, Allosaurus",
+   "count": 1,
+   "line": "(On the phone.) ¿Aló? …Saurus speaking."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Bruno, Brontosaurus",
+   "count": 1,
+   "line": "First I was a Brontosaurus, then I wasn’t, now I am again. I just want one party without paperwork."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Estigi, Stygimoloch",
+   "count": 1,
+   "line": "Scientists say I’m only a young Pachycephalosaurus. So does my mother."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Tomás, Troodon",
+   "count": 1,
+   "line": "Biggest brain in the room, for my size. I’ve locked my keys in the car."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Nadia, Nodosaurus",
+   "count": 1,
+   "line": "Everybody thinks I’m Tío Tanque. I’ve been hugged nine times and handed a pillow."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Don Dreadnoughtus",
+   "count": 1,
+   "line": "My name means “fears nothing”. Is that a moth?"
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Mili, Microraptor",
+   "count": 1,
+   "line": "Four wings. I took the bus."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Beto, Baryonyx",
+   "count": 1,
+   "line": "I brought a fish. It’s not on the gift list, but it’s fresh."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Silvia, Spinosaurus",
+   "count": 1,
+   "line": "Nobody told me the punch wasn’t the pool."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Edmundo, Edmontosaurus",
+   "count": 1,
+   "line": "A thousand teeth and nobody offers me floss."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Profe Ceratops",
+   "count": 1,
+   "line": "I taught Estela. A bright, generous girl. She broke my lamp."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Vicente, the Velocirapper",
+   "count": 1,
+   "line": "I was told there’d be an open mic. I was told that by me."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Señor Coprolito",
+   "count": 1,
+   "line": "It’s a family name. Please don’t look it up."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Doctora Fosila, archaeologist",
+   "count": 1,
+   "line": "I love a layered cake. The bottom layer is always the oldest."
+  },
+  {
+   "theme": "Dinosaurs",
+   "name": "Pachy Pérez",
+   "count": 1,
+   "line": "Of all the people to bump into!"
+  },
+  {
+   "theme": "Growing up",
+   "name": "Nayeli, fifteen next month",
+   "count": 1,
+   "line": "I’m taking notes. Is the tuba required?"
+  },
+  {
+   "theme": "Growing up",
+   "name": "Rubén, sixteen",
+   "count": 1,
+   "line": "Sixteen is different. You sit down and it makes a noise."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Doña Eterna, 150 million",
+   "count": 1,
+   "line": "I felt fifteen yesterday. Today I felt my knee."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Paquito, six",
+   "count": 1,
+   "line": "When I’m fifteen I’m going to stay up until NINE."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Óscar, learner driver",
+   "count": 1,
+   "line": "I’ve got my permit! I drove here. Someone else has to do the parking."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Itzel",
+   "count": 1,
+   "line": "I got braces. On all sixty teeth. I hum when it’s windy."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Hugo",
+   "count": 1,
+   "line": "I grew this neck on Tuesday. I’m still finding out where it goes."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Iván",
+   "count": 1,
+   "line": "My voice is changing. It was a flute. Now it’s a door."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Señora Ledezma",
+   "count": 1,
+   "line": "Mine turned fifteen and asked for privacy. I respected it. I knocked for an hour."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Don Efraín, father of three girls",
+   "count": 1,
+   "line": "I’m only here to practice crying."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Prima Sol, first year of college",
+   "count": 1,
+   "line": "I’m independent now. I brought laundry."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Nando, first job",
+   "count": 1,
+   "line": "I’m in charge of the coats. I’ve lost two. I’m told that’s normal."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Quique",
+   "count": 1,
+   "line": "These are my baby feathers. The grown-up ones are on back order."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Abril",
+   "count": 1,
+   "line": "I already wrote today in my diary. It goes badly, and then it goes well."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Gael",
+   "count": 1,
+   "line": "There’s someone here I like. I plan to tell them in about ten thousand years."
+  },
+  {
+   "theme": "Growing up",
+   "name": "Maestra Compás, waltz teacher",
+   "count": 1,
+   "line": "One, two, three. One, two, DUCK."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Don Régulo",
+   "count": 1,
+   "line": "The music, regular. The food, regular. I’ve had seven plates."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Tía Pura",
+   "count": 1,
+   "line": "I’m not going to say anything. …But the napkins."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Don Chente",
+   "count": 1,
+   "line": "Very nice, all these lights. Who’s paying for the lights?"
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Tío Lalo",
+   "count": 1,
+   "line": "Well, we’re leaving. (It is four in the afternoon. He will say this until midnight.)"
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Tía Chata",
+   "count": 1,
+   "line": "I’m still saying goodbye from the last party."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Don Anselmo",
+   "count": 1,
+   "line": "My knee says rain. My knee also said you’d be late."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Doña Perfecta",
+   "count": 1,
+   "line": "I brought my own chair. I remember your chairs."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Don Tacho",
+   "count": 1,
+   "line": "In my day we had one balloon and we shared it. It was a rock."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Neto, a husband",
+   "count": 1,
+   "line": "I don’t know anybody here. I’ve been married to them for twenty years."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Señora Ortiz, next door",
+   "count": 1,
+   "line": "I came to complain about the noise. Is that tres leches?"
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Don Plutarco",
+   "count": 1,
+   "line": "I’ve got a good parking spot. I’m not moving until August."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Tía Toñita",
+   "count": 1,
+   "line": "I brought foil for the leftovers. Dinner? No, we haven’t started. Why?"
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Doña Remedios",
+   "count": 1,
+   "line": "Put ointment on it. I didn’t ask what it was. Ointment."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Tío Güicho",
+   "count": 1,
+   "line": "They sat me by the kitchen. An insult. The plates come out HERE. Tell no one."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Don Severo",
+   "count": 1,
+   "line": "I laughed once, in the Triassic. It didn’t agree with me."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Doña Chonita",
+   "count": 1,
+   "line": "No, no, I’m not hungry. Give me a little. Not THAT little."
+  },
+  {
+   "theme": "Grumbly family",
+   "name": "Tía Licha",
+   "count": 1,
+   "line": "That baby needs a hat. That grown man needs a hat. Who’s cold? I’m cold for you."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Marta, marionette",
+   "count": 1,
+   "line": "I’d love to stay late, but they keep me on a short string."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Raúl and Raquel, marionettes",
+   "count": 2,
+   "line": "We’re not a couple. We’re a knot."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Don Guante, glove puppet",
+   "count": 1,
+   "line": "I feel so empty after work."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Los Cinco, finger puppets",
+   "count": 5,
+   "line": "We’re very close. We used to be a glove."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Señor Madera, wooden",
+   "count": 1,
+   "line": "People say I’m stiff. I’m OAK."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Sombra, shadow puppet",
+   "count": 1,
+   "line": "Lovely party. Please don’t turn on the lights."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Bolsita, paper bag",
+   "count": 1,
+   "line": "I was somebody’s lunch. Look at me now."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Doña Alfiler, pincushion",
+   "count": 1,
+   "line": "I’ve been on pins and needles all day. All day. Every day."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Hilario, one sleeve",
+   "count": 1,
+   "line": "I’m not late. I’m not finished."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Botón",
+   "count": 1,
+   "line": "If you find an eye, it’s looking for me."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Etiqueta",
+   "count": 1,
+   "line": "Do not remove my tag. It says so on my tag."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Señor Relleno",
+   "count": 1,
+   "line": "No dinner for me, thank you. I came stuffed."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Vero, all Velcro",
+   "count": 1,
+   "line": "I get attached very easily."
+  },
+  {
+   "theme": "Puppets",
+   "name": "Nico, youngest of five",
+   "count": 1,
+   "line": "Everything I own is a hand-me-down. Including the hand."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Don Cometa, club president",
+   "count": 1,
+   "line": "I don’t want to worry anybody, but has anyone looked UP?"
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Señorita Acta, secretary",
+   "count": 1,
+   "line": "Minutes of the last meeting: Don Cometa looked up."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Don Saldo, treasurer",
+   "count": 1,
+   "line": "We’ve never done a five-year plan."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Doña Calma, member",
+   "count": 1,
+   "line": "It’s a piñata, Cometa. It has candy in it. Sit down."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Lupita, waitress",
+   "count": 1,
+   "line": "Behind you. Behind you. Under you."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Tino, valet",
+   "count": 1,
+   "line": "I parked the Brachiosaurus. Both ends."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Paz, mail carrier",
+   "count": 1,
+   "line": "I delivered two hundred invitations. None said Paz. I came to double-check."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Fulano, uninvited",
+   "count": 1,
+   "line": "I’m a close friend of the birthday… boy? Girl? CAKE."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Señor Rodríguez, lost",
+   "count": 1,
+   "line": "Is this the Rodríguez wedding? No? Is there dinner? Then congratulations."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Lucho, balloon seller",
+   "count": 1,
+   "line": "Business is up."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Doña Margarita, florist",
+   "count": 1,
+   "line": "I send the flowers, and I send Chuy a card."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Don Escoba, janitor",
+   "count": 1,
+   "line": "I’m not worried about the party. I’m worried about after."
+  },
+  {
+   "theme": "The Meteor Club, staff and strays",
+   "name": "Yolanda, coat rack",
+   "count": 1,
+   "line": "I’m not a puppet. I’m a coat rack. People keep telling me their problems."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Ramona, Tarbosaurus",
+   "count": 1,
+   "line": "I’m on a diet. I brought my own salad. His name is Esteban."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Esteban, a head of lettuce",
+   "count": 1,
+   "line": "(Someone has drawn a face on him.) Please. I have a family. They’re in the bowl."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Don Filete, Albertosaurus",
+   "count": 1,
+   "line": "I’m seeing a vegetarian. She’s wonderful. We don’t discuss her cousins."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Doña Lechuga, Corythosaurus",
+   "count": 1,
+   "line": "I’m not staring at his teeth. I’m counting them."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Tere, Tenontosaurus",
+   "count": 1,
+   "line": "They were very polite. They asked what I’d go well with."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Güero, Gorgosaurus",
+   "count": 1,
+   "line": "I said “I’d love to have you for dinner” and everyone LEFT."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Chema, Camarasaurus",
+   "count": 1,
+   "line": "I eat four hundred kilos of leaves a day, and HE’S the scary one at the buffet?"
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Nena, Megalosaurus",
+   "count": 1,
+   "line": "I’ve gone meatless on Mondays. It’s Thursday. Stand back."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Licha and Lencho, married",
+   "count": 2,
+   "line": "She eats meat, I eat ferns. Twenty years. We sleep with the light on."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Beni, Psittacosaurus",
+   "count": 1,
+   "line": "I wrote “NOT FOOD” on my back. It’s mostly for me, for confidence."
+  },
+  {
+   "theme": "Meat-eaters and plant-eaters",
+   "name": "Don Hueso, Ceratosaurus",
+   "count": 1,
+   "line": "You plant people are so sensitive. It was ONE cousin. In the Jurassic."
+  }
+ ],
+ "running_gags": [
+  [
+   "The scale of regular",
+   "“Terrible” is fine. “Regular” is good. When Abuelo finally says “good”, the whole party stops."
+  ],
+  [
+   "“Well, we’re leaving”",
+   "Tío Lalo announces it at four in the afternoon. He’s the last one there when the credits roll."
+  ],
+  [
+   "The hat",
+   "Every guest has a theory about who took it. Doña Lunares gets quieter each time."
+  ],
+  [
+   "The meteor",
+   "There’s a piñata shaped like one. Only Don Cometa is nervous. When it finally breaks, it rains candy, and he says, “Oh. That’s much better than last time.”"
+  ],
+  [
+   "The Hand",
+   "You pick the puppets up, so they know about you. They’re too polite to bring it up. Abuela: “Don’t look up, mija. It’s rude.” This saves the reveal for the very end of the game, when they finally look up."
+  ],
+  [
+   "A-CHUY",
+   "By the final party the whole crowd answers his sneeze with “Salud, Chuy!”"
+  ],
+  [
+   "The other six",
+   "The band is on its way."
+  ],
+  [
+   "The new plate",
+   "Estela is growing one, dead center, on photo day. By the end, everyone in the family has quietly stuck a paper one on too."
+  ]
+ ],
+ "other_stages": [
+  {
+   "name": "Brígida, Brachiosaurus",
+   "world": "Boujee, up in the treetops",
+   "pitch": "Old money, very old leaves. The De la Copa family live so high up that they’ve never seen their own feet, and assume they’re lovely. Brígida couldn’t care less. She’d like a snack and a cloud.",
+   "people": [
+    [
+     "Mamá Altagracia",
+     "boujee",
+     "“We don’t say ‘lunch’, darling. We say ‘the lower leaves’.”"
+    ],
+    [
+     "Papá Alto",
+     "gentle, always three topics behind",
+     "“Congratulations on your birth.”"
+    ],
+    [
+     "Tía Copetona",
+     "social climber, up an actual ladder",
+     "“I know everyone who’s anyone. Which one are you?”"
+    ],
+    [
+     "Bonifacio, the butler",
+     "a tiny Compsognathus who runs everything",
+     "“The family will be down shortly. In about an hour. It’s the necks.”"
+    ],
+    [
+     "Hortensia",
+     "meek best friend who lives by Brígida’s ankle",
+     "“She talks to me every day. She thinks I’m a flower. I haven’t corrected her.”"
+    ]
+   ],
+   "turn": "The fanciest family in town has a secret snack drawer. Everybody finally sits on the grass.",
+   "puzzle": "They want everything in a straight line, because it looks expensive. A straight line is exactly what Brígida eats."
+  },
+  {
+   "name": "Valentina, Velociraptor",
+   "world": "Mean girls with a seating chart",
+   "pitch": "New money, very fast. Valentina’s parents run the town’s biggest party company, and even the monogram has a monogram. Her friends say “no offense” the way other people say hello. They’re a pack that has never once agreed on lunch.",
+   "people": [
+    [
+     "Ximena",
+     "mean girl, first in command",
+     "“I love your outfit. It’s so brave.”"
+    ],
+    [
+     "Renée",
+     "mean girl in training, keeps getting it wrong",
+     "“Your hair is SO… shiny. And you’re kind. Wait.”"
+    ],
+    [
+     "Fer",
+     "the one who’s tired of it",
+     "“We rehearsed laughing. There’s a video. I come in late.”"
+    ],
+    [
+     "Mamá Vivian",
+     "overachiever, clipboard, two clipboards",
+     "“I’m completely relaxed. It’s scheduled.”"
+    ],
+    [
+     "Lalito",
+     "little brother, chaos, sticky",
+     "“I moved one chair.”"
+    ]
+   ],
+   "turn": "Something goes wrong in front of everyone, and Valentina laughs first. The pack has waited years for permission.",
+   "puzzle": "Everything must match its mirror image. So must the friends, and Ximena won’t stand opposite anyone wearing her color."
+  },
+  {
+   "name": "Renata, T. rex",
+   "world": "Meek and timid, in a very big house",
+   "pitch": "A grand old family everyone is scared of, in a big house no one visits. They’re the softest people in the game. Renata bakes, cries at songs, and has made friends with every shy creature in town, one crumb at a time.",
+   "people": [
+    [
+     "Papá Rex",
+     "looks terrifying, collects teaspoons",
+     "“GOOD EVENING. Sorry. Good evening.”"
+    ],
+    [
+     "Abuela Tirana",
+     "a tyrant by name only",
+     "“They call me the Terrible. I once returned a library book late.”"
+    ],
+    [
+     "Pilar",
+     "timid, brings her own door to stand behind",
+     "“I’m having a wonderful time. Please don’t look at me having it.”"
+    ],
+    [
+     "Susurro",
+     "meek, speaks only in tiny cards",
+     "(A card.) “hi” (He takes the card back and adds an exclamation mark.)"
+    ],
+    [
+     "Pepita",
+     "the best friend: a tiny, fearless plant-eater",
+     "“They keep squeezing lime on me. SUCH a friendly family.”"
+    ]
+   ],
+   "turn": "Renata is sure no one will come. The door opens and it’s everyone, from all four parties, two hundred of them, whispering “surprise” so nobody gets scared.",
+   "puzzle": "Renata won’t have a court without her plant-eating best friend, and everyone else in it eats meat. Shy guests still run if they’re left alone, so Pepita’s neighbors matter twice."
+  }
+ ],
+ "renata_court": {
+  "bestie": {
+   "name": "Pepita",
+   "species": "Microceratus, about the size of a teapot",
+   "eats": "leaf",
+   "who": "Renata’s best friend since they were four, when Pepita walked up to her in the sandbox and said, “You’re crying on my castle. Do you want to live in it?” Pepita is fearless, bossy and has never once noticed that she looks delicious.",
+   "lines": [
+    "“They keep squeezing lime on me. SUCH a friendly family.”",
+    "“Your uncle asked how much I weigh. I think he wants to dance.”",
+    "“Somebody tucked me into a tortilla. I was cold! How did they know?”",
+    "“Why is everybody whispering? Is it a surprise? Is it ME?”"
+   ],
+   "secret": "She did notice, once, years ago. She decided Renata was worth it and never brought it up again.",
+   "given": "The step stool by Renata’s front door, worn smooth from years of visits. Nobody else in town has ever knocked."
+  },
+  "court": [
+   {
+    "name": "Primo Voraz",
+    "safe_beside_pepita": false,
+    "how_you_can_tell": "His stomach growls in time to the waltz",
+    "line": "“I skipped lunch to fit in this suit.”"
+   },
+   {
+    "name": "Chef Trinche",
+    "safe_beside_pepita": false,
+    "how_you_can_tell": "Carries a tiny whisk, and sees recipes everywhere",
+    "line": "“Not in a bad way. In a medium-rare way.”"
+   },
+   {
+    "name": "Tío Garras",
+    "safe_beside_pepita": false,
+    "how_you_can_tell": "The scariest uncle. Has never been told no",
+    "line": "“What? I’m just looking. I look at things.”"
+   },
+   {
+    "name": "Prima Satina",
+    "safe_beside_pepita": true,
+    "how_you_can_tell": "Napkin still on, one hand on her belly",
+    "line": "“I had the buffet. All of it. There’s no buffet.”"
+   },
+   {
+    "name": "Prima Alambra",
+    "safe_beside_pepita": true,
+    "how_you_can_tell": "A mouth full of braces",
+    "line": "“I’m on soup until June.”"
+   },
+   {
+    "name": "Primo Mocoso",
+    "safe_beside_pepita": true,
+    "how_you_can_tell": "A terrible cold, can’t smell a thing",
+    "line": "“Is subbody standig dext to be?”"
+   },
+   {
+    "name": "Primo Galán",
+    "safe_beside_pepita": true,
+    "how_you_can_tell": "Checks his teeth in every spoon",
+    "line": "“Eat? Before PHOTOS?”"
+   },
+   {
+    "name": "Abuelo Bostezo",
+    "safe_beside_pepita": true,
+    "how_you_can_tell": "Up since dawn to iron everyone’s bow ties, now asleep standing up",
+    "line": "“Zzz… left foot… zzz… right foot…”"
+   }
+  ],
+  "story": [
+   "**The easy answer is to leave Pepita out.** Renata even offers. “It’s okay. She could wave. From the window. She likes windows.” Then her ribbon starts to come apart. The party still works, but it can’t be perfect.",
+   "**So you build the lineup around her.** Everyone in the court is a meat-eater. Some are safe beside Pepita and some aren’t, and you can see why by looking: braces, a full belly, a cold, a mirror. Hungry ones need someone safe in between.",
+   "**If it goes wrong,** the waltz starts and Pepita’s partner dips her. Then he dips her in salsa. Renata cries so hard the punch bowl overflows, and Pepita says, “Again!”",
+   "**Tío Garras turns.** All stage long he stares at her. In the last waltz she trips, the room leans in, and he picks her up and sets her on his shoulder. “Anybody who looks at her,” he says, “looks at ME.” She pats his head. “You’ve got something in your teeth,” she tells him. “Is it a hat?”",
+   "**No joke at the end.** Renata’s last dance is with Pepita, who stands on her foot the way Estela stood on Abuelo’s."
+  ],
+  "tuxedos": [
+   "Every boy in the court is a T. rex in a rented tuxedo. The jacket sleeves end at about the elbow of a normal animal, and there’s still a lot of sleeve left over.",
+   "Not one of them can reach his own bow tie. They stood in a circle to do each other’s. Nobody could reach the next one either. They were there for an hour.",
+   "Pepita ties all of them. She stands on her stool, inches from six sets of teeth, saying, “Chin up. Chin UP. Stop breathing on me.”",
+   "Primo Voraz: “It has pockets! I’ve never touched them, but it has pockets.”",
+   "Primo Galán: “Do I look dangerous?” Renata, crying: “You look like a waiter.”",
+   "Tío Garras has worn the same tuxedo since the Cretaceous. It’s tight. When he bows, everyone hears a rip, and nobody says a word.",
+   "The toast: six glasses go up, a very little way."
+  ],
+  "clues": {
+   "Pepita": {
+    "wishes": [
+     "near:renata",
+     "see"
+    ],
+    "line": "“I go next to Renata. Somebody has to hold the tissues. And I have to SEE her, so nobody tall. That’s everybody. Sit down, everybody.”",
+    "tested_in_a_room": true
+   },
+   "Primo Voraz": {
+    "wishes": [
+     "see"
+    ],
+    "line": "“I need to see Renata. If I look at her, I’m not looking at the snacks. Any of the snacks. The one with the horns.”",
+    "tested_in_a_room": true
+   },
+   "Chef Trinche": {
+    "wishes": [
+     "near:cake"
+    ],
+    "line": "“Beside the cake. I have notes. The cake knows what it did.”",
+    "tested_in_a_room": true
+   },
+   "Tío Garras": {
+    "wishes": [
+     "alone"
+    ],
+    "line": "“Nobody beside me.” (There is a long pause.) “I step on feet.”",
+    "tested_in_a_room": true
+   },
+   "Prima Satina": {
+    "wishes": [
+     "far:cake"
+    ],
+    "line": "“Not near the cake. If I see one more crumb, this dress is going to make an announcement.”",
+    "tested_in_a_room": true
+   },
+   "Prima Alambra": {
+    "wishes": [
+     "near:satina"
+    ],
+    "line": "“Beside Satina. She tells me what everything tastes like. I’ve had soup since March.”",
+    "tested_in_a_room": true
+   },
+   "Abuelo Bostezo": {
+    "wishes": [
+     "near:anyone"
+    ],
+    "line": "“Put somebody next to me. Anybody. I’m a coat. I need a hook.”",
+    "tested_in_a_room": true
+   },
+   "Primo Mocoso": {
+    "wishes": [
+     "far:flowers"
+    ],
+    "line": "“Dot by the flowers. I cad’t sbell theb, but they cad sbell fear.”",
+    "tested_in_a_room": false
+   },
+   "Primo Galán": {
+    "wishes": [
+     "see"
+    ],
+    "line": "“I want to see Renata. Mostly I want her to see me. Same angle.”",
+    "tested_in_a_room": false
+   }
+  }
+ },
+ "hall_clues": {
+  "_note": "Lines for the wishes in furnish-hall/rules.js that the clues above do not cover. near:balloons uses near:stripes; far:garland uses far:flowers.",
+  "abuela:seat": "I sit, mija. I bring the cushion, you bring the chair. Fifteen years on my feet for this girl, I’m not doing the last four minutes standing.",
+  "abuelo:seat": "In my day we stood. It was terrible. Get me a chair.",
+  "papa:near:food": "Put me near the tacos. I cry better on a full stomach. I mean I sneeze. Allergies.",
+  "madrina:far:music": "Not beside the record player. I’m giving a toast. It has chapters.",
+  "triceratias:far:music": "Away from the music, please. We can’t repeat what we can’t hear.",
+  "cousins:cake": "CHISPA: If we can’t see the cake, we won’t eat the cake. MIGAJA: That’s the law. BETÚN: We can see the cake.",
+  "carnales": "We brought our own grill! It’s only corn. Who told you it was only corn? It’s only corn."
+ }
+}

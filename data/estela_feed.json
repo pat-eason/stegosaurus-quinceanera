@@ -1,0 +1,3828 @@
+{
+ "about": "The feed that ends Estela’s stage, plus the interview clips. feed.js picks from it. Comments by guests who are not at the party are dropped. {name} is the guest it happened to.",
+ "apps": {
+  "_note": "Names chosen by Pat, 2026-12-31. Posts and comments never say an app name, so a name can change here alone. Have a lawyer check the names before release.",
+  "extinctagram": {
+   "name": "Extinctagram",
+   "kind": "photos",
+   "used_for": "Estela and her friends. Her profile opens the stage here.",
+   "slogan": "Here today. Extinct tomorrow.",
+   "words": {
+    "followers": "herd",
+    "follow": "Join the herd",
+    "following": "In the herd",
+    "like": "Stomp",
+    "likes": "stomps",
+    "comment": "Roar",
+    "comments": "roars",
+    "share": "Pass it down the neck",
+    "story": "Extinction",
+    "story_time_left": "Goes extinct in {n} hours",
+    "story_gone": "Extinct",
+    "old_posts": "Fossils",
+    "search": "Graze",
+    "message": "Send a pterodactyl",
+    "camera": "Say queso",
+    "new_post": "Leave a footprint",
+    "empty": "No footprints yet."
+   },
+   "filters": [
+    "Amber",
+    "Tar Pit",
+    "Fern",
+    "First Comet",
+    "Last Sunset"
+   ]
+  },
+  "facebones": {
+   "name": "Facebones",
+   "kind": "family",
+   "used_for": "Mamá, Papá, the grandparents, the aunts and the neighbors",
+   "slogan": "Dig up somebody you know.",
+   "words": {
+    "followers": "relatives",
+    "follow": "Dig up",
+    "following": "Dug up",
+    "unfollow": "Bury",
+    "like": "Throw a bone",
+    "likes": "bones",
+    "comment": "Grumble",
+    "comments": "grumbles",
+    "share": "Did you herd?",
+    "new_post": "What’s in your skull?",
+    "old_posts": "Fossils",
+    "memories": "On this day, 66 million years ago",
+    "groups": "Herds",
+    "events": "Gatherings",
+    "request": "{name} says you are related. Are you?",
+    "poke": "Bump with snout",
+    "relationship": "It’s complicated (different periods)",
+    "empty": "Nothing here but dirt."
+   }
+  },
+  "triceratok": {
+   "name": "TriceraTok",
+   "kind": "clips",
+   "used_for": "the interviews and party clips",
+   "slogan": "Every dance is a stampede.",
+   "words": {
+    "followers": "stampede",
+    "follow": "Join the stampede",
+    "following": "In the stampede",
+    "like": "Horn",
+    "likes": "horns",
+    "comment": "Bellow",
+    "comments": "bellows",
+    "share": "Stampede it",
+    "for_you": "Fern You",
+    "trending": "Stampeding",
+    "reply_video": "Headbutt",
+    "replay": "Again, again",
+    "next": "Next horn",
+    "sound": "Original roar",
+    "empty": "It’s quiet. Too quiet."
+   }
+  },
+  "shared": {
+   "time_now": "just now, give or take an era",
+   "time_old": "{n} eras ago",
+   "loading": "Digging…",
+   "offline": "Lost contact. Probably a meteor.",
+   "reviews_title": "What the guests said",
+   "fix": "Fix it"
+  }
+ },
+ "accounts": {
+  "estela": {
+   "at": "estela.sorry",
+   "name": "Estela",
+   "voice": "Apologizes. Lowercase. Never blames anyone else.",
+   "camera": "selfie",
+   "app": "extinctagram"
+  },
+  "mama": {
+   "at": "mama.with.pins",
+   "name": "Mamá",
+   "voice": "Half of each comment is meant for someone in the room.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "papa": {
+   "at": "papa.sole.provider",
+   "name": "Papá",
+   "voice": "Shoe puns, then tears.",
+   "camera": "wet_lens",
+   "app": "facebones"
+  },
+  "hermanito": {
+   "at": "tito.is.five",
+   "name": "Tito (typed by Mamá)",
+   "voice": "Takes everything literally.",
+   "camera": "knee_height",
+   "app": "extinctagram"
+  },
+  "abuela": {
+   "at": "chelo.sees.everything",
+   "name": "Abuela Chelo",
+   "voice": "Signs every comment. Compliments with hooks.",
+   "camera": "thumb",
+   "app": "facebones"
+  },
+  "abuelo": {
+   "at": "memo.how.do.i.search",
+   "name": "Abuelo Memo",
+   "voice": "Types searches into the comment box.",
+   "camera": "wrong_way",
+   "app": "facebones"
+  },
+  "tia": {
+   "at": "raya.salon",
+   "name": "Tía Raya",
+   "voice": "A magazine is writing this down.",
+   "camera": "flattering",
+   "app": "extinctagram"
+  },
+  "comadre": {
+   "at": "not.a.thief",
+   "name": "Doña Lunares",
+   "voice": "Dignified. Denies things nobody asked about.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "tio": {
+   "at": "tanque.bakes.nights",
+   "name": "Tío Tanque",
+   "voice": "Falls asleep mid-comment.",
+   "camera": "dozing",
+   "app": "facebones"
+  },
+  "madrina": {
+   "at": "cornelia.paid",
+   "name": "Madrina Cornelia",
+   "voice": "Mentions the receipt.",
+   "camera": "portrait",
+   "app": "facebones"
+  },
+  "primo": {
+   "at": "a.chuy",
+   "name": "Chuy",
+   "voice": "Apologizes, with tissues.",
+   "camera": "sneeze_blur",
+   "app": "extinctagram"
+  },
+  "cousins": {
+   "at": "definitely.not.cousins",
+   "name": "Chispa, Migaja and Betún",
+   "voice": "Three criminals, one phone. Betún confesses.",
+   "camera": "blurry_run",
+   "app": "extinctagram"
+  },
+  "dama": {
+   "at": "maya.has.tape",
+   "name": "Maya",
+   "voice": "Practical. Loyal to Estela.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "chambelan": {
+   "at": "carlitos.squeak",
+   "name": "Carlitos",
+   "voice": "Polite, squeaks.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "foto": {
+   "at": "foco.diplofocus",
+   "name": "Foco",
+   "voice": "A photographer’s eye, a critic’s heart.",
+   "camera": "perfect",
+   "app": "extinctagram"
+  },
+  "colmilla": {
+   "at": "colmilla.is.nice",
+   "name": "Doña Colmilla",
+   "voice": "Trying so hard.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "carnales": {
+   "at": "los.carnales.bbq",
+   "name": "Los Carnales",
+   "voice": "Loud, loving, hungry.",
+   "camera": "smoky",
+   "app": "facebones"
+  },
+  "triceratias": {
+   "at": "the.tricera.tias",
+   "name": "The Tricera-Tías",
+   "voice": "They don’t gossip. They publish.",
+   "camera": "far_zoom",
+   "app": "facebones"
+  },
+  "calcetines": {
+   "at": "odd.socks.nine",
+   "name": "The Odd Socks",
+   "voice": "Single, all of them.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "espinozas": {
+   "at": "los.espinozas.hug",
+   "name": "The Spiky Espinozas",
+   "voice": "Sorry! Sorry! Sorry!",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "cuellos": {
+   "at": "cuellos.above",
+   "name": "The Cuellos",
+   "voice": "See everything, notice nothing.",
+   "camera": "from_above",
+   "app": "facebones"
+  },
+  "compis": {
+   "at": "compis.all.24",
+   "name": "The Compis",
+   "voice": "Twenty-four replies, all the same.",
+   "camera": "ankle_height",
+   "app": "extinctagram"
+  },
+  "tecnicamente": {
+   "at": "technically.not",
+   "name": "The Technicallys",
+   "voice": "For the record.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "huevitos": {
+   "at": "nursery.wagon",
+   "name": "The Nursery",
+   "voice": "One tired sitter.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "domino": {
+   "at": "dominosaurs",
+   "name": "The Dominosaurs",
+   "voice": "Four men, one phone, no smile.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "salon": {
+   "at": "salon.regulars",
+   "name": "The Salon Regulars",
+   "voice": "Do not touch the crest.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "regina": {
+   "at": "regina.no.offense",
+   "name": "Regina",
+   "voice": "Mean, then secretly kind.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "lucia": {
+   "at": "lucia.cant.lie",
+   "name": "Lucía",
+   "voice": "Cannot lie.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "joaquin": {
+   "at": "actually.joaquin",
+   "name": "Joaquín",
+   "voice": "Corrects people.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "tubo": {
+   "at": "tubo.and.band",
+   "name": "Don Tubo",
+   "voice": "The others are on their way.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "cometa": {
+   "at": "meteor.club",
+   "name": "Don Cometa",
+   "voice": "Has anyone looked up?",
+   "camera": "sky",
+   "app": "facebones"
+  },
+  "ortiz": {
+   "at": "ortiz.next.door",
+   "name": "Señora Ortiz",
+   "voice": "Came to complain. Stayed.",
+   "camera": "over_the_fence",
+   "app": "facebones"
+  },
+  "lalo": {
+   "at": "lalo.is.leaving",
+   "name": "Tío Lalo",
+   "voice": "Is leaving.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "regulo": {
+   "at": "regulo.reviews",
+   "name": "Don Régulo",
+   "voice": "Everything is regular.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "remedios": {
+   "at": "remedios.ointment",
+   "name": "Doña Remedios",
+   "voice": "Ointment.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "yolanda": {
+   "at": "yolanda.coatrack",
+   "name": "Yolanda",
+   "voice": "Is a coat rack.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "esteban": {
+   "at": "esteban.lettuce",
+   "name": "Esteban",
+   "voice": "Is a lettuce.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "fulano": {
+   "at": "who.is.fulano",
+   "name": "Fulano",
+   "voice": "Was not invited.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "escoba": {
+   "at": "don.escoba.sweeps",
+   "name": "Don Escoba",
+   "voice": "Will be cleaning this.",
+   "camera": "plain",
+   "app": "facebones"
+  },
+  "renata": {
+   "at": "renata.bakes",
+   "name": "Renata",
+   "voice": "Watches from home. Kind and a bit lonely.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "brigida": {
+   "at": "brigida.is.up.here",
+   "name": "Brígida",
+   "voice": "Three seconds behind.",
+   "camera": "plain",
+   "app": "extinctagram"
+  },
+  "valentina": {
+   "at": "valentina.official",
+   "name": "Valentina",
+   "voice": "Taking notes for her own.",
+   "camera": "plain",
+   "app": "extinctagram"
+  }
+ },
+ "always_there": [
+  "regina",
+  "lucia",
+  "joaquin",
+  "tubo",
+  "cometa",
+  "ortiz",
+  "lalo",
+  "regulo",
+  "remedios",
+  "yolanda",
+  "esteban",
+  "fulano",
+  "escoba"
+ ],
+ "outside": [
+  "renata",
+  "brigida",
+  "valentina"
+ ],
+ "same_as": {
+  "tricera_tias": "triceratias"
+ },
+ "cameras": {
+  "plain": "Eye height, level.",
+  "selfie": "Very close, tilted, Estela in one corner, the subject behind her.",
+  "wet_lens": "Soft and smeared at the edges. He is crying on it.",
+  "knee_height": "From the floor, looking up. Mostly knees.",
+  "thumb": "A lilac felt thumb covers one corner, every time.",
+  "wrong_way": "Extreme close-up of Abuelo’s own eye, with the event reflected in it.",
+  "flattering": "High angle, warm light, a pink edge.",
+  "dozing": "Tilted 40 degrees and sliding.",
+  "portrait": "The cake is in every picture, even if it has to be in the background.",
+  "sneeze_blur": "Shaken hard in one direction.",
+  "blurry_run": "Taken while running away. One horn in frame.",
+  "perfect": "Straight, sharp, beautifully framed.",
+  "smoky": "A thin haze of barbecue smoke.",
+  "far_zoom": "Zoomed in from much too far away, behind a plant.",
+  "from_above": "Straight down. Everyone is a hat.",
+  "ankle_height": "Shoes.",
+  "sky": "Mostly ceiling. The event is at the very bottom.",
+  "over_the_fence": "A strip of fence along the bottom edge."
+ },
+ "first_post": {
+  "3": [
+   {
+    "by": "mama",
+    "caption": "Everybody in one picture. Nobody blinked, nobody bit, nobody is wearing the punch. I’ve sent it to your aunt.",
+    "photo": "group_photo",
+    "comments": [
+     {
+      "by": "papa",
+      "text": "Look at us. All four feet on the ground. All eighty of them."
+     },
+     {
+      "by": "regina",
+      "text": "No offense, but this was actually perfect. I hate it."
+     },
+     {
+      "by": "ortiz",
+      "text": "I came to complain. I’ve got nothing. It’s very upsetting."
+     },
+     {
+      "by": "regulo",
+      "text": "Fine. FINE. It was better than regular. Leave me alone."
+     }
+    ]
+   },
+   {
+    "by": "foto",
+    "caption": "No retouching. I went looking for something to retouch. I’m a little lost, honestly.",
+    "photo": "group_photo",
+    "comments": [
+     {
+      "by": "lucia",
+      "text": "You look happy in it. All of you. I can’t lie, so."
+     },
+     {
+      "by": "valentina",
+      "text": "who was the planner. asking for me."
+     },
+     {
+      "by": "brigida",
+      "text": "oh is it starting?"
+     }
+    ]
+   }
+  ],
+  "2": [
+   {
+    "by": "mama",
+    "caption": "Almost everybody in one picture. If you’re not in it, we heard you, and we’re coming.",
+    "photo": "group_photo",
+    "comments": [
+     {
+      "by": "lalo",
+      "text": "I’d left. That’s my hand waving."
+     },
+     {
+      "by": "regina",
+      "text": "No offense, that’s a really good party with a really good hole in it."
+     },
+     {
+      "by": "regulo",
+      "text": "Solid. Regular. One deduction."
+     }
+    ]
+   },
+   {
+    "by": "lucia",
+    "caption": "I’m going to be honest, because I can’t not. It was beautiful. Also something happened to somebody.",
+    "photo": "group_photo",
+    "comments": [
+     {
+      "by": "joaquin",
+      "text": "Actually, “something” is an understatement."
+     },
+     {
+      "by": "ortiz",
+      "text": "I’d come again. I live next door, I don’t have a choice, but I would."
+     }
+    ]
+   }
+  ],
+  "1": [
+   {
+    "by": "escoba",
+    "caption": "Group photo. I’m the one in the middle with the mop.",
+    "photo": "group_photo_messy",
+    "comments": [
+     {
+      "by": "regina",
+      "text": "No offense to the party, but was it one?"
+     },
+     {
+      "by": "remedios",
+      "text": "I’m out of ointment. I have never been out of ointment."
+     },
+     {
+      "by": "regulo",
+      "text": "I’ve been to a lot of events. This was one of them."
+     },
+     {
+      "by": "estela",
+      "text": "don escoba i’m SO sorry. i’ll do the dishes. i’ll do everybody’s dishes"
+     }
+    ]
+   },
+   {
+    "by": "cometa",
+    "caption": "For forty years I’ve been watching the sky. It was the PARTY. I should have been watching the PARTY.",
+    "photo": "group_photo_messy",
+    "comments": [
+     {
+      "by": "joaquin",
+      "text": "Actually, the meteor had better timing."
+     },
+     {
+      "by": "lalo",
+      "text": "I stayed. I don’t know why. I couldn’t look away."
+     },
+     {
+      "by": "ortiz",
+      "text": "I’ve got party on MY side of the fence."
+     }
+    ]
+   }
+  ]
+ },
+ "argument": [
+  {
+   "by": "tia",
+   "text": "I’m only going to say this once, and then again later."
+  },
+  {
+   "by": "madrina",
+   "text": "Who was in charge of the chairs?"
+  },
+  {
+   "by": "papa",
+   "text": "I thought the chairs were in charge of themselves."
+  },
+  {
+   "by": "abuela",
+   "text": "I am not upset. I am typing. Chelo."
+  },
+  {
+   "by": "abuelo",
+   "text": "how to leave a conversation"
+  },
+  {
+   "by": "regina",
+   "text": "Honestly, who hired the planner?"
+  },
+  {
+   "by": "joaquin",
+   "text": "Actually, we ALL did. There was a vote. I counted."
+  },
+  {
+   "by": "mama",
+   "text": "NOBODY blames the planner. Has the planner eaten?"
+  },
+  {
+   "by": "carnales",
+   "text": "WE HAVE LEFTOVERS. They’re vegetables. We don’t know why we have them."
+  },
+  {
+   "by": "tio",
+   "text": "what happened. i was awake the whole ti"
+  },
+  {
+   "by": "lucia",
+   "text": "I voted for a DJ."
+  },
+  {
+   "by": "hermanito",
+   "text": "ARE WE FIGHTING OR IS THIS HUGGING"
+  },
+  {
+   "by": "mama",
+   "text": "It’s both, mi amor. It’s always both."
+  },
+  {
+   "by": "abuela",
+   "text": "Lunch is Sunday. Everybody comes. Chelo."
+  }
+ ],
+ "let_down": {
+  "abuela:see": {
+   "by": "abuela",
+   "caption": "A lovely photo of a stranger’s hat. I am told my granddaughter danced behind it. Chelo.",
+   "comments": [
+    {
+     "by": "foto",
+     "text": "The hat is in perfect focus. I’m sorry."
+    },
+    {
+     "by": "abuelo",
+     "text": "how to see through a hat"
+    },
+    {
+     "by": "mama",
+     "text": "Mami I will show you the video. Tito, get down from there."
+    },
+    {
+     "by": "lucia",
+     "text": "She said “it’s fine” four times."
+    }
+   ],
+   "review": "Beautiful hat. I will remember it always. Chelo.",
+   "photo": "abuela_blocked",
+   "mood": -1
+  },
+  "abuela:seat": {
+   "by": "abuela",
+   "caption": "Fifteen years I wait for this party and I watch it standing, like a lamp. Chelo.",
+   "comments": [
+    {
+     "by": "yolanda",
+     "text": "What’s wrong with standing."
+    },
+    {
+     "by": "estela",
+     "text": "abuela sit on me!! i’m a chair now!! sorry!!"
+    },
+    {
+     "by": "abuelo",
+     "text": "chair near me open now"
+    }
+   ],
+   "review": "No chair. I leaned on Abuelo. He also needs a chair. Chelo.",
+   "photo": "abuela_standing",
+   "mood": -1
+  },
+  "abuelo:near:abuela": {
+   "by": "triceratias",
+   "caption": "DEVELOPING: Memo danced a whole waltz with the wrong lady. He hasn’t noticed. We have eleven angles.",
+   "comments": [
+    {
+     "by": "abuela",
+     "text": "I saw. Chelo."
+    },
+    {
+     "by": "abuelo",
+     "text": "wife got taller what to do"
+    },
+    {
+     "by": "regina",
+     "text": "Honestly they looked good together. No offense, Chelo."
+    },
+    {
+     "by": "lucia",
+     "text": "They did not."
+    }
+   ],
+   "review": "Lost my wife. Party was loud. Found my wife. She was louder.",
+   "photo": "abuelo_wrong_partner",
+   "mood": -1
+  },
+  "abuelo:seat": {
+   "by": "abuelo",
+   "caption": "why is there no chair",
+   "comments": [
+    {
+     "by": "dama",
+     "text": "Abuelo, this is a post, not a search."
+    },
+    {
+     "by": "abuelo",
+     "text": "how to delete chair",
+     "after": 0
+    },
+    {
+     "by": "domino",
+     "text": "We have a chair for you, Memo. We’re not using the word “comfortable”."
+    }
+   ],
+   "review": "Terrible. And this time I mean the other terrible.",
+   "photo": "abuelo_standing",
+   "mood": -1
+  },
+  "mama:see": {
+   "by": "mama",
+   "caption": "Four months I sewed that dress. Here is a photo of the back of a very nice gentleman.",
+   "comments": [
+    {
+     "by": "foto",
+     "text": "I have the front. I’m sending it. Please stop typing in capitals to my mother."
+    },
+    {
+     "by": "madrina",
+     "text": "She cried. I’ve added a tissue to the receipt."
+    },
+    {
+     "by": "estela",
+     "text": "mamá it was SO twirly. sorry. i’ll do it again in the kitchen"
+    }
+   ],
+   "review": "I heard the dress was beautiful. I heard it from the kitchen side.",
+   "photo": "mama_blocked",
+   "mood": -1
+  },
+  "mama:near:papa": {
+   "by": "papa",
+   "caption": "She was all the way over there. I cried into a plant.",
+   "comments": [
+    {
+     "by": "mama",
+     "text": "I SAW you. I had pins. I couldn’t wave."
+    },
+    {
+     "by": "esteban",
+     "text": "I was that plant. It’s fine. I needed watering."
+    },
+    {
+     "by": "dama",
+     "text": "Next time, handcuffs. Nice ones. With flowers."
+    }
+   ],
+   "review": "Somebody should have been holding him up. I’m just saying I was free.",
+   "photo": "papa_crying_alone",
+   "mood": -1
+  },
+  "papa:walk": {
+   "by": "triceratias",
+   "caption": "He had the shoes. He had the speech. He did not have a way through. Four heels, four different heads.",
+   "comments": [
+    {
+     "by": "papa",
+     "text": "I’m all right! The shoes are all right!"
+    },
+    {
+     "by": "remedios",
+     "text": "Ointment. On the heads."
+    },
+    {
+     "by": "regulo",
+     "text": "The third heel had good height."
+    },
+    {
+     "by": "estela",
+     "text": "papá i would have come to YOU. sorry. i got stuck being the birthday girl"
+    }
+   ],
+   "review": "I got as far as the second table. I would like to thank the second table.",
+   "photo": "papa_trips",
+   "mood": -1
+  },
+  "papa:near:food": {
+   "by": "papa",
+   "caption": "They told me there were tacos. I believe them. I have never seen proof.",
+   "comments": [
+    {
+     "by": "carnales",
+     "text": "We had some on our grill! You ran!"
+    },
+    {
+     "by": "lalo",
+     "text": "I was leaving, so I had his."
+    },
+    {
+     "by": "cousins",
+     "text": "what tacos. BETÚN: the good ones"
+    }
+   ],
+   "review": "Danced on an empty stomach. Cried on one too. It echoes.",
+   "photo": "papa_hungry",
+   "mood": -1
+  },
+  "primo:far:garland": {
+   "by": "ortiz",
+   "caption": "I could hear this from MY kitchen.",
+   "comments": [
+    {
+     "by": "primo",
+     "text": "Sorry! Sorry. That was me. That’s also my name."
+    },
+    {
+     "by": "abuela",
+     "text": "Bless you, mijo. My hair was already going that way. Chelo."
+    },
+    {
+     "by": "joaquin",
+     "text": "Actually, a sneeze travels at 100 miles an hour. So did my hat."
+    },
+    {
+     "by": "salon",
+     "text": "WHO is going to pay for these crests."
+    }
+   ],
+   "review": "I had a really nice time until I introduced myself.",
+   "photo": "primo_sneeze",
+   "mood": -1
+  },
+  "tio:alone": {
+   "by": "cometa",
+   "caption": "I looked up for ONE second. When I looked down he was asleep on somebody.",
+   "comments": [
+    {
+     "by": "tio",
+     "text": "not asleep. just resti"
+    },
+    {
+     "by": "regulo",
+     "text": "The snoring was in time with the waltz. I’ve heard worse bands."
+    },
+    {
+     "by": "tubo",
+     "text": "I heard that."
+    },
+    {
+     "by": "estela",
+     "text": "please don’t wake him!! he made the cake!!"
+    }
+   ],
+   "review": "Great party. Best pillow I’ve ever had. It kept talking.",
+   "photo": "tio_nap",
+   "mood": -1
+  },
+  "cousins:cake": {
+   "by": "cousins",
+   "caption": "we have never seen this cake before in our lives",
+   "comments": [
+    {
+     "by": "cousins",
+     "text": "BETÚN: it was strawberry"
+    },
+    {
+     "by": "madrina",
+     "text": "FOUR. THOUSAND. TWO HUNDRED. AND SIX."
+    },
+    {
+     "by": "triceratias",
+     "text": "We have the whole thing on video. It is nine seconds long."
+    },
+    {
+     "by": "abuela",
+     "text": "I am not angry. I am looking at you. Chelo."
+    }
+   ],
+   "review": "10 out of 10. We mean, what cake.",
+   "photo": "cake_eaten",
+   "mood": -1
+  },
+  "madrina:near:cake": {
+   "by": "madrina",
+   "caption": "My cake. My photo with my cake. Tell me what is missing. I’ll give you a hint. It has a hat.",
+   "comments": [
+    {
+     "by": "foto",
+     "text": "You ran into frame at the flash. It’s a very powerful image."
+    },
+    {
+     "by": "cousins",
+     "text": "we were next to it the whole time. it was great. BETÚN: delete that"
+    },
+    {
+     "by": "papa",
+     "text": "You’re in our hearts, Cornelia. And in the frosting."
+    }
+   ],
+   "review": "The cake looked wonderful, from Tuesday. That’s how far away I was.",
+   "photo": "madrina_photobomb",
+   "mood": -1
+  },
+  "madrina:far:music": {
+   "by": "madrina",
+   "caption": "I gave a toast. It was moving. It had chapters. The record player was louder.",
+   "comments": [
+    {
+     "by": "abuelo",
+     "text": "good song"
+    },
+    {
+     "by": "triceratias",
+     "text": "We read her lips. Chapter four was about us."
+    },
+    {
+     "by": "tubo",
+     "text": "Everyone’s a critic of music until there isn’t any."
+    }
+   ],
+   "review": "People keep telling me “great dance”. That was my speech.",
+   "photo": "madrina_shouting",
+   "mood": -1
+  },
+  "foto:see": {
+   "by": "foto",
+   "caption": "My full album from the most important dance of her life. Eleven photos. It’s an ear.",
+   "comments": [
+    {
+     "by": "lucia",
+     "text": "It’s not even a good ear."
+    },
+    {
+     "by": "fulano",
+     "text": "That’s MY ear! I was there! See? I was invited!"
+    },
+    {
+     "by": "mama",
+     "text": "Foco. Please. Tell me there is a twelfth."
+    }
+   ],
+   "review": "I’ve asked the ear to sign a release.",
+   "photo": "foto_ear",
+   "mood": -1
+  },
+  "tia:near:balloons": {
+   "by": "tia",
+   "caption": "I was told there would be stripes. I was styled for stripes. I stood beside nothing, bravely.",
+   "comments": [
+    {
+     "by": "salon",
+     "text": "Nobody has ever stood beside nothing like you."
+    },
+    {
+     "by": "comadre",
+     "text": "She looked fine. I happened to notice. By accident."
+    },
+    {
+     "by": "regina",
+     "text": "Vertical lines, zero support. Relatable."
+    }
+   ],
+   "review": "My good side had nothing on its other side.",
+   "photo": "tia_floats",
+   "mood": -1
+  },
+  "colmilla:see": {
+   "by": "colmilla",
+   "caption": "My son danced tonight. I’m told he came back up from the bow. I saw a very tall, very tender-looking gentleman.",
+   "comments": [
+    {
+     "by": "chambelan",
+     "text": "*squeak* Mom it’s okay. I’ll bow in the living room."
+    },
+    {
+     "by": "carnales",
+     "text": "“TENDER”?"
+    },
+    {
+     "by": "estela",
+     "text": "i’m so sorry!! we’ll do the bow again!! just for you!!"
+    }
+   ],
+   "review": "Lovely people. Couldn’t see past one. Thought about it.",
+   "photo": "colmilla_blocked",
+   "mood": -1
+  },
+  "triceratias:far:music": {
+   "by": "triceratias",
+   "caption": "CORRECTION: We reported that Señora Ortiz is “a retired lobster”. It was loud. She is a retired lawyer.",
+   "comments": [
+    {
+     "by": "ortiz",
+     "text": "You’ll be hearing from me."
+    },
+    {
+     "by": "triceratias",
+     "text": "WHAT?",
+     "after": 0
+    },
+    {
+     "by": "lucia",
+     "text": "I liked lobster better."
+    }
+   ],
+   "review": "We heard NOTHING. Do you know what that does to a person like us?",
+   "photo": "triceratias_shouting",
+   "mood": -1
+  },
+  "estela:garland": {
+   "by": "estela",
+   "caption": "they’re my favorite flowers! i didn’t see them but i KNEW they were there. that’s basically the same",
+   "comments": [
+    {
+     "by": "primo",
+     "text": "I saw them. I sneezed. They were beautiful."
+    },
+    {
+     "by": "dama",
+     "text": "Her tail kept pointing at them. The whole dance. Nobody noticed but me."
+    },
+    {
+     "by": "abuela",
+     "text": "Next time, in front of her eyes. Chelo."
+    }
+   ],
+   "review": "it was perfect!! only, where were the marigolds? no reason",
+   "photo": "estela_looks_for_flowers",
+   "mood": -1
+  },
+  "estela:gown": {
+   "by": "estela",
+   "caption": "short dress! so practical! you can really see all of my tail! ha ha",
+   "comments": [
+    {
+     "by": "mama",
+     "text": "The other one is still on the hanger, mija. It’s not going anywhere."
+    },
+    {
+     "by": "tia",
+     "text": "Darling, the knees were divine."
+    },
+    {
+     "by": "dama",
+     "text": "She hugged the big one goodbye. I’m not supposed to say."
+    }
+   ],
+   "review": "the dress was so easy to move in. (she looks at the big one)",
+   "photo": "estela_short_dress",
+   "mood": -1
+  },
+  "estela:records": {
+   "by": "estela",
+   "caption": "the music was so loud and cool!! i didn’t know any of it!! ha",
+   "comments": [
+    {
+     "by": "abuelo",
+     "text": "how to give records to granddaughter"
+    },
+    {
+     "by": "estela",
+     "text": "abuelo!! after?? in the kitchen?? on your feet??",
+     "after": 0
+    },
+    {
+     "by": "abuelo",
+     "text": "yes",
+     "after": 1
+    }
+   ],
+   "review": "good party. my feet kept waiting for a different song",
+   "photo": "abuelo_holds_record",
+   "mood": -1
+  },
+  "hermanito:near:dots": {
+   "by": "hermanito",
+   "caption": "THE BALLOONS WERE OVER THERE. I WAS OVER HERE. (I’m typing exactly what he says. Mamá.)",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "tito i saved you one. it’s tied to my tail"
+    },
+    {
+     "by": "compis",
+     "text": "hello. we are also small."
+    }
+   ],
+   "review": "I needed the dots for a PLAN.",
+   "photo": "tito_reaching",
+   "mood": -1
+  },
+  "comadre:far:tia": {
+   "by": "triceratias",
+   "caption": "Raya. Lunares. Side by side. Fans OUT. This is the best night of our lives.",
+   "comments": [
+    {
+     "by": "tia",
+     "text": "I have no comment. I have several."
+    },
+    {
+     "by": "comadre",
+     "text": "For the record, I have never stolen anything."
+    },
+    {
+     "by": "joaquin",
+     "text": "Nobody mentioned stealing."
+    }
+   ],
+   "review": "I behaved perfectly. My fan did not.",
+   "photo": "fan_duel",
+   "mood": -1
+  },
+  "comadre:near:flowers": {
+   "by": "comadre",
+   "caption": "I stood alone. The flowers would have believed me.",
+   "comments": [
+    {
+     "by": "primo",
+     "text": "You can have all of them."
+    }
+   ],
+   "review": "No flowers near me. People assumed I’d taken them.",
+   "photo": "comadre_alone",
+   "mood": -1
+  },
+  "comadre:far:stripes": {
+   "by": "comadre",
+   "caption": "Every photo of me has a stripe in it. This was not an accident.",
+   "comments": [
+    {
+     "by": "tia",
+     "text": "It was an improvement."
+    }
+   ],
+   "review": "I was striped at. All evening.",
+   "photo": "comadre_striped",
+   "mood": -1
+  },
+  "tia:far:dots": {
+   "by": "tia",
+   "caption": "I have been SPOTTED.",
+   "comments": [
+    {
+     "by": "comadre",
+     "text": "Welcome."
+    },
+    {
+     "by": "remedios",
+     "text": "Is it a rash? Ointment."
+    }
+   ],
+   "review": "I fainted twice. The second one was better.",
+   "photo": "tia_faints",
+   "mood": -1
+  },
+  "dama:see": {
+   "by": "dama",
+   "caption": "The signal for “lamp” is two hands. I did two hands. She couldn’t see me. Goodbye, lamp.",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "sorry maya. sorry lamp"
+    },
+    {
+     "by": "escoba",
+     "text": "That’s eleven lamps this year."
+    }
+   ],
+   "review": "And five, six, seven, everybody down.",
+   "photo": "court_dominoes",
+   "mood": -1
+  },
+  "dama:far:cousins": {
+   "by": "dama",
+   "caption": "I wore white. They wore frosting. Now we match.",
+   "comments": [
+    {
+     "by": "cousins",
+     "text": "you’re welcome"
+    }
+   ],
+   "review": "I had a spare dress. I did not have a spare spare dress.",
+   "photo": "dama_frosting",
+   "mood": -1
+  },
+  "chambelan:near:dama": {
+   "by": "chambelan",
+   "caption": "I offered my arm. For four minutes. To the air. The air was very polite about it.",
+   "comments": [
+    {
+     "by": "dama",
+     "text": "I was RIGHT THERE. Your arm just doesn’t get there."
+    },
+    {
+     "by": "colmilla",
+     "text": "You offered it beautifully, mijo."
+    }
+   ],
+   "review": "I bowed. I’m still down here. *squeak*",
+   "photo": "chambelan_stuck_bow",
+   "mood": -1
+  },
+  "foto:near:cake": {
+   "by": "foto",
+   "caption": "The cake was the only guest who holds still, and nobody put me next to it.",
+   "comments": [
+    {
+     "by": "madrina",
+     "text": "Finally, somebody who understands."
+    }
+   ],
+   "review": "Everyone else moved.",
+   "photo": "foto_blurry",
+   "mood": -1
+  },
+  "foto:far:tacos": {
+   "by": "foto",
+   "caption": "Two hundred smiles tonight. Two hundred pieces of cilantro.",
+   "comments": [
+    {
+     "by": "regina",
+     "text": "I checked mine. It’s in all of them."
+    }
+   ],
+   "review": "I’ll be editing teeth until spring.",
+   "photo": "cilantro_smiles",
+   "mood": -1
+  },
+  "cousins:far:abuela": {
+   "by": "cousins",
+   "caption": "CHISPA: she looked at us. MIGAJA: for an hour. BETÚN: i confessed to something from next year",
+   "comments": [
+    {
+     "by": "abuela",
+     "text": "They were angels. Chelo."
+    }
+   ],
+   "review": "We were good. It was horrible.",
+   "photo": "cousins_behaving",
+   "mood": -1
+  },
+  "cousins:near:sweets": {
+   "by": "cousins",
+   "caption": "so there was a candy table. and we were not near it. so whatever happened next is on you",
+   "comments": [
+    {
+     "by": "compis",
+     "text": "it’s all gone. we each had one."
+    }
+   ],
+   "review": "CHISPA: We’d like to speak to the planner.",
+   "photo": "cousins_plotting",
+   "mood": -1
+  },
+  "cousins:far:fruit": {
+   "by": "cousins",
+   "caption": "MIGAJA: it was FRUIT. it was fruit the whole time",
+   "comments": [
+    {
+     "by": "chambelan",
+     "text": "I thought it was the best part."
+    }
+   ],
+   "review": "A trick. We were promised dessert.",
+   "photo": "cousins_fruit",
+   "mood": -1
+  },
+  "papa:near:tacos": {
+   "by": "papa",
+   "caption": "They told me there were tacos. I believe them. I have never seen proof.",
+   "comments": [
+    {
+     "by": "lalo",
+     "text": "I was leaving, so I had his."
+    }
+   ],
+   "review": "Danced on an empty stomach. It echoes.",
+   "photo": "papa_hungry",
+   "mood": -1
+  },
+  "primo:near:speaker": {
+   "by": "primo",
+   "caption": "It was very quiet where I was. Everyone heard all of it. Every sniff.",
+   "comments": [
+    {
+     "by": "joaquin",
+     "text": "Four hundred and twelve."
+    }
+   ],
+   "review": "You could hear me unfolding a tissue.",
+   "photo": "primo_quiet",
+   "mood": -1
+  },
+  "abuelo:near:records": {
+   "by": "abuelo",
+   "caption": "record went round without me",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "abuelo i saved the best one for you"
+    }
+   ],
+   "review": "Somebody else turned the record over. Backwards.",
+   "photo": "abuelo_far_record",
+   "mood": -1
+  },
+  "abuela:far:speaker": {
+   "by": "abuela",
+   "caption": "If I wanted my bones shaken I would have taken the stairs. Chelo.",
+   "comments": [
+    {
+     "by": "tubo",
+     "text": "You could always try a tuba."
+    },
+    {
+     "by": "ortiz",
+     "text": "You think it was loud THERE?"
+    }
+   ],
+   "review": "Too much BOM. Chelo.",
+   "photo": "abuela_speaker",
+   "mood": -1
+  },
+  "madrina:far:speaker": {
+   "by": "madrina",
+   "caption": "I gave a toast. The speaker gave a louder one.",
+   "comments": [
+    {
+     "by": "tubo",
+     "text": "You could always try a tuba."
+    },
+    {
+     "by": "ortiz",
+     "text": "You think it was loud THERE?"
+    }
+   ],
+   "review": "People keep saying “great song”. That was my speech.",
+   "photo": "madrina_speaker",
+   "mood": -1
+  },
+  "tio:far:speaker": {
+   "by": "tio",
+   "caption": "BOM. Took it out of the oven. There was no oven. There was a lady.",
+   "comments": [
+    {
+     "by": "tubo",
+     "text": "You could always try a tuba."
+    },
+    {
+     "by": "ortiz",
+     "text": "You think it was loud THERE?"
+    }
+   ],
+   "review": "I woke up swinging. I’m very sorry about the table.",
+   "photo": "tio_speaker",
+   "mood": -1
+  },
+  "calcetines:far:fan": {
+   "by": "calcetines",
+   "caption": "NOT THE DRYER. NOT THE DRYER. oh it’s a fan. we’re on the curtain rail now",
+   "comments": [
+    {
+     "by": "yolanda",
+     "text": "One of them is on me. We’re talking."
+    }
+   ],
+   "review": "Nine went in. Seven have been found.",
+   "photo": "socks_blown",
+   "mood": -1
+  },
+  "espinozas:far:dots": {
+   "by": "espinozas",
+   "caption": "Pop! Sorry. Pop! Sorry. We only wanted to say hi.",
+   "comments": [
+    {
+     "by": "hermanito",
+     "text": "THOSE WERE FOR THE PLAN"
+    }
+   ],
+   "review": "We hugged a balloon. Briefly.",
+   "photo": "balloons_popped",
+   "mood": -1
+  },
+  "espinozas:far:stripes": {
+   "by": "espinozas",
+   "caption": "Pop! Sorry. Pop! Sorry. We only wanted to say hi.",
+   "comments": [
+    {
+     "by": "tia",
+     "text": "Those were my FRIENDS."
+    }
+   ],
+   "review": "We hugged a balloon. Briefly.",
+   "photo": "balloons_popped",
+   "mood": -1
+  },
+  "corte:far:papa": {
+   "by": "regina",
+   "caption": "He told the shoe joke. Then he told us why it was funny. I live in the curtains now.",
+   "comments": [
+    {
+     "by": "papa",
+     "text": "LOAFERS!"
+    },
+    {
+     "by": "lucia",
+     "text": "I laughed. I’m so sorry. I did."
+    }
+   ],
+   "review": "Eleven shoe jokes. We counted. He counted louder.",
+   "photo": "court_mortified",
+   "mood": -1
+  },
+  "compis:near:sweets": {
+   "by": "compis",
+   "caption": "is this candy. is THIS candy. is she candy.",
+   "comments": [
+    {
+     "by": "salon",
+     "text": "I am NOT candy. Get it off my shoe."
+    }
+   ],
+   "review": "no candy near us. so we asked everybody. individually.",
+   "photo": "compis_swarm",
+   "mood": -1
+  },
+  "tecnicamente:near:foto": {
+   "by": "tecnicamente",
+   "caption": "Cropped. Again. You can see one flipper. We’d like that flipper credited.",
+   "comments": [
+    {
+     "by": "foto",
+     "text": "That’s a flipper?"
+    }
+   ],
+   "review": "The caption says “and shrubs”.",
+   "photo": "technically_cropped",
+   "mood": -1
+  },
+  "huevitos:near:comadre": {
+   "by": "huevitos",
+   "caption": "The wagon is humming. The wagon is rolling. Please someone sit on them.",
+   "comments": [
+    {
+     "by": "comadre",
+     "text": "I COULD have sat on them. I’m an excellent sitter."
+    }
+   ],
+   "review": "Fifteen eggs, one hill, no brakes.",
+   "photo": "wagon_rolls",
+   "mood": -1
+  },
+  "domino:far:cousins": {
+   "by": "domino",
+   "caption": "Nine months of dominoes. Click. That was all of it.",
+   "comments": [
+    {
+     "by": "cousins",
+     "text": "it was SO good though"
+    },
+    {
+     "by": "regulo",
+     "text": "The falling was better than regular. I’ve said too much."
+    }
+   ],
+   "review": "We’ll start again. We have nothing else on.",
+   "photo": "dominoes_fall",
+   "mood": -1
+  },
+  "salon:near:tia": {
+   "by": "salon",
+   "caption": "It’s sliding. Raya’s all the way over there and IT IS SLIDING.",
+   "comments": [
+    {
+     "by": "tia",
+     "text": "Nobody breathe. I’m coming."
+    }
+   ],
+   "review": "We left with five crests. We came with six.",
+   "photo": "crest_slides",
+   "mood": -1
+  },
+  "carnales:near:tacos": {
+   "by": "carnales",
+   "caption": "We were next to the salad. By salad we mean somebody’s aunt.",
+   "comments": [
+    {
+     "by": "esteban",
+     "text": "For once it wasn’t me."
+    }
+   ],
+   "review": "We behaved. It took everything we had.",
+   "photo": "carnales_hungry",
+   "mood": -1
+  },
+  "triceratias:far:speaker": {
+   "by": "triceratias",
+   "caption": "CORRECTION: We reported that Señora Ortiz is “a retired lobster”. It was loud. She is a retired lawyer.",
+   "comments": [
+    {
+     "by": "ortiz",
+     "text": "You’ll be hearing from me."
+    },
+    {
+     "by": "triceratias",
+     "text": "WHAT?"
+    }
+   ],
+   "review": "We heard NOTHING. Do you know what that does to a person like us?",
+   "photo": "triceratias_shouting",
+   "mood": -1
+  }
+ },
+ "tail": {
+  "by_landing": {
+   "punch": {
+    "by": "ortiz",
+    "caption": "There’s a guest in the punch. I’ve had a cup. It’s better now.",
+    "photo": "landing_punch",
+    "comments": [
+     [
+      "estela",
+      "I’M SO SORRY. i’m getting a towel. sorry towel"
+     ],
+     [
+      "escoba",
+      "Of course it’s the punch."
+     ],
+     [
+      "regulo",
+      "Good splash. Regular entry."
+     ],
+     [
+      "valentina",
+      "noted. no punch bowl."
+     ]
+    ]
+   },
+   "tuba": {
+    "by": "tubo",
+    "caption": "New member of the band. Joined headfirst.",
+    "photo": "landing_tuba",
+    "comments": [
+     [
+      "estela",
+      "i’m sorry tuba!! i’m sorry {name}!! in that order!! no!! the other order!!"
+     ],
+     [
+      "lalo",
+      "I was leaving, but I stayed for the solo."
+     ],
+     [
+      "joaquin",
+      "Actually, that note doesn’t exist."
+     ]
+    ]
+   },
+   "pinata": {
+    "by": "cometa",
+    "caption": "SOMETHING HIT THE METEOR. For once.",
+    "photo": "landing_pinata",
+    "comments": [
+     [
+      "estela",
+      "sorry!! hold on!! not to me!! to the piñata!!"
+     ],
+     [
+      "compis",
+      "is that one candy too"
+     ],
+     [
+      "remedios",
+      "Ointment. For both of them."
+     ]
+    ]
+   },
+   "curtain": {
+    "by": "regina",
+    "caption": "Someone’s wearing the curtain. And, no offense, pulling it off.",
+    "photo": "landing_curtain",
+    "comments": [
+     [
+      "estela",
+      "sorry!! you look so nice though!!"
+     ],
+     [
+      "escoba",
+      "It was pulled off, yes. With the rail."
+     ],
+     [
+      "tia",
+      "I’d take it in at the waist."
+     ]
+    ]
+   },
+   "gifts": {
+    "by": "fulano",
+    "caption": "Best present on the table. I’m told I can’t have it.",
+    "photo": "landing_gifts",
+    "comments": [
+     [
+      "estela",
+      "sorry!! i love it!! i mean i love YOU!! are you okay!!"
+     ],
+     [
+      "mama",
+      "Keep the bow. I can use the bow."
+     ],
+     [
+      "lucia",
+      "That’s the only gift she’d actually asked for. Company."
+     ]
+    ]
+   }
+  },
+  "any": {
+   "by": "triceratias",
+   "caption": "She twirled. Too close to the twirl: {name}. No longer close to the twirl: also {name}.",
+   "photo": "tail_hit",
+   "comments": [
+    [
+     "estela",
+     "SORRY. sorry. my tail is also sorry. it’s wagging but it’s sorry"
+    ],
+    [
+     "regulo",
+     "Good distance. Regular landing."
+    ],
+    [
+     "escoba",
+     "I’ll get the mop."
+    ]
+   ]
+  },
+  "victim_says": {
+   "abuela": "I haven’t flown since 1961. Good service. Chelo.",
+   "abuelo": "how to land",
+   "mama": "I still have all my pins. I’m fine. Is everyone near me fine?",
+   "papa": "She has a strong turn. That’s my girl. I’ve lost my sole.",
+   "primo": "I’m okay! Something smells like oranges. I can SMELL!",
+   "cousins": "AGAIN. BETÚN: again again",
+   "madrina": "I flew over the cake. I’ve never seen it from there. Gorgeous.",
+   "foto": "I kept shooting. Best work of my career. All of it is ceiling.",
+   "tia": "I left the ground in one look and landed in another.",
+   "colmilla": "Please tell everyone I was the one who got hit this time.",
+   "carnales": "ALL SEVEN OF US. Like bowling! Whose turn is it?",
+   "triceratias": "We’re usually the ones who spread things.",
+   "hermanito": "I WENT TO CHILDHOOD AND BACK",
+   "comadre": "Let the record show I did not take off. I was taken.",
+   "dama": "I taped the floor. I stood on the tape. That’s on me.",
+   "chambelan": "*squeak* *squeak* *squeak*",
+   "calcetines": "we’ve been through the spin cycle before",
+   "espinozas": "Sorry! Sorry! We’re stuck in the wall! Sorry!",
+   "cuellos": "Did something happen down there?",
+   "compis": "wheee. wheee. wheee. (24 replies)",
+   "tecnicamente": "Technically, only one of us can fly.",
+   "huevitos": "Nobody cracked. One of them giggled.",
+   "domino": "We were sitting down. How were we hit? We were sitting DOWN.",
+   "salon": "Not one crest moved. We did."
+  },
+  "review": "Would come again. Would stand further back."
+ },
+ "nibble": {
+  "posts": [
+   {
+    "by": "carnales",
+    "caption": "We want to say sorry to {name}. And also: what is that marinade?",
+    "photo": "nibble_backwards_sleeve",
+    "comments": [
+     [
+      "colmilla",
+      "I’ve sewn the sleeve back on. It’s backwards. I was crying."
+     ],
+     [
+      "esteban",
+      "Now you know how I feel."
+     ],
+     [
+      "escoba",
+      "There’s stuffing in the chandelier."
+     ]
+    ]
+   },
+   {
+    "by": "lucia",
+    "caption": "He salted {name}. Then he peppered {name}. Then there was a lime. I just watched. I should have said something.",
+    "photo": "nibble_lime",
+    "comments": [
+     [
+      "carnales",
+      "It’s a REFLEX."
+     ],
+     [
+      "remedios",
+      "For the bite, ointment. For the lime, also ointment."
+     ],
+     [
+      "renata",
+      "he looks so sorry. i bet he’s nice"
+     ]
+    ]
+   }
+  ],
+  "by_colmilla": {
+   "by": "colmilla",
+   "caption": "I only leaned in to say hello to {name}. Has anyone lost a sleeve? It’s delicious. LOVELY. It’s lovely.",
+   "photo": "nibble_hello",
+   "comments": [
+    {
+     "by": "chambelan",
+     "text": "Mom."
+    },
+    {
+     "by": "remedios",
+     "text": "Ointment. For everybody’s feelings."
+    },
+    {
+     "by": "renata",
+     "text": "she looks so sorry. i bet she’s nice"
+    }
+   ]
+  },
+  "victim_says": {
+   "abuela": "At my age, you say thank you. Chelo.",
+   "abuelo": "is lime good for elbow",
+   "mama": "It’s a clean tear. I can fix it. Nobody apologize, just hold this.",
+   "papa": "The left shoulder is gone. It was a great left shoulder.",
+   "primo": "The pepper came out first. So I went off first. We’re even.",
+   "tio": "someone lost a tooth in me. it’s on the counter. no rush",
+   "cousins": "CHISPA: we got TASTED. MIGAJA: they said “too sweet”. BETÚN: this is the best day",
+   "madrina": "That sleeve is on the receipt now.",
+   "foto": "It’s a long neck. It took a while. I got a sequence.",
+   "tia": "I’m told I’m “tangy”. I’ll be using that.",
+   "triceratias": "We taste like news.",
+   "hermanito": "I FINALLY SAW ALL THE TEETH",
+   "dama": "I have thread, tape and a spare sleeve. I came prepared for everyone.",
+   "chambelan": "Mom. MOM. That’s my arm. *squeak* There isn’t much of it.",
+   "espinozas": "Sorry! Did we hurt your mouth? Sorry!",
+   "cuellos": "There’s a tickling, far away.",
+   "domino": "We’re missing the double six.",
+   "salon": "That was a mouthful of hairspray. Expect a stiff jaw for days."
+  },
+  "review": "Friendly crowd. A little too interested in me."
+ },
+ "happy": {
+  "abuela": {
+   "by": "abuela",
+   "caption": "I saw everything. My thumb did too. Chelo.",
+   "comments": [
+    {
+     "by": "mama",
+     "text": "Mami it’s the best photo I’ve ever seen of your thumb."
+    },
+    {
+     "by": "estela",
+     "text": "ABUELA. you’re crying. i’m crying. sorry"
+    }
+   ],
+   "photo": "abuela_hand_on_heart",
+   "mood": 1
+  },
+  "abuelo": {
+   "by": "abuelo",
+   "caption": "good",
+   "comments": [
+    {
+     "by": "triceratias",
+     "text": "HE SAID GOOD. HE SAID THE WORD."
+    },
+    {
+     "by": "domino",
+     "text": "Memo. Are you ill.",
+     "after": 0
+    },
+    {
+     "by": "abuela",
+     "text": "I dropped a stitch. Chelo."
+    },
+    {
+     "by": "regulo",
+     "text": "I need to sit down."
+    }
+   ],
+   "photo": "grandparents_hold_hands",
+   "mood": 1,
+   "need": {
+    "min_stars": 3
+   }
+  },
+  "mama": {
+   "by": "mama",
+   "caption": "She turned around once and I forgot what I was worried about. TITO. Never mind, I remember.",
+   "comments": [
+    {
+     "by": "papa",
+     "text": "You made that. The dress. And also the girl."
+    },
+    {
+     "by": "estela",
+     "text": "i found the note in the hem. i’m keeping it forever"
+    }
+   ],
+   "photo": "mama_sees_dress",
+   "mood": 1
+  },
+  "papa": {
+   "by": "papa",
+   "caption": "Four heels, four feet, one very wet father.",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "they’re a bit big papá"
+    },
+    {
+     "by": "papa",
+     "text": "I know, mija. Take your time.",
+     "after": 0
+    },
+    {
+     "by": "regina",
+     "text": "I’m not crying. It’s a sponsored eye thing."
+    }
+   ],
+   "photo": "papa_shoes",
+   "mood": 1
+  },
+  "primo": {
+   "by": "primo",
+   "caption": "I breathed in the whole time. Through my NOSE. This is what it smells like??",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "what’s it smell like"
+    },
+    {
+     "by": "primo",
+     "text": "Cake. And everybody.",
+     "after": 0
+    }
+   ],
+   "photo": "primo_deep_breath",
+   "mood": 1,
+   "need": {
+    "no": "primo"
+   }
+  },
+  "tio": {
+   "by": "tio",
+   "caption": "stayed awake for the whole dance. promised her when she was four. good ni",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "he DID. he saw ALL of it."
+    },
+    {
+     "by": "mama",
+     "text": "Nobody move him."
+    },
+    {
+     "by": "compis",
+     "text": "goodnight. goodnight. goodnight. (24 replies)"
+    }
+   ],
+   "photo": "tio_asleep_happy",
+   "mood": 1
+  },
+  "cousins": {
+   "by": "cousins",
+   "caption": "they just GAVE us some??",
+   "comments": [
+    {
+     "by": "cousins",
+     "text": "BETÚN: i feel terrible. is there more"
+    },
+    {
+     "by": "madrina",
+     "text": "One slice each. I counted. It’s on the receipt."
+    },
+    {
+     "by": "estela",
+     "text": "you saved me one!! it has bites in it!! i love it!!"
+    }
+   ],
+   "photo": "cousins_served_cake",
+   "mood": 1
+  },
+  "madrina": {
+   "by": "madrina",
+   "caption": "Me. The cake. The girl. In that order of height.",
+   "comments": [
+    {
+     "by": "mama",
+     "text": "Cornelia, we’ll never be able to thank you."
+    },
+    {
+     "by": "madrina",
+     "text": "Louder. Near the microphone.",
+     "after": 0
+    }
+   ],
+   "photo": "madrina_with_cake",
+   "mood": 1
+  },
+  "foto": {
+   "by": "foto",
+   "caption": "Took four hundred. Kept this one. I’ve got nothing to fix.",
+   "comments": [
+    {
+     "by": "mama",
+     "text": "Foco, are YOU in any of these?"
+    },
+    {
+     "by": "foto",
+     "text": "I’m never in them.",
+     "after": 0
+    },
+    {
+     "by": "estela",
+     "text": "give me the camera",
+     "after": 1
+    }
+   ],
+   "photo": "the_twirl",
+   "mood": 1,
+   "need": {
+    "min_stars": 2
+   }
+  },
+  "tia": {
+   "by": "tia",
+   "caption": "Some of us came as a guest. I came as a set.",
+   "comments": [
+    {
+     "by": "comadre",
+     "text": "The balloons looked very nice."
+    },
+    {
+     "by": "tia",
+     "text": "…Thank you.",
+     "after": 0
+    },
+    {
+     "by": "triceratias",
+     "text": "SCREENSHOT THAT.",
+     "after": 1
+    }
+   ],
+   "photo": "tia_with_balloons",
+   "mood": 1
+  },
+  "colmilla": {
+   "by": "colmilla",
+   "caption": "He went all the way down. And he came back UP.",
+   "comments": [
+    {
+     "by": "chambelan",
+     "text": "*squeak* You saw??"
+    },
+    {
+     "by": "carnales",
+     "text": "WE ALL SAW. Milanesa filmed it. She’s pretending she didn’t.",
+     "after": 0
+    }
+   ],
+   "photo": "colmilla_watches",
+   "mood": 1
+  },
+  "carnales": {
+   "by": "carnales",
+   "caption": "Four hours. Two hundred snacks. We mean guests. Not ONE nibble.",
+   "comments": [
+    {
+     "by": "esteban",
+     "text": "I’m proud of you."
+    },
+    {
+     "by": "colmilla",
+     "text": "I’m so proud. I’m so hungry."
+    }
+   ],
+   "photo": "carnales_best_behavior",
+   "mood": 1,
+   "need": {
+    "no": "nibble"
+   }
+  },
+  "triceratias": {
+   "by": "triceratias",
+   "caption": "We have nothing to report. Everyone was lovely. It’s a disaster for us.",
+   "comments": [
+    {
+     "by": "ortiz",
+     "text": "I had a lovely time too. Don’t print that."
+    },
+    {
+     "by": "triceratias",
+     "text": "Printed.",
+     "after": 0
+    }
+   ],
+   "photo": "triceratias_bored",
+   "mood": 1,
+   "need": {
+    "min_stars": 3
+   }
+  },
+  "hermanito": {
+   "by": "hermanito",
+   "caption": "I TIED IT TO HER. NOW I KNOW WHERE SHE IS.",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "i can feel it tugging. i’m right here tito"
+    },
+    {
+     "by": "papa",
+     "text": "Allergies."
+    }
+   ],
+   "photo": "balloon_on_tail",
+   "mood": 1
+  },
+  "comadre": {
+   "by": "comadre",
+   "caption": "A pleasant evening. That Woman laughed at something I said. I’m not making a thing of it.",
+   "comments": [
+    {
+     "by": "tia",
+     "text": "It was a small laugh."
+    },
+    {
+     "by": "comadre",
+     "text": "I have it saved."
+    }
+   ],
+   "photo": "comadre_smiles",
+   "mood": 1
+  },
+  "dama": {
+   "by": "dama",
+   "caption": "She didn’t miss one step. Not one. No further questions.",
+   "comments": [
+    {
+     "by": "joaquin",
+     "text": "Actually, step nine isn’t in the original cho—"
+    },
+    {
+     "by": "dama",
+     "text": "Joaquín. No."
+    }
+   ],
+   "photo": "court_waltz",
+   "mood": 1,
+   "need": {
+    "min_stars": 2
+   }
+  },
+  "chambelan": {
+   "by": "chambelan",
+   "caption": "I went down. I came back up. *squeak*",
+   "comments": [
+    {
+     "by": "dama",
+     "text": "Best arm in the room."
+    },
+    {
+     "by": "colmilla",
+     "text": "Look at him. Look how tall he comes back up.",
+     "after": 0
+    }
+   ],
+   "photo": "chambelan_bow",
+   "mood": 1
+  }
+ },
+ "happy_not_perfect": {
+  "abuelo": {
+   "by": "abuelo",
+   "caption": "regular",
+   "comments": [
+    {
+     "by": "domino",
+     "text": "High praise."
+    },
+    {
+     "by": "papa",
+     "text": "He said that at our wedding. I framed it."
+    },
+    {
+     "by": "estela",
+     "text": "REGULAR!! thank you abuelo!!"
+    }
+   ],
+   "photo": "grandparents_hold_hands",
+   "mood": 1
+  },
+  "triceratias": {
+   "by": "triceratias",
+   "caption": "We have so much to report. One moment, we’re finding a longer page.",
+   "comments": [
+    {
+     "by": "ortiz",
+     "text": "I’ve brought notes."
+    }
+   ],
+   "photo": "triceratias_whisper",
+   "mood": 1
+  },
+  "foto": {
+   "by": "foto",
+   "caption": "I saw her the whole dance. Four hundred photos. She isn’t blurry in one of them. Everyone behind her is.",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "you make me look like i’m not sorry"
+    }
+   ],
+   "photo": "the_twirl",
+   "mood": 1
+  },
+  "dama": {
+   "by": "dama",
+   "caption": "She tripped. So the whole court tripped. On the beat. We meant to do that.",
+   "comments": [
+    {
+     "by": "joaquin",
+     "text": "Actually, we did not mea—"
+    },
+    {
+     "by": "dama",
+     "text": "Joaquín. We meant to do that."
+    }
+   ],
+   "photo": "court_waltz",
+   "mood": 1
+  },
+  "carnales": {
+   "by": "carnales",
+   "caption": "Everyone asks about the nibbling. Nobody asks about the DANCING. Look at Chuletón go.",
+   "comments": [
+    {
+     "by": "regulo",
+     "text": "He has rhythm. And a chandelier."
+    }
+   ],
+   "photo": "carnales_dance",
+   "mood": 1
+  }
+ },
+ "moments": {
+  "gown": {
+   "by": "estela",
+   "caption": "i said any dress was fine. my tail said something else. i’m glad you asked my tail",
+   "comments": [
+    {
+     "by": "mama",
+     "text": "Four months. One minute of twirling. Worth it."
+    },
+    {
+     "by": "madrina",
+     "text": "I could see it from the parking lot. That’s how you know."
+    }
+   ],
+   "photo": "gown_twirl",
+   "mood": 2
+  },
+  "records": {
+   "by": "estela",
+   "caption": "abuelo’s record skips in the same place every time. so do we",
+   "comments": [
+    {
+     "by": "abuelo",
+     "text": "that is my foot"
+    },
+    {
+     "by": "estela",
+     "text": "i know. sorry. i’m staying on it",
+     "after": 0
+    }
+   ],
+   "photo": "dance_on_abuelos_feet",
+   "mood": 2
+  },
+  "garland": {
+   "by": "estela",
+   "caption": "i could see the marigolds the whole time i was spinning. orange orange orange orange",
+   "comments": [
+    {
+     "by": "primo",
+     "text": "I picked th— I mean, they were delivered. By nobody."
+    },
+    {
+     "by": "estela",
+     "text": "i KNOW it was you chuy",
+     "after": 0
+    }
+   ],
+   "photo": "marigolds_twirl",
+   "mood": 2
+  },
+  "ribbon": {
+   "by": "estela",
+   "caption": "this is my tail. it has a ribbon on it. i’m not hiding it in this one",
+   "comments": [
+    {
+     "by": "dama",
+     "text": "THERE she is."
+    },
+    {
+     "by": "abuela",
+     "text": "I always liked the tail. Chelo."
+    },
+    {
+     "by": "hermanito",
+     "text": "IT’S THE BEST PART OF YOU"
+    },
+    {
+     "by": "renata",
+     "text": "it’s so pretty. sorry. i don’t know you. it’s so pretty"
+    }
+   ],
+   "photo": "ribbon_tail",
+   "mood": 2
+  },
+  "last_doll": {
+   "by": "estela",
+   "caption": "señor botones has a new job. he’s very experienced.",
+   "comments": [
+    {
+     "by": "hermanito",
+     "text": "HE KNOWS THE WAY BACK"
+    },
+    {
+     "by": "abuela",
+     "text": "Two buttons and a sock. I made him in one evening. Look how far he went. Chelo."
+    }
+   ],
+   "photo": "doll_to_tito",
+   "mood": 2
+  },
+  "second_twirl": {
+   "by": "estela",
+   "caption": "i went around TWICE. nobody stopped me",
+   "comments": [
+    {
+     "by": "regulo",
+     "text": "The second one was better. I’d go as far as “good”. Don’t quote me."
+    }
+   ],
+   "photo": "second_twirl",
+   "mood": 2
+  },
+  "dance_with_chuy": {
+   "by": "primo",
+   "caption": "She asked me to dance. I said “ah”. Then I said “ah”. Then I said yes.",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "he only sneezed on the last note. it was in tune"
+    }
+   ],
+   "photo": "dance_with_chuy",
+   "mood": 2
+  },
+  "cake_by_carpet": {
+   "by": "estela",
+   "caption": "the cake was the first thing that saw me. i waved",
+   "comments": [
+    {
+     "by": "madrina",
+     "text": "It waved back. I paid extra."
+    }
+   ],
+   "photo": "cake_at_entrance",
+   "mood": 2
+  },
+  "foco_in_photo": {
+   "by": "estela",
+   "caption": "now you, foco",
+   "comments": [
+    {
+     "by": "foto",
+     "text": "It’s blurry. The framing’s off. There’s a thumb in it."
+    },
+    {
+     "by": "foto",
+     "text": "I’ve ordered four copies."
+    }
+   ],
+   "photo": "foco_finally",
+   "mood": 2,
+   "need": {
+    "min_stars": 3
+   }
+  },
+  "meteor_candy": {
+   "by": "cometa",
+   "caption": "It finally came down. It was full of candy. That is MUCH better than last time.",
+   "comments": [
+    {
+     "by": "compis",
+     "text": "THIS is candy."
+    },
+    {
+     "by": "regulo",
+     "text": "A regular apocalypse."
+    }
+   ],
+   "photo": "pinata_breaks",
+   "mood": 2
+  },
+  "band_arrives": {
+   "by": "tubo",
+   "caption": "The others are here. All six. The party’s been over for ten minutes. We’re going to play anyway.",
+   "comments": [
+    {
+     "by": "ortiz",
+     "text": "It’s midnight."
+    },
+    {
+     "by": "ortiz",
+     "text": "…Play the slow one."
+    }
+   ],
+   "photo": "band_arrives",
+   "mood": 1
+  }
+ },
+ "small_good_things": [
+  {
+   "id": "ortiz_stays",
+   "by": "ortiz",
+   "caption": "I came over at nine to complain about the noise. It’s midnight. I’ve complained in every line dance.",
+   "comments": [
+    {
+     "by": "tubo",
+     "text": "Best clapper in the room."
+    },
+    {
+     "by": "lalo",
+     "text": "I was leaving, but she needed a partner."
+    }
+   ],
+   "photo": "ortiz_dances",
+   "mood": 1
+  },
+  {
+   "id": "lalo_stays",
+   "by": "lalo",
+   "caption": "Leaving now. Good party. (Posted from the dance floor.)",
+   "comments": [
+    {
+     "by": "escoba",
+     "text": "He’s said goodbye to me five times. I’ve started to miss him."
+    }
+   ],
+   "photo": "lalo_goodbye",
+   "mood": 1
+  },
+  {
+   "id": "mateo",
+   "by": "lucia",
+   "caption": "Mateo said hello to somebody. Out loud. He’s lying down now.",
+   "comments": [
+    {
+     "by": "joaquin",
+     "text": "Actually, he said “hel”. But it counted."
+    }
+   ],
+   "photo": "mateo_says_hello",
+   "mood": 1
+  },
+  {
+   "id": "regina_ribbon",
+   "by": "regina",
+   "caption": "No offense, but whoever’s crying in the bathroom, I left a tissue and a compliment under the door.",
+   "comments": [
+    {
+     "by": "lucia",
+     "text": "It was a good compliment. I checked."
+    }
+   ],
+   "photo": "regina_door",
+   "mood": 1
+  },
+  {
+   "id": "escoba_dance",
+   "by": "escoba",
+   "caption": "Everyone went home. I danced one with the broom. Don’t make it a thing.",
+   "comments": [
+    {
+     "by": "abuelo",
+     "text": "that is my broom"
+    },
+    {
+     "by": "regulo",
+     "text": "Good form."
+    }
+   ],
+   "photo": "escoba_waltz",
+   "mood": 1
+  },
+  {
+   "id": "ines",
+   "by": "joaquin",
+   "caption": "Inés gave a toast from under the table. Nobody moved for a whole minute. I had no corrections.",
+   "comments": [
+    {
+     "by": "lucia",
+     "text": "She said, “I’ve been under a lot of tables. This is the nicest party I’ve heard.”"
+    }
+   ],
+   "photo": "ines_toast",
+   "mood": 1
+  },
+  {
+   "id": "renata_watch",
+   "by": "renata",
+   "caption": "i don’t know anybody there. i watched the whole thing. everyone kept picking each other up",
+   "comments": [
+    {
+     "by": "estela",
+     "text": "hi!! sorry!! come next time!!"
+    },
+    {
+     "by": "renata",
+     "text": "…really?"
+    }
+   ],
+   "photo": "group_hug",
+   "mood": 1
+  },
+  {
+   "id": "cometa_star",
+   "by": "cometa",
+   "caption": "I looked up all night. Nothing fell on us from the sky. From the ceiling, yes. From the sky, no.",
+   "comments": [
+    {
+     "by": "remedios",
+     "text": "I had ointment ready for both."
+    }
+   ],
+   "photo": "cometa_sky",
+   "mood": 1
+  }
+ ],
+ "last_post": {
+  "3": [
+   {
+    "by": "estela",
+    "caption": "i’ve got nothing to say sorry for. sorry. it feels weird. somebody heard all the things i didn’t say",
+    "photo": "estela_close_happy",
+    "comments": [
+     {
+      "by": "dama",
+      "text": "4,088."
+     },
+     {
+      "by": "estela",
+      "text": "THAT ONE DOESN’T COUNT"
+     },
+     {
+      "by": "abuela",
+      "text": "Fifteen. I blinked once. Chelo."
+     }
+    ]
+   }
+  ],
+  "2": [
+   {
+    "by": "estela",
+    "caption": "it was lovely. it WAS. one or two bits of it were on the floor. but it was lovely",
+    "photo": "estela_close_ok",
+    "comments": [
+     {
+      "by": "estela",
+      "text": "sorry to everybody. you were all so nice about it"
+     },
+     {
+      "by": "papa",
+      "text": "You danced, mija. The rest is only furniture."
+     }
+    ]
+   }
+  ],
+  "1": [
+   {
+    "by": "estela",
+    "caption": "going around to say sorry to everybody. i’ve done the chairs and a fern. who’s next",
+    "photo": "estela_close_mop",
+    "comments": [
+     {
+      "by": "mama",
+      "text": "Nobody is next. Sit down. There’s cake. There’s some cake."
+     },
+     {
+      "by": "hermanito",
+      "text": "IT WAS THE BEST PARTY I EVER BEEN TO. EVERYBODY FELL DOWN"
+     },
+     {
+      "by": "abuela",
+      "text": "At mine, the roof came off. Nobody remembers the roof. I remember who danced with me. Come here. Chelo."
+     }
+    ]
+   },
+   {
+    "by": "estela",
+    "caption": "thank you for coming. thank you for staying after what happened. thank you for staying after the other thing that happened",
+    "photo": "estela_close_mop",
+    "comments": [
+     {
+      "by": "escoba",
+      "text": "Go to bed, birthday girl. I’ve got the floor."
+     },
+     {
+      "by": "renata",
+      "text": "you said thank you to every single person. i counted. that’s a good party"
+     },
+     {
+      "by": "dama",
+      "text": "Same time next year? I’ll bring more tape."
+     }
+    ]
+   }
+  ]
+ },
+ "extra_comments": {
+  "glowing": [
+   {
+    "by": "regulo",
+    "text": "Better than reg— no. No. Regular."
+   },
+   {
+    "by": "brigida",
+    "text": "congratulations! (this took me three seconds to feel)"
+   },
+   {
+    "by": "valentina",
+    "text": "noted. all of it. in order."
+   },
+   {
+    "by": "renata",
+    "text": "i’m crying. i cry at everything. but THIS i’m crying at on purpose"
+   },
+   {
+    "by": "fulano",
+    "text": "So proud. I was right there. Ask anyone. Don’t ask her mother."
+   },
+   {
+    "by": "esteban",
+    "text": "Nobody ate me. Ten out of ten."
+   },
+   {
+    "by": "yolanda",
+    "text": "I held forty coats and one secret. Lovely night."
+   },
+   {
+    "by": "lalo",
+    "text": "I’m leaving, but I’m leaving happy."
+   },
+   {
+    "by": "cometa",
+    "text": "I forgot to look up."
+   },
+   {
+    "by": "ortiz",
+    "text": "You can be loud again Saturday."
+   }
+  ],
+  "mixed": [
+   {
+    "by": "regulo",
+    "text": "Regular."
+   },
+   {
+    "by": "lalo",
+    "text": "I was leaving, but then it got interesting."
+   },
+   {
+    "by": "remedios",
+    "text": "Ointment."
+   },
+   {
+    "by": "brigida",
+    "text": "oh no! wait. oh no!"
+   },
+   {
+    "by": "valentina",
+    "text": "noted. avoid."
+   },
+   {
+    "by": "fulano",
+    "text": "I saw it from the inside. I was inside. I was allowed inside."
+   },
+   {
+    "by": "yolanda",
+    "text": "They hung a guest on me."
+   },
+   {
+    "by": "esteban",
+    "text": "For once I was the least bothered person in the salad."
+   },
+   {
+    "by": "joaquin",
+    "text": "Actually, that’s physically possible."
+   },
+   {
+    "by": "escoba",
+    "text": "I’ll get the small mop."
+   }
+  ],
+  "terrible": [
+   {
+    "by": "regulo",
+    "text": "Irregular."
+   },
+   {
+    "by": "escoba",
+    "text": "I’ll get the big mop."
+   },
+   {
+    "by": "valentina",
+    "text": "noted. all of it. as a warning."
+   },
+   {
+    "by": "cometa",
+    "text": "I’ve seen this before. Sixty-six million years ago."
+   },
+   {
+    "by": "remedios",
+    "text": "OINTMENT."
+   },
+   {
+    "by": "brigida",
+    "text": "is everyone okay? is it still happening?"
+   },
+   {
+    "by": "lalo",
+    "text": "I’ve never wanted to leave this much. I stayed for the ending."
+   },
+   {
+    "by": "ortiz",
+    "text": "I’m putting up a higher fence. With a gate. For visiting."
+   },
+   {
+    "by": "fulano",
+    "text": "I’d like it known I was NOT invited."
+   },
+   {
+    "by": "esteban",
+    "text": "I’ve had worse nights. I’m a lettuce."
+   }
+  ]
+ },
+ "trending": {
+  "3": [
+   "#QuéOsaurio",
+   "#NobodyWasEaten",
+   "#AbueloSaidGood",
+   "#JurassicSpark"
+  ],
+  "2": [
+   "#QuéOsaurio",
+   "#MostlyVertical",
+   "#WeMeantToDoThat",
+   "#ItWasRegular"
+  ],
+  "1": [
+   "#QuéBárbarosaurio",
+   "#MassExitstinction",
+   "#BringBackTheMeteor",
+   "#LunchIsSunday"
+  ],
+  "if": {
+   "tail": "#TailOfTheNight",
+   "nibble": "#OnlyANibble",
+   "cousins:cake": "#WhatCake",
+   "primo:far:garland": "#BlessChuy",
+   "tio:alone": "#LetTíoSleep",
+   "estela:gown": "#TheOtherDress"
+  }
+ },
+ "profile_after": {
+  "about": "Her profile from the first screen, updated. Same layout, so the player sees what changed.",
+  "apologies": {
+   "start": 4087,
+   "per_let_down": 23,
+   "perfect": 1,
+   "note": {
+    "3": "the one was to the cake, for cutting it",
+    "2": "",
+    "1": "the furniture got nine"
+   }
+  },
+  "lamps": {
+   "3": [
+    "1",
+    "lamp left (a gift. nobody breathe)"
+   ],
+   "2": [
+    "0",
+    "lamps left (there was one. for an hour)"
+   ],
+   "1": [
+    "-1",
+    "lamps left (it was the neighbor’s)"
+   ]
+  },
+  "purse": {
+   "3": [
+    "1",
+    "purse (she shared the snack)"
+   ],
+   "2": [
+    "1",
+    "purse (the snack is gone)"
+   ],
+   "1": [
+    "1",
+    "purse (nobody can find it)"
+   ]
+  },
+  "bio": {
+   "3": [
+    "15!! still sorry, but only out of habit"
+   ],
+   "2": [
+    "15!! sorry about the thing, if the thing happened to you"
+   ],
+   "1": [
+    "15!! i can explain"
+   ],
+   "ribbon_line": "yes that’s my tail",
+   "no_ribbon_line": "if my tail is in this photo no it isn’t"
+  }
+ },
+ "interviews": [
+  {
+   "id": "mama_1",
+   "who": "mama",
+   "stars": [
+    3
+   ],
+   "tito": "Are you crying?",
+   "line": "No. I took the pins out of my mouth. This is just my face. I haven’t used it in four months.",
+   "gag": "She smiles, looks surprised by it, and puts one pin back."
+  },
+  {
+   "id": "mama_2",
+   "who": "mama",
+   "stars": [
+    3
+   ],
+   "tito": "What was your party like?",
+   "line": "Mine? There was a cake. It was a good cake. …Tonight I sewed a note in her hem. Don’t tell her. It says it was never about the cake.",
+   "gag": "She straightens the spoon as if it were his collar.",
+   "role": "heart"
+  },
+  {
+   "id": "mama_3",
+   "who": "mama",
+   "stars": [
+    2
+   ],
+   "tito": "Did it go how you wanted?",
+   "line": "I had a list. We did most of the list. Some of the list is on the floor.",
+   "gag": "She unrolls the list. There is a big three-toed footprint on it. It’s hers."
+  },
+  {
+   "id": "mama_4",
+   "who": "mama",
+   "stars": [
+    2
+   ],
+   "tito": "What’s your favorite part?",
+   "line": "Every part I saw. And I’m going to find out who was standing in front of the other part.",
+   "gag": "Her eyes slide sideways. Someone off screen drops a plate.",
+   "if": "mama:see"
+  },
+  {
+   "id": "mama_5",
+   "who": "mama",
+   "stars": [
+    1
+   ],
+   "tito": "Is everything okay?",
+   "line": "Everything is FINE. I have thread, I have a needle, I have three arms from three different people. I’ll have everyone home by midnight.",
+   "gag": "She is sewing the whole time. She bites the thread, and an arm goes back to its owner."
+  },
+  {
+   "id": "mama_6",
+   "who": "mama",
+   "stars": [
+    1
+   ],
+   "tito": "Are you mad?",
+   "line": "At who? She danced, mijo. I’ve been sewing since Thursday so I could see her dance. The curtain I never liked.",
+   "gag": "Behind her, the curtain falls down.",
+   "role": "heart"
+  },
+  {
+   "id": "papa_1",
+   "who": "papa",
+   "stars": [
+    3
+   ],
+   "tito": "Why is your face wet?",
+   "line": "Allergies. I’m allergic to… daughters. Growing. Indoors.",
+   "gag": "Four handkerchiefs come out of four pockets. All of them are already wet."
+  },
+  {
+   "id": "papa_2",
+   "who": "papa",
+   "stars": [
+    3
+   ],
+   "tito": "Do the shoes fit?",
+   "line": "They’re a size too big. I made them that way. That’s one more size before she… how long is this interview?",
+   "gag": "He measures a tiny gap between two fingers, then makes it bigger.",
+   "role": "heart"
+  },
+  {
+   "id": "papa_3",
+   "who": "papa",
+   "stars": [
+    2
+   ],
+   "tito": "What did you do tonight?",
+   "line": "I changed her shoes. I rehearsed it eleven times on a chair. The chair cried less.",
+   "gag": "He pats the chair beside him. It has shoes on."
+  },
+  {
+   "id": "papa_4",
+   "who": "papa",
+   "stars": [
+    2
+   ],
+   "tito": "Are you having fun?",
+   "line": "I’m having a ball. I’m also having a heel, an arch and a small cramp.",
+   "gag": "He laughs alone, then waits. He points at the spoon until Tito laughs."
+  },
+  {
+   "id": "papa_5",
+   "who": "papa",
+   "stars": [
+    1
+   ],
+   "tito": "What happened to your shoe?",
+   "line": "You could say tonight we lost our footing. You could say it fell apart at the seams. I’ve got nine more. Is this thing on?",
+   "gag": "His sole flaps open and shut in time with his mouth."
+  },
+  {
+   "id": "papa_6",
+   "who": "papa",
+   "stars": [
+    1
+   ],
+   "tito": "Was it a bad party?",
+   "line": "Mijo, I make shoes. You know which ones come back to be fixed? The ones somebody danced in.",
+   "gag": "He holds up one ruined tiny heel as if it were a trophy.",
+   "role": "heart"
+  },
+  {
+   "id": "dama_1",
+   "who": "dama",
+   "stars": [
+    3
+   ],
+   "tito": "Are you a grown-up now?",
+   "line": "I’ve been fifteen for four months. You get a purse, and you worry about chairs. She’s going to be so good at it.",
+   "gag": "She does the two-hand signal for “lamp” out of habit, then slowly puts her hands down. No lamp."
+  },
+  {
+   "id": "dama_2",
+   "who": "dama",
+   "stars": [
+    3
+   ],
+   "tito": "Did Estela trip?",
+   "line": "No. (long pause) There are places in that waltz where a person could trip. I moved the waltz.",
+   "gag": "She glances around, takes the spoon, and winks.",
+   "role": "heart"
+  },
+  {
+   "id": "dama_3",
+   "who": "dama",
+   "stars": [
+    2
+   ],
+   "tito": "What’s in your bag?",
+   "line": "Tape. More tape. The tape that fixes tape. We used the first two.",
+   "gag": "She peels a strip off and sticks a passing guest’s ear back on without looking."
+  },
+  {
+   "id": "dama_4",
+   "who": "dama",
+   "stars": [
+    1
+   ],
+   "tito": "What’s that signal mean?",
+   "line": "This is “smile”. This is “lamp”. And this one I made up tonight. It means “everybody lie down as if it’s part of the dance”.",
+   "gag": "She does it. Everybody behind her lies down."
+  },
+  {
+   "id": "dama_5",
+   "who": "dama",
+   "stars": [
+    1
+   ],
+   "tito": "Are you still friends?",
+   "line": "She apologized to my SHOE. I’m going to be friends with her until I’m a fossil.",
+   "gag": "She lifts the shoe to the spoon. She has it say “it’s okay”.",
+   "role": "heart"
+  },
+  {
+   "id": "chambelan_1",
+   "who": "chambelan",
+   "stars": [
+    3
+   ],
+   "tito": "Did you dance good?",
+   "line": "I went all the way down and I came all the way back *squeak*. Up. Back up. It was the best second of my life.",
+   "gag": "He demonstrates. He gets stuck, then rises in triumph."
+  },
+  {
+   "id": "chambelan_2",
+   "who": "chambelan",
+   "stars": [
+    2
+   ],
+   "tito": "Can I shake your hand?",
+   "line": "You can try. Come closer. Closer. No, that’s… I’ll wave.",
+   "gag": "The spoon goes in and out. His arm never reaches it."
+  },
+  {
+   "id": "chambelan_3",
+   "who": "chambelan",
+   "stars": [
+    1
+   ],
+   "tito": "What did you eat?",
+   "line": "Everyone thinks it was me. It’s a big party of herb— *squeak* — vegetables, and everyone looks at ME. I had melon.",
+   "gag": "He checks behind him for his mother, then quietly eats a melon slice.",
+   "if": "nibble"
+  },
+  {
+   "id": "regina_1",
+   "who": "regina",
+   "stars": [
+    3
+   ],
+   "tito": "What’s wrong with your face?",
+   "line": "It’s a smile. No offense. It’s not for you. I think it’s stuck.",
+   "gag": "She pushes the corners down with two fingers. They pop back up."
+  },
+  {
+   "id": "regina_2",
+   "who": "regina",
+   "stars": [
+    2
+   ],
+   "tito": "Do you like Estela?",
+   "line": "Her dress was huge, her tail hit a waiter, and she said sorry to my cousin’s hat. (quietly) I’d like one friend like that.",
+   "gag": "She realizes the spoon heard, and bends it away.",
+   "role": "heart"
+  },
+  {
+   "id": "regina_3",
+   "who": "regina",
+   "stars": [
+    1
+   ],
+   "tito": "Did you like the party?",
+   "line": "No offense, but I’ve been to a tax office with better vibes. Is she okay, though? Did someone get her water? Who’s getting her WATER?",
+   "gag": "She leaves the interview to get the water."
+  },
+  {
+   "id": "lucia_1",
+   "who": "lucia",
+   "stars": [
+    2,
+    3
+   ],
+   "tito": "Is this a good party?",
+   "line": "Yes. Your microphone is a spoon.",
+   "gag": "Long silence. The spoon slowly lowers."
+  },
+  {
+   "id": "lucia_2",
+   "who": "lucia",
+   "stars": [
+    1
+   ],
+   "tito": "Is this a good party?",
+   "line": "No. (pause) She hugged me when I got here, and again when I got hit. So, yes.",
+   "gag": "She has a paper plate stuck to her head. Nobody mentions it."
+  },
+  {
+   "id": "joaquin_1",
+   "who": "joaquin",
+   "stars": [
+    1,
+    2,
+    3
+   ],
+   "tito": "How many people came?",
+   "line": "Actually, two hundred and twenty. Two hundred and twenty-one with Fulano. We don’t count Fulano.",
+   "gag": "Fulano rises slowly behind him, counting himself on his fingers."
+  },
+  {
+   "id": "estela_1",
+   "who": "estela",
+   "stars": [
+    3
+   ],
+   "tito": "What’s it like in Fifteen?",
+   "line": "It’s nice. It’s right next to where you are. You can come over whenever you want.",
+   "gag": "She ties the balloon string around his wrist. He holds the other end.",
+   "role": "last"
+  },
+  {
+   "id": "estela_2",
+   "who": "estela",
+   "stars": [
+    2
+   ],
+   "tito": "Are you sad?",
+   "line": "No! Only… no. It was lovely. Were you okay? Did you get cake? Did the CAKE get cake?",
+   "gag": "Her tail wags into the frame and takes the spoon.",
+   "role": "last"
+  },
+  {
+   "id": "estela_3",
+   "who": "estela",
+   "stars": [
+    1
+   ],
+   "tito": "Why are you sweeping?",
+   "line": "Because I’m sorry. This one’s for the chairs, this one’s for the band. …Do you want to help? It’s the last dance. It’s with a broom.",
+   "gag": "He climbs onto her feet. They sweep in a circle.",
+   "role": "last"
+  },
+  {
+   "id": "abuela_1",
+   "who": "abuela",
+   "stars": [
+    3
+   ],
+   "tito": "Did you see it?",
+   "line": "I saw all of it. For fifty years I’ve been owed a waltz. Tonight we’re even.",
+   "gag": "She turns to the tall shape beside her and moves him one inch closer.",
+   "unless": "abuela"
+  },
+  {
+   "id": "abuelo_1",
+   "who": "abuelo",
+   "stars": [
+    3
+   ],
+   "tito": "Was it good?",
+   "line": "(nothing) …",
+   "gag": "He opens his mouth. The whole room leans in. He says, “Good.” A glass breaks somewhere.",
+   "unless": "abuelo"
+  },
+  {
+   "id": "abuelo_2",
+   "who": "abuelo",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Was it good?",
+   "line": "It was regular. Write that down. Underline it.",
+   "gag": "Behind him, three relatives hug each other.",
+   "unless": "abuelo"
+  },
+  {
+   "id": "tio_1",
+   "who": "tio",
+   "stars": [
+    2,
+    3
+   ],
+   "tito": "Are you asleep?",
+   "line": "No. I’m interviewing you. What’s your name? How long have you been a boy? Zzz.",
+   "gag": "His head comes down gently on the spoon. The spoon holds.",
+   "unless": "tio"
+  },
+  {
+   "id": "cousins_1",
+   "who": "cousins",
+   "stars": [
+    3
+   ],
+   "tito": "Who ate the cake?",
+   "line": "CHISPA: Everyone. MIGAJA: It was legal. BETÚN: I don’t like it.",
+   "gag": "They have forks and a slice each and no idea what to do with themselves.",
+   "unless": "cousins"
+  },
+  {
+   "id": "colmilla_1",
+   "who": "colmilla",
+   "stars": [
+    3
+   ],
+   "tito": "Are you going to eat me?",
+   "line": "No, mijo. (She is delighted to be asked.) Nobody ever ASKS.",
+   "gag": "She gives him a melon slice from her purse. It’s cut like a steak.",
+   "unless": "colmilla"
+  },
+  {
+   "id": "triceratias_1",
+   "who": "triceratias",
+   "stars": [
+    1,
+    2,
+    3
+   ],
+   "tito": "What’s a secret?",
+   "line": "Come closer. Closer. No, bring the microphone. BRING THE MICROPHONE.",
+   "gag": "Three heads, one spoon. None of them will let go of it."
+  },
+  {
+   "id": "ortiz_1",
+   "who": "ortiz",
+   "stars": [
+    1,
+    2,
+    3
+   ],
+   "tito": "Why are you here?",
+   "line": "To complain. Hold this.",
+   "gag": "She hands over a full plate, joins the line dance, and comes back for the plate."
+  },
+  {
+   "id": "yolanda_1",
+   "who": "yolanda",
+   "stars": [
+    1,
+    2,
+    3
+   ],
+   "tito": "What do you do?",
+   "line": "I’m a coat rack.",
+   "gag": "That is the whole interview."
+  },
+  {
+   "id": "tubo_1",
+   "who": "tubo",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "What was that noise?",
+   "line": "That was a B flat and a guest. In that order.",
+   "gag": "A foot sticks out of the tuba. When he speaks, it wiggles.",
+   "if": "tail",
+   "landing": "tuba"
+  },
+  {
+   "id": "escoba_1",
+   "who": "escoba",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Did somebody fly?",
+   "line": "Everybody asks who flew. Nobody asks who sweeps.",
+   "gag": "A shoe falls from above and lands in his dustpan.",
+   "if": "tail"
+  },
+  {
+   "id": "carnales_1",
+   "who": "carnales",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Did you bite somebody?",
+   "line": "BISTEC: “Bite” is a strong word. COSTILLA: It was more of a taste. MILANESA: I had CEREAL.",
+   "gag": "Milanesa hides her face. A sleeve is hanging out of Bistec’s mouth.",
+   "if": "nibble"
+  },
+  {
+   "id": "esteban_1",
+   "who": "esteban",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Were you scared?",
+   "line": "I’m a lettuce at a dinosaur party. I’ve been scared since the parking lot.",
+   "gag": "A tooth mark shows on one leaf. He turns so that it doesn’t.",
+   "if": "nibble"
+  },
+  {
+   "id": "abuela_2",
+   "who": "abuela",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "What did you see?",
+   "line": "A hat. Gray. Wool. It has a small feather. I could draw it for you.",
+   "gag": "She holds up her knitting. It’s the hat.",
+   "if": "abuela:see"
+  },
+  {
+   "id": "abuela_3",
+   "who": "abuela",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Why are you standing?",
+   "line": "I was told there was a party. I wasn’t told it was a bus.",
+   "gag": "She holds an imaginary strap and sways.",
+   "if": "abuela:seat"
+  },
+  {
+   "id": "abuelo_3",
+   "who": "abuelo",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Who’s that lady?",
+   "line": "That’s Chelo. (He looks.) That’s not Chelo. (He looks lower.) THAT’S Chelo.",
+   "gag": "A hand comes in from the side and takes him by the ear.",
+   "if": "abuelo:near:abuela"
+  },
+  {
+   "id": "abuelo_4",
+   "who": "abuelo",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Why are you sitting on the floor?",
+   "line": "I’m not on the floor. This is a very low chair.",
+   "gag": "He tries to lean back. There is no back.",
+   "if": "abuelo:seat"
+  },
+  {
+   "id": "mama_7",
+   "who": "mama",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Did you see her dress?",
+   "line": "I saw the top of it. The top is good. I remember making the top.",
+   "gag": "She jumps, twice, to show him how she watched.",
+   "if": "mama:see"
+  },
+  {
+   "id": "mama_8",
+   "who": "mama",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Where’s Papá?",
+   "line": "Follow the puddles.",
+   "gag": "She points down. The camera tilts and follows them to a plant.",
+   "if": "mama:near:papa"
+  },
+  {
+   "id": "papa_7",
+   "who": "papa",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Did you fall down?",
+   "line": "I arrived. Horizontally.",
+   "gag": "His four feet are in frame. His face is not.",
+   "if": "papa:walk"
+  },
+  {
+   "id": "papa_8",
+   "who": "papa",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Did you eat?",
+   "line": "I had a napkin. It had a picture of a taco on it.",
+   "gag": "He shows the napkin. There’s a bite out of it.",
+   "if": "papa:near:food"
+  },
+  {
+   "id": "primo_1",
+   "who": "primo",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Can I ask you a question?",
+   "line": "Yes. Ah… sure. Ah… go ah… head. Ah…",
+   "gag": "The spoon leaves. The camera leaves. The sneeze arrives anyway.",
+   "if": "primo:far:garland"
+  },
+  {
+   "id": "lalo_1",
+   "who": "lalo",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Why aren’t you dancing?",
+   "line": "There’s a man asleep on me. He’s so warm. I’ve cancelled my plans.",
+   "gag": "He’s wearing Tío like a coat. He whispers the entire interview.",
+   "if": "tio:alone"
+  },
+  {
+   "id": "cousins_2",
+   "who": "cousins",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Where’s the cake?",
+   "line": "CHISPA: What cake? MIGAJA: What’s a “cake”? BETÚN: It’s inside us.",
+   "gag": "All three are the same shade of pink frosting.",
+   "if": "cousins:cake"
+  },
+  {
+   "id": "madrina_1",
+   "who": "madrina",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Is that your cake?",
+   "line": "THANK you. Yes. Somebody finally asks. I’ve been over THERE.",
+   "gag": "She drags the spoon, with Tito attached, across the hall toward the cake.",
+   "if": "madrina:near:cake"
+  },
+  {
+   "id": "madrina_2",
+   "who": "madrina",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "What did you say?",
+   "line": "I SAID I’D NEVER MENTION THE MONEY.",
+   "gag": "The music has just stopped. Everybody heard.",
+   "if": "madrina:far:music"
+  },
+  {
+   "id": "foto_1",
+   "who": "foto",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Can I see a picture?",
+   "line": "This is the waltz. This is the ear in front of the waltz. This is the ear’s good side.",
+   "gag": "The camera is on a chair for once. It films Foco at a slight tilt.",
+   "if": "foto:see"
+  },
+  {
+   "id": "tia_1",
+   "who": "tia",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Why are you sad?",
+   "line": "I’m not sad. I’m unaccompanied.",
+   "gag": "A single striped balloon drifts through behind her, much too late.",
+   "if": "tia:near:balloons"
+  },
+  {
+   "id": "colmilla_2",
+   "who": "colmilla",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Did you see Carlitos?",
+   "line": "I saw one hand. Well, I saw where a hand would be.",
+   "gag": "She holds up her purse so it can see better than she did.",
+   "if": "colmilla:see"
+  },
+  {
+   "id": "triceratias_2",
+   "who": "triceratias",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "What did you hear?",
+   "line": "That the mother is a “spy”. PIE. The mother made PIE. We’ve already told eleven people.",
+   "gag": "All three start running in different directions to un-tell it.",
+   "if": "triceratias:far:music"
+  },
+  {
+   "id": "primo_2",
+   "who": "primo",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "Where are the flowers?",
+   "line": "Over there, where she can’t see them. I know. I picked th— somebody picked them. Somebody nice.",
+   "gag": "He holds one single marigold out to the spoon, at arm’s length, eyes streaming.",
+   "if": "estela:garland"
+  },
+  {
+   "id": "dama_6",
+   "who": "dama",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "What’s in that closet?",
+   "line": "Nothing. A dress. A very big dress. It’s fine. We’re not talking about it.",
+   "gag": "A pink skirt is stuck in the closet door. A familiar tail is petting it.",
+   "if": "estela:gown"
+  },
+  {
+   "id": "abuelo_5",
+   "who": "abuelo",
+   "stars": [
+    1,
+    2
+   ],
+   "tito": "What’s that?",
+   "line": "It’s a record. It goes on a record player. That’s all. It’s fine. It’s a regular record.",
+   "gag": "He puts it back in its sleeve very, very carefully.",
+   "if": "estela:records"
+  }
+ ],
+ "photos": {
+  "abuela_blocked": {
+   "shot": "A hat, sharp, filling the frame. One lilac thumb in the corner. A blur of pink skirt behind the hat.",
+   "when": "waltz"
+  },
+  "abuela_standing": {
+   "shot": "Abuela very upright beside a chair with somebody’s purse on it.",
+   "when": "waltz"
+  },
+  "abuelo_wrong_partner": {
+   "shot": "Abuelo waltzing with a guest a head taller than Abuela. Abuela in the background, arms folded.",
+   "when": "after the waltz"
+  },
+  "abuelo_standing": {
+   "shot": "Abuelo’s own eye, enormous. In it, reflected, a chair, far away.",
+   "when": "waltz"
+  },
+  "mama_blocked": {
+   "shot": "The back of a gentleman. Two of Mamá’s pins at the edge.",
+   "when": "waltz"
+  },
+  "papa_crying_alone": {
+   "shot": "Papá with his face in a potted plant. The plant looks fine.",
+   "when": "waltz"
+  },
+  "papa_trips": {
+   "shot": "Four feet in the air above a tablecloth, one shoe box still held level.",
+   "when": "changing of the shoes"
+  },
+  "papa_hungry": {
+   "shot": "Papá holding a napkin with a taco printed on it. A bite is missing.",
+   "when": "dinner"
+  },
+  "primo_sneeze": {
+   "shot": "Every guest leaning the same way, hats in the air, one tissue box in the middle.",
+   "when": "the sneeze, at its peak"
+  },
+  "tio_nap": {
+   "shot": "Tío asleep on the guest beside him, folded over them like a duvet.",
+   "when": "just after the waltz"
+  },
+  "cake_eaten": {
+   "shot": "An empty cake stand. Three small backs, not looking at it.",
+   "when": "just after the cake goes"
+  },
+  "madrina_photobomb": {
+   "shot": "The cake, beautifully lit. Madrina entering at full speed, one foot on the floor.",
+   "when": "cake photo"
+  },
+  "madrina_shouting": {
+   "shot": "Madrina mid-toast, hat blown sideways by the horn of the record player.",
+   "when": "the toast"
+  },
+  "foto_ear": {
+   "shot": "An ear. Perfect focus.",
+   "when": "waltz"
+  },
+  "tia_floats": {
+   "shot": "Tía Raya posing beside an empty space, one hand on nothing.",
+   "when": "group photo"
+  },
+  "colmilla_blocked": {
+   "shot": "Doña Colmilla on tiptoe behind a very tall guest, purse held up like a periscope.",
+   "when": "waltz bow"
+  },
+  "triceratias_shouting": {
+   "shot": "Three frills touching, three mouths open, everyone nearby pretending not to hear.",
+   "when": "any time the music plays"
+  },
+  "estela_looks_for_flowers": {
+   "shot": "Estela mid-twirl, looking the wrong way. Her tail points straight at the marigolds.",
+   "when": "the twirl"
+  },
+  "estela_short_dress": {
+   "shot": "Estela in the short dress. Behind her the gown on its hanger, her tail holding its sleeve.",
+   "when": "before the entrance"
+  },
+  "abuelo_holds_record": {
+   "shot": "Abuelo on his own, holding a record in its sleeve against his chest.",
+   "when": "waltz"
+  },
+  "tail_hit": {
+   "shot": "A pink blur, and two feet leaving the frame.",
+   "when": "tail contact"
+  },
+  "landing_punch": {
+   "shot": "Two feet sticking out of the punch bowl, a slice of orange on one.",
+   "when": "landing"
+  },
+  "landing_tuba": {
+   "shot": "Two feet sticking out of the tuba. Don Tubo still playing.",
+   "when": "landing"
+  },
+  "landing_pinata": {
+   "shot": "A guest hugging the piñata, both swinging.",
+   "when": "landing"
+  },
+  "landing_curtain": {
+   "shot": "A guest rolled neatly in the curtain, only the face showing.",
+   "when": "landing"
+  },
+  "landing_gifts": {
+   "shot": "A guest among the presents with a bow on their head.",
+   "when": "landing"
+  },
+  "nibble_backwards_sleeve": {
+   "shot": "A guest with one sleeve on backwards. Seven Carnales looking at the ceiling.",
+   "when": "after the nibble"
+  },
+  "nibble_lime": {
+   "shot": "A lime, mid-squeeze, above a guest’s shoulder.",
+   "when": "the nibble"
+  },
+  "nibble_hello": {
+   "shot": "Doña Colmilla, very close, smiling, a sleeve between her teeth.",
+   "when": "the nibble"
+  },
+  "abuela_hand_on_heart": {
+   "shot": "Mostly thumb. Around its edges, Estela, perfectly framed.",
+   "when": "the twirl"
+  },
+  "grandparents_hold_hands": {
+   "shot": "Two old hands on the arm of a chair. One record sleeve.",
+   "when": "waltz"
+  },
+  "mama_sees_dress": {
+   "shot": "Mamá with her hand over her mouth. No pins in it.",
+   "when": "the twirl"
+  },
+  "papa_shoes": {
+   "shot": "Papá kneeling with the new shoes. Lens wet.",
+   "when": "changing of the shoes"
+  },
+  "primo_deep_breath": {
+   "shot": "Chuy with eyes shut, breathing in, tissue box resting.",
+   "when": "after the waltz"
+  },
+  "tio_asleep_happy": {
+   "shot": "Tío asleep upright, smiling, a cake fork still in his hand. Space on every side.",
+   "when": "end of the waltz"
+  },
+  "cousins_served_cake": {
+   "shot": "Three tiny cousins with a plate each, stunned.",
+   "when": "cake"
+  },
+  "madrina_with_cake": {
+   "shot": "Madrina, the cake, matching ribbons.",
+   "when": "cake photo"
+  },
+  "the_twirl": {
+   "shot": "Estela at the top of the twirl, skirt out flat, everything sharp.",
+   "when": "the twirl"
+  },
+  "tia_with_balloons": {
+   "shot": "Tía Raya beside the striped balloons. It’s hard to tell where she stops.",
+   "when": "group photo"
+  },
+  "colmilla_watches": {
+   "shot": "Doña Colmilla, hands clasped, very small smile, all of the teeth.",
+   "when": "waltz bow"
+  },
+  "carnales_best_behavior": {
+   "shot": "Seven Carnales sitting on their hands.",
+   "when": "dinner"
+  },
+  "carnales_dance": {
+   "shot": "Chuletón doing the splits. Half the lights are out.",
+   "when": "after the waltz"
+  },
+  "triceratias_bored": {
+   "shot": "Three Tricera-Tías with nothing to say.",
+   "when": "end of the party"
+  },
+  "triceratias_whisper": {
+   "shot": "Three frills touching. One notebook.",
+   "when": "any time"
+  },
+  "balloon_on_tail": {
+   "shot": "A dotted balloon tied to Estela’s tail. A small hand on the string.",
+   "when": "end of the party"
+  },
+  "comadre_smiles": {
+   "shot": "Two fans, half closed. Two small smiles, not at each other.",
+   "when": "end of the party"
+  },
+  "court_waltz": {
+   "shot": "The whole court in one line, one foot out, all of them.",
+   "when": "waltz"
+  },
+  "chambelan_bow": {
+   "shot": "Carlitos at the bottom of the bow.",
+   "when": "waltz bow"
+  },
+  "gown_twirl": {
+   "shot": "The big gown filling the picture edge to edge.",
+   "when": "the twirl"
+  },
+  "dance_on_abuelos_feet": {
+   "shot": "Four feet: hers on his.",
+   "when": "waltz with Abuelo"
+  },
+  "marigolds_twirl": {
+   "shot": "Estela’s view while spinning: a stripe of orange.",
+   "when": "the twirl, from her eyes"
+  },
+  "ribbon_tail": {
+   "shot": "The same mirror and pose as her first profile photo. This time the tail is in front, wearing the ribbon.",
+   "when": "end of the party",
+   "file": "/mnt/project-files/profile-cards/game/estela-tail.jpg"
+  },
+  "doll_to_tito": {
+   "shot": "Two buttons and a sock in Tito’s arms.",
+   "when": "the last doll"
+  },
+  "second_twirl": {
+   "shot": "Two Estelas, one ghosted over the other.",
+   "when": "the second twirl"
+  },
+  "dance_with_chuy": {
+   "shot": "Estela and Chuy dancing, tissue box between them.",
+   "when": "after the waltz"
+  },
+  "cake_at_entrance": {
+   "shot": "Estela at the door, waving at the cake.",
+   "when": "the entrance"
+  },
+  "foco_finally": {
+   "shot": "Foco, blurry, badly framed, a thumb over one eye. Smiling.",
+   "when": "end of a perfect party"
+  },
+  "pinata_breaks": {
+   "shot": "The piñata open, candy in the air, forty small hands.",
+   "when": "piñata"
+  },
+  "band_arrives": {
+   "shot": "Six musicians in an empty hall, playing.",
+   "when": "after everyone leaves"
+  },
+  "ortiz_dances": {
+   "shot": "Señora Ortiz in a line dance, still in her bathrobe.",
+   "when": "after the waltz"
+  },
+  "lalo_goodbye": {
+   "shot": "Tío Lalo waving goodbye in the middle of a dance.",
+   "when": "after the waltz"
+  },
+  "mateo_says_hello": {
+   "shot": "Mateo lying flat on the floor. A sock patting his head.",
+   "when": "after the waltz"
+  },
+  "regina_door": {
+   "shot": "Regina’s hand sliding a tissue under a door.",
+   "when": "after the waltz"
+  },
+  "escoba_waltz": {
+   "shot": "Don Escoba and a broom, one lamp on, empty hall.",
+   "when": "after everyone leaves"
+  },
+  "ines_toast": {
+   "shot": "A glass held up from under a tablecloth.",
+   "when": "the toast"
+  },
+  "group_hug": {
+   "shot": "Everyone helping somebody up.",
+   "when": "end of the party"
+  },
+  "cometa_sky": {
+   "shot": "Ceiling. At the very bottom, the tops of six heads.",
+   "when": "any time"
+  },
+  "group_photo": {
+   "shot": "Everyone on the dance floor, the way the player placed them.",
+   "when": "end of the party"
+  },
+  "group_photo_messy": {
+   "shot": "Everyone where they landed. A mop in the center.",
+   "when": "end of the party"
+  },
+  "estela_close_happy": {
+   "shot": "Estela asleep in the gown or dress on two chairs, shoes off.",
+   "when": "after everyone leaves"
+  },
+  "estela_close_ok": {
+   "shot": "Estela sitting on the edge of the dance floor with a plate of cake, one streamer on her head.",
+   "when": "after everyone leaves"
+  },
+  "estela_close_mop": {
+   "shot": "Estela and a mop taller than she is. Tito on the bucket.",
+   "when": "after everyone leaves"
+  },
+  "tito_reaching": {
+   "shot": "Tito’s hand, reaching. The dotted balloons, not close.",
+   "when": "waltz"
+  },
+  "fan_duel": {
+   "shot": "Two open fans, two pairs of eyes.",
+   "when": "the duel"
+  },
+  "comadre_alone": {
+   "shot": "Doña Lunares beside an empty vase.",
+   "when": "waltz"
+  },
+  "comadre_striped": {
+   "shot": "Doña Lunares with a stripe across every photo.",
+   "when": "group photo"
+  },
+  "tia_faints": {
+   "shot": "Tía Raya, fainted, still in pose.",
+   "when": "group photo"
+  },
+  "court_dominoes": {
+   "shot": "The court down in a perfect fan.",
+   "when": "waltz"
+  },
+  "dama_frosting": {
+   "shot": "Maya in white. Three small pink handprints.",
+   "when": "waltz"
+  },
+  "chambelan_stuck_bow": {
+   "shot": "Carlitos bowing to nobody.",
+   "when": "waltz bow"
+  },
+  "foto_blurry": {
+   "shot": "Everyone blurred. A cake, distant.",
+   "when": "group photo"
+  },
+  "cilantro_smiles": {
+   "shot": "Two rows of teeth, each with one green leaf.",
+   "when": "group photo"
+  },
+  "cousins_behaving": {
+   "shot": "Three cousins sitting up straight. Abuela beside them.",
+   "when": "waltz"
+  },
+  "cousins_plotting": {
+   "shot": "Three heads together over a napkin map.",
+   "when": "dinner"
+  },
+  "cousins_fruit": {
+   "shot": "Three betrayed faces. One melon.",
+   "when": "dinner"
+  },
+  "primo_quiet": {
+   "shot": "Chuy unfolding a tissue. The whole room looking.",
+   "when": "the toast"
+  },
+  "abuelo_far_record": {
+   "shot": "A record spinning. Abuelo, small, far behind it.",
+   "when": "waltz"
+  },
+  "abuela_speaker": {
+   "shot": "Abuela’s shawl blown straight out by the speaker.",
+   "when": "waltz"
+  },
+  "madrina_speaker": {
+   "shot": "Madrina’s toast cards in the air.",
+   "when": "the toast"
+  },
+  "tio_speaker": {
+   "shot": "Tío awake, mid-swing. A table, mid-flight.",
+   "when": "the loud beat"
+  },
+  "socks_blown": {
+   "shot": "Nine socks in a row on the curtain rail.",
+   "when": "fan on"
+  },
+  "balloons_popped": {
+   "shot": "An Espinoza with a scrap of balloon on every spike.",
+   "when": "after the pop"
+  },
+  "court_mortified": {
+   "shot": "Eleven teenagers with their hands over their faces. Papá laughing.",
+   "when": "dinner"
+  },
+  "compis_swarm": {
+   "shot": "Twenty-four Compis around one salon crest.",
+   "when": "dinner"
+  },
+  "technically_cropped": {
+   "shot": "A group photo. At the edge, one flipper.",
+   "when": "group photo"
+  },
+  "wagon_rolls": {
+   "shot": "A wagon of eggs, going somewhere.",
+   "when": "waltz"
+  },
+  "dominoes_fall": {
+   "shot": "Nine months of dominoes, falling.",
+   "when": "after the waltz"
+  },
+  "crest_slides": {
+   "shot": "A tall crest leaning at twenty degrees.",
+   "when": "waltz"
+  },
+  "carnales_hungry": {
+   "shot": "Seven Carnales looking at one salad.",
+   "when": "dinner"
+  }
+ }
+}
