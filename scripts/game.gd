@@ -238,6 +238,10 @@ func carry_on() -> void:
 		quiet()
 
 
+func talking() -> bool:
+	return _talk.visible
+
+
 func quiet() -> void:
 	if _talk.visible:
 		_talk.visible = false

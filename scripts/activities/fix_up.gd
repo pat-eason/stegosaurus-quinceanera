@@ -790,7 +790,7 @@ func switch_to(job_now: Job) -> void:
 	if doing == Job.DECORATE:
 		if not _told.has("decorate"):
 			_told["decorate"] = true
-			say("Abuela", "Drag anything anywhere. There is no wrong place. I will only sigh a little.", &"plain", 7.0)
+			say("Abuela", "Put anything anywhere. There is no wrong place. I will only sigh a little.", &"plain", 7.0)
 	if Controls.steers():
 		stage().grab_focus()
 
@@ -846,7 +846,7 @@ func hint() -> String:
 	return ["I like flowers. I'm not telling you what to do. I'm telling you I like flowers.",
 		"Put something on the stage. Something with drama. It is for Estela.",
 		"Things can stand on tables. And on the stage. And on other things, if you're brave.",
-		"Try another color. Hold your finger on something. Live a little."][randi() % 4]
+		"Try another color. Live a little."][randi() % 4]
 
 
 func hands_full() -> bool:
@@ -855,7 +855,8 @@ func hands_full() -> bool:
 
 func prompts() -> Array:
 	if doing == Job.CLEAN:
-		return [[&"confirm", ToolRack.TOOLS[using][2] if _raised else "Lift"]]
+		var work: String = ToolRack.TOOLS[using][2]
+		return [[&"move", "Move"], [&"confirm", work]] if _raised else [[&"move", work], [&"confirm", "Lift"]]
 	if _bubble.visible:
 		for tool: StringName in _bubble_buttons:
 			if _bubble_buttons[tool].marked:
@@ -863,7 +864,7 @@ func prompts() -> Array:
 	var undoing := [[&"undo", "Undo"]] if can_undo() else []
 	if _held >= 0:
 		return undoing + [[&"tool", "Turn"]] + [[&"confirm", "Place"]]
-	return undoing + [[&"confirm", "Pick up"]]
+	return undoing + ([[&"move", "Move"]] if _history.size() < 3 else []) + [[&"confirm", "Pick up"]]
 
 
 func tool() -> bool:

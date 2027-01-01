@@ -7,6 +7,8 @@ config/version="0.1.0"
 run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://assets/brand/icon.png"
+config/use_custom_user_dir.playtest=true
+config/custom_user_dir_name.playtest="Stegosaurus Playtest"
 config/macos_native_icon="res://platform/mac.icns"
 config/windows_native_icon="res://platform/windows.ico"
 boot_splash/bg_color=Color(0.953, 0.804, 0.812, 1)
@@ -22,6 +24,7 @@ Sounds="*res://scripts/core/sounds.gd"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/size/mode.playtest=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4

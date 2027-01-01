@@ -42,6 +42,8 @@ var _watched := Vector3.INF
 var _flying: Node3D
 
 var _threads := Node3D.new()
+var _tugged: Array = [] # Each is [what a loose thread is tied to, how it stood, which way it is pulled].
+var _tugging := 0.0
 var _leftovers := Node3D.new()
 var _tape := Node3D.new()
 var _tile: MeshInstance3D
@@ -322,6 +324,7 @@ func _she_hopes() -> void:
 ## loose thread to whatever is wrong.
 func _sew_feelings(now: Dictionary) -> void:
 	_clear(_threads)
+	_untie()
 	for piece in rules.pieces:
 		if not now.has(piece) or rules.wishes(piece).is_empty():
 			continue
@@ -329,7 +332,39 @@ func _sew_feelings(now: Dictionary) -> void:
 		if _moods[piece][0] == Puppet.Mood.MET:
 			_blanket(here)
 		elif _moods[piece][1].x >= 0:
-			_loose_thread(here, room.center(_moods[piece][1]))
+			var there := room.center(_moods[piece][1])
+			_loose_thread(here, there)
+			_tie(_moods[piece][1], (here - there) * Vector3(1, 0, 1))
+
+
+func _tie(cell: Vector2i, toward: Vector3) -> void:
+	var thing: Node3D = room.standing_at(cell)
+	for piece: StringName in plan:
+		if plan[piece] == cell and piece != _held:
+			thing = _nodes[piece]
+	if thing and not thing is Guest and toward.length() > 0.1 and not _tugged.any(func(one: Array) -> bool: return one[0] == thing):
+		_tugged.append([thing, thing.transform, toward.normalized()])
+
+
+func _untie() -> void:
+	for one: Array in _tugged:
+		if is_instance_valid(one[0]):
+			one[0].transform = one[1]
+	_tugged.clear()
+
+
+## Whatever a thread is tied to gets a little pull, again and again.
+func _tug(delta: float) -> void:
+	_tugging = fmod(_tugging + delta, 1.5)
+	var pull := exp(-_tugging * 3.2) * sin(_tugging * 13.0) * (0.04 if Party.settings.calm else 0.17)
+	for one: Array in _tugged:
+		if is_instance_valid(one[0]):
+			var thing: Node3D = one[0]
+			var stood: Transform3D = one[1]
+			var way: Vector3 = one[2]
+			var turned := Basis(Vector3.UP.cross(way).normalized(), pull)
+			var over := (thing.get_parent() as Node3D).global_basis.orthonormalized()
+			thing.transform = Transform3D(over.inverse() * turned * over * stood.basis, stood.origin)
 
 
 func _blanket(at: Vector3) -> void:
@@ -348,7 +383,7 @@ func _loose_thread(from: Vector3, to: Vector3) -> void:
 	var along := (to - from).normalized()
 	var aside := along.cross(Vector3.UP)
 	var start := from + along * 0.30
-	var length := from.distance_to(to) - 0.52
+	var length := maxf(from.distance_to(to) - 0.72, 0.1)
 	var last := start
 	var steps := int(length / 0.036)
 	for i in range(1, steps + 1):
@@ -357,10 +392,10 @@ func _loose_thread(from: Vector3, to: Vector3) -> void:
 		if i % 4 < 2:
 			places.append(Transform3D(Basis(Vector3.UP, -_flat(here - last).angle()), (here + last) / 2.0))
 		last = here
-	# A curl at the far end, pointing at the trouble.
-	for i in 9:
-		var angle := TAU * i / 9.0
-		places.append(Transform3D(Basis(Vector3.UP, -angle - PI / 2), last + along * 0.09 + Vector3(cos(angle), 0, sin(angle)) * 0.10))
+	# Looped around the trouble, so it's plain what it is tied to.
+	for i in 26:
+		var angle := TAU * i / 26.0
+		places.append(Transform3D(Basis(Vector3.UP, -angle - PI / 2), Vector3(to.x, last.y, to.z) + Vector3(cos(angle), 0, sin(angle)) * 0.42))
 	Felt.stitches(_threads, places, Vector3(0.10, 0.052, 0.052), Cloth.color(&"tomato"))
 
 
@@ -416,6 +451,8 @@ func _place_thought() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _tugged.is_empty():
+		_tug(delta)
 	if _thinking > 0.0:
 		_thinking -= delta
 		if _thinking <= 0.0:
@@ -531,7 +568,7 @@ func hint() -> String:
 				return "Look at %s. Does that look happy to you?" % NAMES[piece]
 		if Party.made.taped and plan.keys().any(func(piece: StringName) -> bool: return piece != &"tio" and rules.in_tail_reach(plan[piece])):
 			return "Mind the tape, mija. That's as far as her tail goes."
-		return "Put everyone on a square, then press Play. Tap anyone to see what they want."
+		return "Put everyone on a square, then %s. %s what they want." % [String(main_button()[0]).to_lower(), "Press Ask to see" if Controls.steers() else "Click anyone to see" if Controls.family == Controls.Family.MOUSE else "Tap anyone to see"]
 	_let_go()
 	var answer: Dictionary = rules.answer(plan)[0]
 	for piece in rules.pieces:
@@ -539,7 +576,7 @@ func hint() -> String:
 			_put(piece, answer[piece])
 			_arrange()
 			return "Let me. %s there." % NAMES[piece]
-	return "There. Now press play."
+	return "There. Now %s." % String(main_button()[0]).to_lower()
 
 
 # --- Pointing ---------------------------------------------------------------
@@ -741,6 +778,8 @@ func prompts() -> Array:
 	var list := []
 	if can_undo():
 		list.append([&"undo", "Undo"])
+	if plan.size() < 3:
+		list.append([&"move", "Move"])
 	list.append([[&"prev", &"next"], "Ask"])
 	if _under() != &"":
 		list.append([&"confirm", "Pick up"])

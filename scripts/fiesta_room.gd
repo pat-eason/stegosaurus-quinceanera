@@ -211,3 +211,8 @@ func _build_party() -> void:
 			Felt.add(wall, flag, papers[i % 6], middle - Vector3(0, 0.155, 0), Vector3.ONE, Vector3(0, 0, slope))
 		last = here
 	_marigolds(Vector3(bounds().end.x - 0.4, BOARD, bounds().position.y + 0.35), 0.8)
+
+
+## Something of the room's own on that square, if there is any.
+func standing_at(_cell: Vector2i) -> Node3D:
+	return null

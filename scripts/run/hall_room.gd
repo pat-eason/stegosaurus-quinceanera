@@ -47,6 +47,21 @@ func center(cell: Vector2i) -> Vector3:
 	return at
 
 
+## What stands on a square: the top one of a pile, never the floor's own cloth.
+func standing_at(cell: Vector2i) -> Node3D:
+	var found: Node3D = null
+	var best := 0.75
+	for one: Array in hall.things:
+		var at: Vector3 = (one[0] as Node3D).global_position
+		if one[1] in ["dance_floor", "petal_path"] or String(one[1]).contains("rug") or at.y > 1.5:
+			continue
+		var gap := Vector2(at.x, at.z).distance_to(Vector2(center(cell).x, center(cell).z)) - at.y * 0.5
+		if gap < best:
+			best = gap
+			found = one[0]
+	return found
+
+
 func waiting(index: int) -> Vector3:
 	var left := index < 4
 	return Vector3(MAT + (-0.47 if left else 0.47), 0.0, (index * 1.1 - 1.75) if left else ((index - 4) * 1.1 - 1.2))

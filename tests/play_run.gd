@@ -44,7 +44,7 @@ func _whole_stage() -> void:
 		var screen := DisplayServer.window_get_current_screen()
 		get_window().position = DisplayServer.screen_get_position(screen) + DisplayServer.screen_get_size(screen) - Vector2i(6, 6)
 	if not _points():
-		Engine.time_scale = 2.0
+		Engine.time_scale = 1.0 if film else 2.0
 		await _act(&"down")
 	Party.settings.taps = "--taps" in OS.get_cmdline_user_args()
 	var clean := "--skip-cleaning" not in OS.get_cmdline_user_args()
@@ -408,8 +408,10 @@ func _seat(activity: Variant, piece: StringName, cell: Variant) -> void:
 	if _points():
 		await _drag(_on_stage(node.position + Vector3(0, 0.45, 0)), _on_stage(activity.room.center(cell)))
 	else:
+		await _walk(activity, node.position)
 		await _seek(func() -> StringName: return activity._under(), piece)
 		await _act(&"confirm")
+		await _walk(activity, activity.room.center(cell))
 		await _seek(func() -> Vector2i: return activity._stop_cell(), cell)
 		await _act(&"confirm")
 	await _pause(0.9 if film else 0.4)
@@ -511,3 +513,20 @@ func _mend_it() -> void:
 		for i in page._phone.cards.size():
 			await _show_post(page._phone, i)
 			await _pause(2.6 if page._phone.cards[i] is Clip else 1.2)
+
+
+## Straight there with the directions, the way somebody who can see would go.
+func _walk(activity: Placement, to: Vector3) -> void:
+	if get_viewport().gui_get_focus_owner() != game.stage:
+		await _to_stage()
+	var goal := game.stage.to_screen(Vector3(to.x, 0, to.z))
+	var been := {}
+	for i in 30:
+		var here := game.stage.to_screen(Vector3(activity._stops[activity._at].x, 0, activity._stops[activity._at].y))
+		var gap := goal - here
+		if gap.length() < 24.0 or been.get(activity._at, 0) > 1:
+			return
+		been[activity._at] = been.get(activity._at, 0) + 1
+		var sideways := absf(gap.x) > absf(gap.y) if been[activity._at] == 1 else absf(gap.x) <= absf(gap.y)
+		await _act((&"right" if gap.x > 0 else &"left") if sideways else (&"down" if gap.y > 0 else &"up"))
+		await _pause(0.12)

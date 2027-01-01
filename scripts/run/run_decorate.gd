@@ -818,4 +818,4 @@ func prompts() -> Array:
 		return [[&"back", "Close"]]
 	if _bubble.visible or not _holding_brush():
 		return super()
-	return ([[&"undo", "Undo"]] if can_undo() else []) + [[&"tool", ["Whole row", "Everywhere", "One patch"][_box_of().size_of_brush]]] + [[&"confirm", "Stop" if _painting and Party.settings.taps else "Sew"]]
+	return ([[&"undo", "Undo"]] if can_undo() else []) + [[&"tool", ["Whole row", "Everywhere", "One patch"][_box_of().size_of_brush]]] + [[&"confirm", "Hold to sew" if not Party.settings.taps else "Stop" if _painting else "Sew"]]

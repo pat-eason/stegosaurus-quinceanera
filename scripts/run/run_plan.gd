@@ -39,6 +39,16 @@ func _store_places(places: Dictionary) -> void:
 	Run.made()["places"] = places
 
 
+## The first time, Abuela says what the job is before anybody starts wishing.
+func _introduce() -> void:
+	if plan.is_empty():
+		await wait(0.5)
+		say("Abuela", "Now the people. Pick each one up and find them a good spot. Watch their bubbles, and remember what they told you.", &"plain", 12.0)
+		while game.talking() and plan.is_empty() and _held == &"":
+			await wait(0.2)
+	super()
+
+
 func _hall() -> HallRules:
 	return rules as HallRules
 
@@ -328,6 +338,7 @@ func _perform() -> void:
 	game.quiet()
 	rebuild.emit()
 	_clear(_threads)
+	_untie()
 	_crowd = Crowd.new()
 	add_child(_crowd)
 	_crowd.fill((room as HallRoom).seats())

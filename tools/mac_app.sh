@@ -1,13 +1,14 @@
 #!/bin/zsh
 # Makes a Mac app that opens with a double-click, from the Godot that is installed here.
 # It needs no export templates, but it's only for trying the game on this Mac. A real
-# release still goes through the macOS export preset.
+# release still goes through the macOS export preset. It fills the screen and keeps its
+# own saves, in ~/Library/Application Support/Stegosaurus Playtest.
 set -e
 cd "${0:h}/.."
 app="build/macos/Stegosaurus Quinceañera.app"
 from="$(readlink -f "$(which godot)")"; from="${from%/Contents/MacOS/*}"
 mkdir -p build/macos
-godot --headless --path . --export-pack macOS build/macos/game.pck > build/macos/pack.log 2>&1
+godot --headless --path . --export-pack "macOS playtest" build/macos/game.pck > build/macos/pack.log 2>&1
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$from/Contents/MacOS/Godot" "$app/Contents/MacOS/Stegosaurus"

@@ -30,6 +30,7 @@ func _ready() -> void:
 	add_child(game)
 	if film:
 		_add_finger()
+		_finger.visible = _points()
 	await _pause(2.0 if film else 0.5)
 	if device == "mishaps":
 		await _every_mishap()

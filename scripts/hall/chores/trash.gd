@@ -136,7 +136,7 @@ func _tie() -> void:
 	Sounds.play(&"stitch", 0.7)
 	hall.pop(_tied, 0.35)
 	hall.open_doors(1.35)
-	_once("haul", "That bag is full. Drag it out through the doors. Gently. I bought the cheap ones.", 7.0)
+	_once("haul", "That bag is full. Take it out through the doors. Gently. I bought the cheap ones.", 7.0)
 
 
 func _process(delta: float) -> void:

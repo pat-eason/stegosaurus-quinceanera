@@ -61,7 +61,7 @@ func _lean(way: StringName, down: bool) -> void:
 
 
 func _glide_to(hall: FixUp, to: Vector2) -> void:
-	for i in 400:
+	for i in 1200 if film else 400:
 		var gap := to - hall._cursor
 		if gap.length() < 28.0:
 			return
@@ -95,7 +95,7 @@ func _do_chore(hall: FixUp, chore: Chore) -> void:
 	var hand := game.stage.size * Vector2(0.5, 0.45)
 	var began := Time.get_ticks_msec()
 	var idle := 0
-	while not chore.done() and Time.get_ticks_msec() - began < 120000:
+	while not chore.done() and Time.get_ticks_msec() - began < (900000 if film else 120000): # A film is slower than life.
 		var strokes := chore.next_stroke()
 		if strokes.is_empty():
 			await get_tree().process_frame
