@@ -519,11 +519,11 @@ func _mend_it() -> void:
 func _walk(activity: Placement, to: Vector3) -> void:
 	if get_viewport().gui_get_focus_owner() != game.stage:
 		await _to_stage()
-	var goal := game.stage.to_screen(Vector3(to.x, 0, to.z))
+	var goal: Vector2 = game.stage.to_screen(Vector3(to.x, 0, to.z))
 	var been := {}
 	for i in 30:
-		var here := game.stage.to_screen(Vector3(activity._stops[activity._at].x, 0, activity._stops[activity._at].y))
-		var gap := goal - here
+		var here: Vector2 = game.stage.to_screen(Vector3(activity._stops[activity._at].x, 0, activity._stops[activity._at].y))
+		var gap: Vector2 = goal - here
 		if gap.length() < 24.0 or been.get(activity._at, 0) > 1:
 			return
 		been[activity._at] = been.get(activity._at, 0) + 1

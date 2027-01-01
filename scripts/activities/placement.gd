@@ -356,7 +356,7 @@ func _untie() -> void:
 ## Whatever a thread is tied to gets a little pull, again and again.
 func _tug(delta: float) -> void:
 	_tugging = fmod(_tugging + delta, 1.5)
-	var pull := exp(-_tugging * 3.2) * sin(_tugging * 13.0) * (0.04 if Party.settings.calm else 0.17)
+	var pull := exp(-_tugging * 3.2) * sin(_tugging * 13.0) * (0.04 if Party.settings.calm else 0.3)
 	for one: Array in _tugged:
 		if is_instance_valid(one[0]):
 			var thing: Node3D = one[0]

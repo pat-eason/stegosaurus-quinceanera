@@ -62,6 +62,10 @@ func dressed_estela() -> Estela:
 
 func _ready() -> void:
 	super()
+	for pins: Node3D in get_tree().get_nodes_in_group(&"pincushion"): # Out of the balloons, while the mat is there.
+		var stood := pins.position
+		pins.position += Vector3(4.0, 0, -0.5)
+		tree_exiting.connect(func() -> void: pins.position = stood)
 	_studio = SubViewport.new()
 	_studio.size = Vector2i(720, 720)
 	_studio.msaa_3d = Viewport.MSAA_4X

@@ -30,6 +30,10 @@ func _ready() -> void:
 	_build_props()
 	_simplify_stitches()
 	Felt.merge(self)
+	for child in get_children():
+		if child.is_in_group(&"pincushion"):
+			child.visible = true
+			Felt.merge(child)
 
 
 ## Keep Felt's stitch placement and batching. At this scale two rings of
@@ -500,6 +504,8 @@ func _yarn(at: Vector3, size: float, color: Color, needles: bool) -> void:
 
 func _pincushion(at: Vector3) -> void:
 	var cushion := Node3D.new()
+	cushion.add_to_group(&"pincushion")
+	cushion.visible = false # Joined by itself, so it can be moved.
 	cushion.position = at
 	add_child(cushion)
 	Felt.contact_shadow(cushion, 0.85)
