@@ -9,8 +9,14 @@ const LENS := 17.0 # A long lens from far away flattens the set like a photo of 
 var camera := Camera3D.new()
 var world := Node3D.new()
 var film: Film
+var _portrait := CameraAttributesPractical.new()
+var light := StageLight.new()
 var _glide: Tween
-var activity: Activity
+var activity: Activity:
+	set(value):
+		activity = value
+		zoom = 1.0 # Nobody inherits the last activity's close-up.
+		pan = Vector2.ZERO
 
 var _port := SubViewport.new()
 var _tilt := ColorRect.new()
@@ -49,7 +55,7 @@ func _init() -> void:
 	world.add_child(camera)
 	camera.fov = LENS
 	camera.far = 90.0
-	_build_light()
+	world.add_child(light)
 	var layer := CanvasLayer.new()
 	_port.add_child(layer)
 	_tilt_look.shader = preload("res://shaders/tilt_shift.gdshader")
@@ -58,7 +64,9 @@ func _init() -> void:
 	_tilt.set_anchors_preset(PRESET_FULL_RECT)
 	layer.add_child(_tilt)
 	film = Film.new(camera, _tilt)
+	film.light = light
 	world.add_child(film)
+	add_child(Steady.new(_port, light))
 	_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	_frame.texture_repeat = TEXTURE_REPEAT_ENABLED
 	_frame.z_index = 1
@@ -89,6 +97,21 @@ func _fit() -> void:
 	_frame.queue_redraw()
 
 
+## A portrait lens: whoever is talking is sharp and the room behind is not.
+func _open_lens() -> void:
+	if film.rolling:
+		return
+	var on: bool = activity.depth > 0.0 and Party.settings.tilt
+	camera.attributes = _portrait if on else null
+	if not on:
+		return
+	var away := (_focus - camera.position).dot(-camera.basis.z)
+	_portrait.dof_blur_far_enabled = true
+	_portrait.dof_blur_far_distance = away + 0.6
+	_portrait.dof_blur_far_transition = 1.6
+	_portrait.dof_blur_amount = 0.16 * activity.depth
+
+
 func _crop() -> void:
 	if zoom <= 1.001:
 		camera.set_perspective(LENS, 0.05, 90.0)
@@ -109,10 +132,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if not activity:
 		return
+	light.reach(camera, activity.middle, maxf(activity.area().size.x, activity.area().size.y))
 	_focus = _focus.lerp(activity.focus_point(), 1.0 - exp(-4.0 * delta))
 	_tilt_look.set_shader_parameter(&"focus", camera.unproject_position(_focus).y / _port.size.y)
 	_sharp = lerpf(_sharp, activity.sharp, 1.0 - exp(-4.0 * delta))
 	_tilt_look.set_shader_parameter(&"sharp_half_height", _sharp + (zoom - 1.0) * 0.5) # Up close, work anywhere on screen.
+	_open_lens()
 	for tag: FeltPatch in _tags:
 		var spot := to_screen(_tags[tag])
 		tag.position = (spot - Vector2(tag.size.x / 2.0, tag.size.y)).round()
@@ -195,6 +220,12 @@ func _gui_input(event: InputEvent) -> void:
 			activity.press(event.position)
 		else:
 			activity.release(event.position)
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		accept_event()
+		activity.wheel(1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0)
+	elif event is InputEventPanGesture:
+		accept_event()
+		activity.wheel(event.delta.y)
 	elif event is InputEventMouseMotion:
 		activity.drag(event.position)
 
@@ -271,25 +302,3 @@ func _matching(from: FeltShape, to: FeltShape, along: float) -> float:
 		s -= lengths[0][i]
 		done += lengths[1][i]
 	return done
-
-
-func _build_light() -> void:
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, -38, 0)
-	sun.light_color = Color("fff0d8")
-	sun.light_energy = 1.0
-	sun.shadow_enabled = true
-	sun.shadow_blur = 2.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 40.0
-	world.add_child(sun)
-	var surroundings := Environment.new()
-	surroundings.background_mode = Environment.BG_COLOR
-	surroundings.background_color = Color("caa27c")
-	surroundings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	surroundings.ambient_light_color = Color("d9d3e6")
-	surroundings.ambient_light_energy = 0.30
-	surroundings.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var holder := WorldEnvironment.new()
-	holder.environment = surroundings
-	world.add_child(holder)

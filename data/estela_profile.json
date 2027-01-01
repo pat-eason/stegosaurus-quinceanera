@@ -1,0 +1,131 @@
+{
+ "_about": "Estela's social profile, the first screen of her stage. Everything under 'player_sees' is on screen. Everything under 'hidden' is for the team: the player should work it out from the posts, then confirm it in the interviews. Wishes match estela-cast.json: big gown, Abuelo's records, marigolds, a ribbon on her tail. In every post her words say one thing and her tail says another.",
+ "status": "Text, handles and photos final. App theme (Extinctagram) to come.",
+ "player_sees": {
+  "name": "Estela",
+  "handle": "estela.sorry",
+  "species": "Stegosaurus",
+  "photo": "estela.jpg",
+  "avatar": "estela-face.jpg",
+  "photo_alt": "Estela's mirror selfie. Behind her, her tail has grabbed a pink ribbon and won't let go.",
+  "bio": [
+   "almost 15!! sorry in advance",
+   "if my tail is in this photo no it isn’t"
+  ],
+  "counts": [
+   [
+    "4,087",
+    "apologies"
+   ],
+   [
+    "1",
+    "purse (has a snack in it)"
+   ],
+   [
+    "0",
+    "lamps left"
+   ]
+  ],
+  "posts": [
+   {
+    "id": "selfie",
+    "photo": "estela.jpg",
+    "caption": "Took 40 of these. Said sorry to the mirror after every one.",
+    "comments": [
+     [
+      "maya.has.tape",
+      "the TAIL. it’s holding something"
+     ],
+     [
+      "estela.sorry",
+      "what tail"
+     ]
+    ],
+    "stomps": 212,
+    "when": "an era ago"
+   },
+   {
+    "id": "dress",
+    "photo": "estela-post-dress.jpg",
+    "photo_note": "The big gown on its hanger. Estela stands behind it looking away, with her tail curling out from behind the skirt.",
+    "caption": "any dress is fine!! the small one’s easier for everybody",
+    "comments": [
+     [
+      "mama.with.pins",
+      "Which one is your tail holding, mija"
+     ],
+     [
+      "mama.with.pins",
+      "Never mind. I already made the big one."
+     ]
+    ],
+    "stomps": 188,
+    "when": "2 eras ago"
+   },
+   {
+    "id": "music",
+    "photo": "estela-post-music.jpg",
+    "photo_note": "Abuelo's record player, with her tail leaning in to listen.",
+    "caption": "a DJ is fine! everyone likes a DJ",
+    "comments": [
+     [
+      "memo.how.do.i.search",
+      "That is my record player."
+     ],
+     [
+      "memo.how.do.i.search",
+      "It’s a regular photo."
+     ],
+     [
+      "maya.has.tape",
+      "he said REGULAR. frame this"
+     ]
+    ],
+    "stomps": 97,
+    "when": "2 eras ago"
+   },
+   {
+    "id": "flowers",
+    "photo": "estela-post-flowers.jpg",
+    "photo_note": "Paper marigolds, with her eyes peeking over them.",
+    "caption": "we can skip flowers, Chuy’s nose comes first. just looking at these. from here. for an hour",
+    "comments": [
+     [
+      "a.chuy",
+      "ah… ah… CHUY"
+     ],
+     [
+      "a.chuy",
+      "it’s a PHOTO how"
+     ]
+    ],
+    "stomps": 143,
+    "when": "3 eras ago"
+   }
+  ]
+ },
+ "hidden": {
+  "personality": "All heart and no brakes. Estela knocks things over, then apologizes to the furniture. She gives up whatever she wants the second somebody frowns, so don’t listen to her words. Watch her tail. It can’t lie.",
+  "wants": "A twirl everyone will remember. Two, if nobody minds.",
+  "secret": "She’s ashamed of her tail and tucks it out of photos. What she’d love, and will never ask for, is a ribbon on it.",
+  "her_person": "Abuelo. She learned to dance standing on his feet.",
+  "clues": {
+   "selfie": "ribbon on her tail",
+   "dress": "gown",
+   "music": "records",
+   "flowers": "marigolds she can see from her mark"
+  }
+ },
+ "handles": {
+  "estela": "estela.sorry",
+  "mama": "mama.with.pins",
+  "maya": "maya.has.tape",
+  "abuelo": "memo.how.do.i.search",
+  "primo": "a.chuy"
+ },
+ "ending_photo": {
+  "photo": "estela-tail.jpg",
+  "note": "Not part of the profile. Last post of the stage's feed when the ribbon is found: same mirror and pose, tail in a bow, lamp mended."
+ },
+ "app": "extinctagram"
+}

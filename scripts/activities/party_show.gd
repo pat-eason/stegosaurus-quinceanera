@@ -78,6 +78,11 @@ func _perform() -> void:
 		_: await _party(take)
 
 
+## Something worth a photo is happening right now.
+func _caught(_moment: StringName) -> void:
+	pass
+
+
 func _wrap() -> void:
 	_thought.visible = true
 	stage().film.finish()
@@ -103,7 +108,7 @@ func _in_the_way(except: Array) -> Array:
 ## A close-up that creeps in on somebody's face.
 func _close_up(who: Node3D, wanted: Vector3, far := Vector2(2.1, 1.7), lens := Vector2(28, 28), seconds := 1.2, height := 0.82) -> void:
 	var face := who.position + Vector3(0, height, 0)
-	var eye := stage().film.stand(face, far.x, face.y + 0.12, wanted, [face], _in_the_way([who]), 3.0)
+	var eye := stage().film.stand(face, far.x, face.y + 0.12, wanted, [face], _in_the_way([who]), 1.6)
 	stage().film.shot(func(t: float) -> Vector3: return face + (eye - face) * lerpf(1.0, far.y / far.x, t),
 		func(_t: float) -> Vector3: return face, lens, seconds)
 
@@ -171,6 +176,8 @@ func stop() -> void:
 				primo.soaked = false
 				primo.hanging = false
 				primo.sneeze = 0.0
+				primo.sniff = 0.0
+				primo.hat_lift = 0.0
 		else:
 			node.regrow()
 			node.visible = true
@@ -427,7 +434,7 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 		_bowl.screen_off(false)
 		var top := _bowl.position + Vector3(0, 0.78, 0)
 		var eye := film.stand(top, 3.3, 1.12, Vector3(0.1, 0, 1), [top], _in_the_way([_bowl, guest]))
-		film.shot(func(t: float) -> Vector3: return eye.lerp(top, 0.22 * t), func(t: float) -> Vector3: return top + Vector3(0, 0.22 * smoothstep(0.45, 0.6, t), 0), Vector2(27, 33), 4.4)
+		film.shot(func(t: float) -> Vector3: return eye.lerp(top, 0.22 * t), func(t: float) -> Vector3: return top + Vector3(0, 0.30 * smoothstep(0.45, 0.6, t), 0), Vector2(27, 33), 4.4)
 	_bowl.bubble()
 	Sounds.play(&"blub")
 	if not await _beat(0.95 if filmed else 0.65, take):
@@ -446,12 +453,19 @@ func _fly_to_punch(guest: Guest, take: int) -> void:
 	else: # Goes straight back to knitting, or polishing. In the punch.
 		guest.feel(Puppet.Mood.WAITING)
 	_bowl.splash(0.12)
+	_caught.call_deferred(&"punch")
 	Sounds.play(&"pop", 0.7)
 	_tween(guest).tween_property(guest, "position", seat, _secs(0.24)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if not await _beat(1.0 if filmed else 0.64, take):
 		return
 	if guest.puppet() is Primo:
-		(guest.puppet() as Primo).blink()
+		var primo := guest.puppet() as Primo
+		primo.blink()
+		if filmed:
+			# The duck rides his cap through a stifled sneeze.
+			var hop_hat := _tween(primo)
+			hop_hat.tween_property(primo, "hat_lift", 0.235, _secs(0.19)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			hop_hat.tween_property(primo, "hat_lift", 0.0, _secs(0.32)).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	if not await _beat(0.9 if filmed else 0.35, take):
 		return
 	if filmed:
@@ -480,16 +494,20 @@ func _hang(guest: Guest, facing: Basis, way: Vector3, arc: Callable, take: int) 
 	var side := Vector3(way.z, 0, -way.x)
 	if side.z < 0.0:
 		side = -side
-	var middle := top + HIPS + Vector3(0, 0.1, 0)
+	var middle := top + HIPS + Vector3(0, 0.18 if guest != _nodes.get(&"cousins") else -0.2, 0)
 	var eye := middle + (side + way * 0.25).normalized() * 3.0
 	guest.transform = Transform3D(Basis.looking_at(Vector3(eye.x - top.x, 0, eye.z - top.z).normalized()), top)
 	film.speed(1.0)
 	Sounds.hush()
-	film.shot(func(t: float) -> Vector3: return eye.lerp(middle, 0.16 * t), func(_t: float) -> Vector3: return middle, Vector2(27, 27), 1.7)
+	film.shot(func(t: float) -> Vector3: return eye.lerp(middle, 0.08 * t), func(_t: float) -> Vector3: return middle, Vector2(27, 27), 1.7)
 	var primo := guest.puppet() as Primo
 	if primo:
 		primo.hanging = true
+		var sniff := _tween(primo)
+		sniff.tween_property(primo, "sniff", 1.0, _secs(0.17)).set_delay(_secs(0.43)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		sniff.tween_property(primo, "sniff", 0.0, _secs(0.21)).set_delay(_secs(0.36)).set_trans(Tween.TRANS_SINE)
 	# At us. Down. At us again.
+	_caught(&"flight")
 	for look: Array in [[eye, 0.55], [top - Vector3(0, 2.0, 0) + (eye - top).normalized() * 0.6, 0.5], [eye, 0.6]]:
 		guest.look_at_point(look[0])
 		if not await _beat(look[1], take):

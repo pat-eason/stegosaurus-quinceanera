@@ -45,17 +45,42 @@ func show_wish(wish: String, met: bool) -> void:
 			var near := wish == "near:stripes"
 			_balloon(-.102 if near else -.202,near)
 			_dress(.099 if near else .193)
+	const THINGS := {"seat": "party_chair", "near:food": "pan_dulce", "near:balloons": "balloons", "far:music": "jukebox"}
+	if wish == "alone": # Somebody sound asleep, with room on both sides.
+		_face(0.0)
+		for i in 3:
+			_dot(.11+i*.05,.05+i*.045,.1,.022+i*.004,.008,INK,18)
+			_dot(.11+i*.05,.035+i*.045,.1,.008,.02,INK,-40)
+		for s in [-1,1]:
+			_dot(s*.235,-.03,.08,.045,.012,INK)
+			_dot(s*.262,-.012,.08,.022,.009,INK,s*-45)
+			_dot(s*.262,-.048,.08,.022,.009,INK,s*45)
+	elif wish == "cake": # What nobody small may see.
+		for s in [-1,1]:
+			_dot(-.17+s*.05,.02,.08,.042,.05,"ffffff")
+			_dot(-.16+s*.05,.02,.105,.02,.026,INK)
+		_dot(-.17,.02,.125,.13,.014,"c92f72",-32)
+	elif THINGS.has(wish) or wish == "far:garland":
+		_face(.15 if not wish.begins_with("far:") else .2)
 	if wish.begins_with("far:"):
 		for s in [-1,1]:
 			for y in [-1,1]:
 				_dot(s*.064,y*.025,.087,.015,.047,INK,s*y*46)
 	Felt.merge(_art)
-	if wish.ends_with(":flowers"):
+	if THINGS.has(wish):
+		var family := Things.family_of(THINGS[wish])
+		var piece := Things.make(family,THINGS[wish],0)
+		_art.add_child(piece)
+		var size: Vector3 = Things.facts(family,THINGS[wish]).size
+		piece.scale = Vector3.ONE*.26/maxf(size.x,size.y)
+		piece.position = Vector3(-.15,-.02-size.y*piece.scale.x*.5,.12)
+		piece.rotation.y = -.35
+	if wish.ends_with(":flowers") or wish == "far:garland":
 		var flowers := FlowerVase.new()
 		_art.add_child(flowers)
 		flowers.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*.43),Vector3(-.203,-.124,.107))
 		flowers.set_process(false)
-	elif wish.ends_with(":cake"):
+	elif wish == "cake" or wish.ends_with(":cake"):
 		var cake := Cake.new()
 		_art.add_child(cake)
 		cake.position = Vector3(.078,-.154,.081)

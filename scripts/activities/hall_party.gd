@@ -243,7 +243,7 @@ func _welcome() -> void:
 	add_child(_bowl)
 	_bowl.position = Vector3(-3.0, -0.1, 3.95)
 	Sounds.party(true)
-	_open_doors(1.35)
+	open_doors(1.35)
 	Sounds.play(&"fold", 0.7)
 	if not await _beat(0.6, take):
 		return
@@ -298,15 +298,6 @@ func _before_and_after(take: int) -> void:
 		_cards.clear()
 
 
-func _open_doors(angle: float) -> void:
-	for thing in things:
-		if thing.kind == "door":
-			for side: Array in [["left", 1.0], ["right", -1.0]]:
-				var leaf := _nodes[thing.id].find_child(side[0], true, false) as Node3D
-				if leaf:
-					leaf.create_tween().tween_property(leaf, "rotation:y", -angle * side[1], 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-
-
 ## Something they love that nobody has talked about yet, or anything the player
 ## put up, or nothing at all. Returns [the thing or null, what they say].
 func _favorite(who: StringName, spoken: Array) -> Array:
@@ -314,7 +305,7 @@ func _favorite(who: StringName, spoken: Array) -> Array:
 		for kind: String in LOVES[who]:
 			for thing in things:
 				var from_player: bool = thing.family == "decor"
-				if thing.kind == kind and from_player == wants_new and thing.id not in spoken and (from_player or _dusty[thing.id].done if _dusty.has(thing.id) else true):
+				if thing.kind == kind and from_player == wants_new and thing.id not in spoken and (from_player or not _still_dusty(thing.id)):
 					return [thing, LOVES[who][kind]]
 	var left := decorations().filter(func(thing: Dictionary) -> bool: return thing.id not in spoken)
 	if not left.is_empty():
@@ -536,7 +527,7 @@ func _skip() -> void:
 		add_child(_bowl)
 		_bowl.position = Vector3(-3.0, -0.1, 3.95)
 	Sounds.party(true)
-	_open_doors(1.35)
+	open_doors(1.35)
 	var spot := _dance_spot()
 	if not _estela:
 		_estela = dressed_estela()
@@ -569,7 +560,7 @@ func _send_home() -> void:
 	_estela = null
 	_bowl = null
 	_finale = false
-	_open_doors(0.0)
+	open_doors(0.0)
 	Sounds.party(false)
 	game.quiet()
 	_frame_hall()

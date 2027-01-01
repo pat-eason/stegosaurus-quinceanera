@@ -1,0 +1,21 @@
+{
+  "note": "Approved look, 2026-12-31. text is the color for words on top of that color.",
+  "extinctagram": {
+    "brand": {"hex": "#ff4b2e", "text": "#161311"}, "mark_on_brand": "#fff8f0",
+    "page": {"hex": "#ffffff", "text": "#161311"}, "quiet": {"hex": "#f3efec", "text": "#161311"},
+    "secondary_text": "#6f6863", "line": "#eee7e2",
+    "font_name": "Outfit 600", "font_text": "Outfit 400 and 600"
+  },
+  "facebones": {
+    "brand": {"hex": "#2a47b8", "text": "#fbf3e2"}, "mark_on_brand": "#fbf3e2",
+    "page": {"hex": "#eceef5", "text": "#171b2e"}, "quiet": {"hex": "#ffffff", "text": "#171b2e"},
+    "secondary_text": "#5c6382", "line": "#e4e7f1",
+    "font_name": "Bricolage Grotesque 800", "font_text": "Onest 400 and 600"
+  },
+  "triceratok": {
+    "brand": {"hex": "#c9f23b", "text": "#101511"}, "mark_on_brand": "#101511",
+    "page": {"hex": "#101511", "text": "#ffffff"}, "quiet": {"hex": "#252c26", "text": "#ffffff"},
+    "secondary_text": "#b4bcb5", "line": "#323a33",
+    "font_name": "Unbounded 800", "font_text": "Figtree 400 and 600"
+  }
+}

@@ -165,3 +165,21 @@ save("quack", [math.copysign(abs(v) ** 0.5, v) * math.sin(math.pi * min(1, i / (
 # A dry straw swish, and a soft squeak of cloth on glass.
 save("sweep", [v * math.sin(math.pi * min(1, i / (0.22 * RATE))) ** 1.5 * (0.75 + 0.25 * math.sin(i / 60)) for i, v in enumerate(noise(0.22, 0.42))], 0.42)
 save("polish", mix(([v * math.sin(math.pi * min(1, i / (0.2 * RATE))) for i, v in enumerate(noise(0.2, 0.2))], 0, 1), (sweep(0.16, 900, 1250, 14), 0.03, 0.10)), 0.32)
+
+# Cleaning: a wet mop, a wrung mop, a spray bottle, and a small brave motor that loops.
+save("slosh", mix(([v * math.sin(math.pi * min(1, i / (0.3 * RATE))) ** 2 for i, v in enumerate(noise(0.3, 0.16))], 0, 1.4), (sweep(0.14, 420, 760, 18), 0.05, 0.12)), 0.42)
+save("squeeze", mix(([v * math.exp(-i / RATE * 9) for i, v in enumerate(noise(0.45, 0.25))], 0.05, 0.9), (sweep(0.3, 620, 980, 9, 60), 0, 0.3), *[(sweep(0.1, 700 + 90 * i, 1300, 30), 0.26 + i * 0.075, 0.28) for i in range(4)]), 0.5)
+save("spritz", [v * min(1, i / 200) * math.exp(-i / RATE * 16) for i, v in enumerate(noise(0.2, 0.8))], 0.36)
+
+
+def motor(seconds):
+    """Whole turns only, and noise that ends where it begins, so it can loop."""
+    n = int(seconds * RATE)
+    air = noise(seconds + 0.1, 0.22)
+    lap = int(0.1 * RATE)
+    air = [air[i] * min(1, i / lap) + (air[n + i] * (1 - i / lap) if i < lap else 0) for i in range(n)]
+    hum_at = lambda i, turns, loud: loud * math.sin(math.tau * turns * i / n)
+    return [hum_at(i, 60, .5) + hum_at(i, 120, .32) + hum_at(i, 181, .16) + hum_at(i, 300, .07) + air[i] * 1.1 for i in range(n)]
+
+
+save("motor", motor(0.5), 0.4)

@@ -8,6 +8,7 @@ uniform vec3 belly_color : source_color = vec3(0.85, 0.8, 0.62);
 uniform vec3 spot_color : source_color = vec3(0.2, 0.32, 0.22);
 uniform vec3 thread_color : source_color = vec3(0.95, 0.9, 0.75);
 uniform sampler2D fibers : repeat_enable, filter_linear_mipmap;
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap, hint_default_black;
 uniform float fiber_scale = 1.7;
 uniform bool soft_wool = false;
 uniform float layer : hint_range(0.0, 1.0) = 0.0;
@@ -119,6 +120,50 @@ vec3 decorate(vec2 p, vec3 ground) {
 	return ground;
 }
 
+// A bump that is only there near an edge.
+float ridge(float d, float half_width) {
+	return exp(-d * d / (half_width * half_width));
+}
+
+// Shapes are cut from a second piece of felt and sewn on: which way their
+// edges slope (xy), and how dark the crease beside them is (z).
+vec3 sewn_on(vec2 p) {
+	float fade = 1.0 - smoothstep(0.03, 0.12, max(fwidth(p.x), fwidth(p.y)));
+	if (fade <= 0.0) return vec3(0.0);
+	if (pattern == 2 || pattern == 3) {
+		vec2 cell = floor(p);
+		if (pattern == 2) p.x += 0.5 * mod(cell.y, 2.0);
+		vec2 q = fract(p) - 0.5;
+		float rim = 0.23;
+		if (pattern == 3) {
+			float turn = fract(sin(dot(cell, vec2(12.9, 78.2))) * 43758.5);
+			q += (vec2(turn, fract(turn * 7.0)) - 0.5) * 0.25;
+			rim = 0.26 + 0.09 * cos(atan(q.y, q.x) * 5.0 + turn * 6.28);
+		}
+		float r = length(q);
+		vec2 out_way = q / max(r, 0.001);
+		return vec3(-out_way * ridge(r - rim, 0.035), 0.55 * ridge(r - rim - 0.03, 0.03)) * fade;
+	}
+	if (pattern == 7 || pattern == 1) {
+		float f = fract(p.x);
+		float up = ridge(f - 0.5, 0.03);
+		float down = ridge(min(f, 1.0 - f), 0.03);
+		if (pattern == 7) return vec3(up - down, 0.0, 0.5 * (ridge(f - 0.47, 0.025) + ridge(min(f - 0.03 + step(f, 0.5), 1.03 - f), 0.025) * 0.6)) * fade;
+	}
+	return vec3(0.0);
+}
+
+// Triplanar slopes of the wool itself.
+vec3 wool_slope(float scale) {
+	vec3 w = local_normal * local_normal;
+	w *= w;
+	w /= max(w.x + w.y + w.z, 0.0001);
+	vec2 x = texture(relief, local_pos.zy * scale).rg - 0.502;
+	vec2 y = texture(relief, local_pos.xz * scale).rg - 0.502;
+	vec2 z = texture(relief, local_pos.xy * scale).rg - 0.502;
+	return vec3(0.0, x.y, x.x) * w.x + vec3(y.x, 0.0, y.y) * w.y + vec3(z.xy, 0.0) * w.z;
+}
+
 vec4 sample_fibers(vec2 uv, float scale) {
 	if (body_pattern) {
 		return texture(fibers, uv * vec2(2.2, 1.6) * scale);
@@ -131,7 +176,15 @@ vec4 sample_fibers(vec2 uv, float scale) {
 		+ texture(fibers, local_pos.xy * scale) * w.z;
 }
 
+// Wool never takes a dye as bright as paper does.
+vec3 dyed(vec3 c) {
+	float plain = dot(c, vec3(0.30, 0.57, 0.13));
+	return mix(vec3(plain), c, 0.86) * vec3(1.0, 0.985, 0.94);
+}
+
 void fragment() {
+	vec3 slope = vec3(0.0);
+	float crease = 0.0;
 	vec4 coarse = sample_fibers(UV, fiber_scale);
 	vec3 base = painted ? mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb)) : color;
 	if (body_pattern) {
@@ -153,6 +206,12 @@ void fragment() {
 		if (pattern_on_uv) flat_pos = UV;
 		vec2 cloth = pattern == 5 ? vec2(UV.x, UV.y * pattern_scale) : flat_pos * pattern_scale;
 		base = decorate(cloth, base);
+		if (!pattern_on_uv) {
+			vec3 sewn = sewn_on(cloth);
+			crease = sewn.z;
+			slope = n.y > max(n.x, n.z) ? vec3(sewn.x, 0.0, sewn.y) : (n.x > n.z ? vec3(0.0, sewn.y, sewn.x) : vec3(sewn.xy, 0.0));
+			slope *= 0.75;
+		}
 	}
 	if (layer > 0.0) {
 		// Each shell keeps only the longer hairs, so the outline looks fuzzy.
@@ -161,12 +220,20 @@ void fragment() {
 			discard;
 		}
 	}
+	base = dyed(base);
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	if (soft_wool) {
 		float wool = 0.98 + (coarse.r - 0.5) * 0.70 + (coarse.g - 0.5) * 0.29;
 		ALBEDO = base * wool * (1.0 + rim * 0.20 + 0.2 * layer);
 	} else {
-		ALBEDO = base * (0.60 + 0.76 * coarse.r) * (1.0 + 0.2 * layer) + base * rim * 0.28;
+		// Curled fibers at two sizes, like the wool on the birthday girls.
+		float fine = sample_fibers(UV, fiber_scale * 2.3).r;
+		float hair = (coarse.r - 0.5) + (fine - 0.5) * 0.8;
+		ALBEDO = base * max(0.98 + 0.85 * hair, 0.0) * (1.0 + 0.2 * layer) * (1.0 - crease) + (base * 0.5 + 0.05) * rim * 0.5;
+		if (!rest_in_custom && !body_pattern) {
+			slope += wool_slope(fiber_scale) * 1.5;
+			NORMAL = normalize(NORMAL - mat3(VIEW_MATRIX) * (MODEL_NORMAL_MATRIX * slope));
+		}
 	}
 	ROUGHNESS = 1.0;
 }

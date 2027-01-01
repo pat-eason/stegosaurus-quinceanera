@@ -14,6 +14,7 @@ const FRESH := {
 	"seats": {},
 	"puzzle": 1, "places": {}, "taped": false, "solved": [],
 	"hall": {},
+	"run": {},
 }
 const SETTINGS := {
 	"tilt": true, "fuzz": 0, "poses": Pace.ON_TWOS, "clear": false, "calm": false, "sound": true, "prompts": -1, "fps": false,

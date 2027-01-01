@@ -33,6 +33,8 @@ void fragment() {
 	float lip = 1.0 - smoothstep(0.0, 0.025 + pixel, abs(joint - 0.036));
 	oak *= 1.0 + (0.17 * lip - 0.47 * groove) / (1.0 + pixel * 18.0);
 
+	// The lamp is over the play set, so the far table falls into shade.
+	oak *= mix(1.0, 0.42, smoothstep(4.0, 13.0, length(table)));
 	ALBEDO = oak;
 	ROUGHNESS = 0.8;
 }
