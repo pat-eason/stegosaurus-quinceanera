@@ -24,7 +24,7 @@ HINGE = A(*q(134, 513))
 w.bone("hips", "", q(500, 600)); w.bone("chest", "hips", q(330, 600)); w.bone("neck1", "chest", q(238, 606)); w.bone("neck2", "neck1", q(188, 570)); w.bone("head", "neck2", q(152, 528)); w.bone("jaw", "head", HINGE)
 w.bone("tail1", "hips", q(575, 590)); w.bone("tail2", "tail1", q(632, 590)); w.bone("tail3", "tail2", q(688, 588)); w.bone("tail4", "tail3", q(732, 580))
 for n, parent, x, y, side in (("leg_fl", "chest", 272, 672, -72), ("leg_fr", "chest", 272, 672, 72), ("leg_bl", "hips", 512, 620, -80), ("leg_br", "hips", 512, 620, 80)): w.bone(n, parent, q(x, y, side))
-EYE = [A(*q(112, 459, 40 * s)) for s in (-1, 1)]; EYE_R = 25.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
+EYE = [A(*q(114, 459, 40 * s)) for s in (-1, 1)]; EYE_R = 24.5 * K; EYE_WAY = [unit(A(0.10 * s, 0.0, -0.995)) for s in (-1, 1)]
 for s, n in ((-1, "l"), (1, "r")):
     c = EYE[(s + 1) // 2]
     w.bone("lid_" + n, "head", c); w.bone("under_" + n, "head", c)
@@ -47,7 +47,7 @@ class Loaf:
     def ray(self, along, angle):
         g = lambda a: np.interp(along, self.length, a); return np.stack([g(self.c[:, k]) for k in range(3)], 1), unit(A(0, -1, 0) * (np.cos(angle) * g(self.h))[:, None] + A(1, 0, 0) * (np.sin(angle) * g(self.w))[:, None])
 
-loaf = Loaf([(101, 519, 563, 34), (112, 492, 586, 42), (128, 478, 610, 46), (140, 455, 624, 50), (156, 429, 638, 60), (172, 433, 660, 67), (186, 452, 680, 72), (202, 479, 697, 77), (220, 500, 711, 82), (240, 508, 721, 90), (260, 500, 728, 99), (300, 463, 735, 108), (340, 432, 738, 117), (380, 404, 737, 122), (420, 393, 731, 124),
+loaf = Loaf([(101, 519, 563, 34), (112, 492, 586, 42), (128, 478, 610, 46), (140, 455, 624, 50), (156, 412, 638, 62), (172, 414, 660, 68), (186, 432, 680, 73), (202, 463, 697, 78), (220, 491, 711, 83), (240, 505, 721, 90), (260, 500, 728, 99), (300, 463, 735, 108), (340, 432, 738, 117), (380, 404, 737, 122), (420, 393, 731, 124),
              (460, 395, 720, 122), (500, 408, 701, 117), (540, 443, 680, 106), (580, 496, 657, 94), (620, 531, 642, 76), (660, 547, 630, 60), (700, 555, 616, 49), (740, 558, 599, 38), (765, 563, 587, 26), (778, 570, 579, 9)])
 at_x = lambda x: np.interp((np.asarray(x) - 392) * K, loaf.c[:, 2], loaf.length)
 panel = lambda s: interp(s, at_x((142, 158, 205, 275, 350, 420, 485, 540, 580, 615, 646, 660)), (1.35, 1.26, 1.05, 0.88, 0.76, 0.76, 0.77, 0.73, 0.61, 0.50, 0.34, 0.0))
@@ -81,7 +81,7 @@ morphs, blush, forehead = make_face(w, K, q, px, GREEN, JAW, MOUTH, TONGUE, STIT
 LASH = w.cloth(plain("291e19"))
 for i, (s, n) in enumerate(((-1, "l"), (1, "r"))):
     eyelids(w, EYE[i], EYE_WAY[i], EYE_R, n, GREEN, LASH)
-    way_ = np.array([(19, 413), (26, 411), (34, 412.5), (41, 416.5), (48, 422), (54, 428)], F)
+    way_ = np.array([(19, 419), (26, 415), (34, 415.5), (41, 419), (48, 424.5), (54, 431)], F)
     girth = np.array([6.1, 7.2, 7.5, 7.2, 6.5, 5.2]) * K
     at = forehead(way_[:, 0] * s, way_[:, 1])
     at[:, 1] += K; at[:, 2] = np.polyval(np.polyfit(way_[:, 0], at[:, 2], 2), way_[:, 0]) - 3.0 * K  # One clean arch over the dome.

@@ -36,18 +36,18 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
         [529, 543, 517,  23,  31,  91, 55],
         [523, 551, 515,  21,  35,  84, 61],
         [513, 557, 513,  24,  43,  81, 68],
-        [500, 561, 511,  32,  54,  84, 73],
-        [487, 563, 509,  42,  67,  93, 77],
-        [476, 564, 507,  55,  81, 104, 79],
-        [464, 565, 505,  69,  95, 116, 79],
-        [446, 566, 503,  82, 108, 126, 79],
-        [428, 567, 501,  95, 120, 135, 80],
-        [410, 566, 499, 113, 132, 145, 85],
-        [398, 563, 498, 138, 143, 155, 84],
-        [412, 558, 498, 162, 152, 163, 75],
-        [433, 552, 500, 176, 160, 170, 57],
-        [473, 542, 506, 186, 167, 176, 38],
-        [514, 516, 515, 180, 172, 177,  1],
+        [497, 562, 511,  29,  60,  86, 73],
+        [482, 565, 509,  40,  74,  95, 77],
+        [468, 566, 507,  54,  88, 105, 79],
+        [455, 567, 505,  68, 101, 116, 79],
+        [438, 568, 503,  82, 112, 126, 80],
+        [416, 568, 501,  96, 123, 135, 82],
+        [395, 566, 498, 114, 134, 146, 86],
+        [380, 563, 496, 138, 144, 157, 86],
+        [392, 558, 496, 164, 153, 166, 78],
+        [420, 552, 500, 183, 161, 174, 62],
+        [466, 542, 506, 194, 168, 181, 40],
+        [514, 516, 515, 186, 173, 180,  1],
     ], float)
     count = 112
     # Twice the radial resolution over the turn from lining to cheek.
@@ -187,9 +187,11 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     chin_pad = np.exp(-((r-10.8)/2.25)**2)*h*~top
     y -= 5*chin_pad
     side -= 5*chin_pad*u
+    # Round the chin from side to side, so it is a bowl and not a slab.
+    x += 11*np.exp(-((r-9.6)/2.6)**2)*~top*np.sqrt(h)*t**2
     # Measure the dimple on the sloping bulb before pushing it in.
     # The tint follows the floor of the hollow even when it foreshortens.
-    pit = np.sqrt(((np.abs(side)-22)/10.5)**2 + ((x-33)/12)**2 + ((y-496)/11)**2)
+    pit = np.sqrt(((np.abs(side)-22)/10.5)**2 + ((x-31)/12)**2 + ((y-494)/11)**2)
     relief = (8.5*np.exp(-pit**2)-2*np.exp(-((pit-1.23)/.54)**2))*top
     y += .55*relief
     x += .84*relief
@@ -263,8 +265,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     unfold = 14*dimple + 13*cap
     opened = move(rim - 2*bow + unfold + 13*jaw*h*~top + 10*wrap - 7*drop*smooth(r,6,9),
                   -turn*smile_arc + 2*lower_roll - 1.5*bow + corner_lift - upper*h**2
-                  + 5*chin_pad - 4*wrap + (37-6*smooth(r,6,10))*drop*(1-.65*t**2),
-                  -4*influence*u - 6*gather*u*h**2 + 5*chin_pad*u)
+                  + 5*chin_pad - 4*wrap + (34-4*smooth(r,6,10))*drop*(1-.25*t**4)*np.maximum(h,.05)**-.35,
+                  5*influence*u + 9*gather*u*t**2 + 5*chin_pad*u)
     # Let the lining climb the sides behind the tongue.
     lining = smooth(r,0,2)*smooth(r,5.5,2.2)
     wall = smooth(r,0,1)*smooth(r,3.4,1.4)*t**3
