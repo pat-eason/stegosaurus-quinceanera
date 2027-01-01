@@ -24,14 +24,16 @@ const KEYS := {
 	KEY_ENTER: &"confirm", KEY_KP_ENTER: &"confirm", KEY_SPACE: &"confirm",
 	KEY_ESCAPE: &"back", KEY_BACKSPACE: &"back", KEY_Z: &"undo", KEY_H: &"hint",
 	KEY_Q: &"prev", KEY_E: &"next", KEY_R: &"main", KEY_X: &"side", KEY_TAB: &"look", KEY_T: &"tool",
+	KEY_0: &"center", KEY_KP_0: &"center", KEY_HOME: &"center",
 }
 const BUTTONS := {
 	JOY_BUTTON_A: &"confirm", JOY_BUTTON_B: &"back", JOY_BUTTON_X: &"undo", JOY_BUTTON_Y: &"tool",
 	JOY_BUTTON_LEFT_SHOULDER: &"prev", JOY_BUTTON_RIGHT_SHOULDER: &"next",
-	JOY_BUTTON_START: &"menu", JOY_BUTTON_BACK: &"look",
+	JOY_BUTTON_RIGHT_STICK: &"center", JOY_BUTTON_START: &"menu", JOY_BUTTON_BACK: &"look",
 	JOY_BUTTON_DPAD_UP: &"up", JOY_BUTTON_DPAD_DOWN: &"down",
 	JOY_BUTTON_DPAD_LEFT: &"left", JOY_BUTTON_DPAD_RIGHT: &"right",
 }
+const LOOKS := {KEY_EQUAL: Vector2.UP, KEY_KP_ADD: Vector2.UP, KEY_MINUS: Vector2.DOWN, KEY_KP_SUBTRACT: Vector2.DOWN, KEY_COMMA: Vector2.LEFT, KEY_PERIOD: Vector2.RIGHT}
 const TRIGGERS := {JOY_AXIS_TRIGGER_RIGHT: &"main", JOY_AXIS_TRIGGER_LEFT: &"side"}
 ## PlayStation pads from before the DualSense, whose symbols are in color.
 const CLASSIC := [0x05c4, 0x09cc, 0x0ba0, 0x0268]
@@ -98,6 +100,22 @@ func leaning() -> Vector2:
 		for key: Key in KEYS:
 			if DIRECTIONS.has(KEYS[key]) and Input.is_physical_key_pressed(key):
 				way += Vector2(DIRECTIONS[KEYS[key]])
+	return way.limit_length()
+
+
+## Which way the player is looking: across turns the set, and up comes closer.
+func looking() -> Vector2:
+	var way := Vector2.ZERO
+	if uses_pad():
+		way = Vector2(Input.get_joy_axis(_pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(_pad, JOY_AXIS_RIGHT_Y))
+		if absf(way.y) < absf(way.x) * 0.45: # Nobody turns perfectly level.
+			way.y = 0.0
+		elif absf(way.x) < absf(way.y) * 0.45:
+			way.x = 0.0
+		way = Vector2.ZERO if way.length() < 0.2 else way * way.length()
+	for key: Key in LOOKS:
+		if Input.is_physical_key_pressed(key):
+			way += LOOKS[key]
 	return way.limit_length()
 
 
@@ -185,6 +203,10 @@ func _process(delta: float) -> void:
 func _tilt(event: InputEventJoypadMotion) -> void:
 	if TRIGGERS.has(event.axis):
 		_pull(event)
+		return
+	if event.axis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
+		if absf(event.axis_value) >= STICK_ON:
+			_use(family_of(event.device), event.device)
 		return
 	if event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
 		return

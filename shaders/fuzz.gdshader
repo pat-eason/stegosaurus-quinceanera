@@ -1,6 +1,7 @@
 shader_type spatial;
 // Thin shells of loose wool. Each tip bends further from its root.
 render_mode blend_mix, depth_draw_never, specular_disabled;
+#include "res://shaders/touch.gdshaderinc"
 
 uniform sampler2D color_map : source_color, filter_linear_mipmap;
 uniform sampler2D orm_map : hint_default_white, filter_linear_mipmap;
@@ -10,6 +11,7 @@ uniform float density = 450.0;
 
 void vertex() {
 	VERTEX += NORMAL * layer * long;
+	VERTEX = touched(VERTEX, NORMAL, MODEL_MATRIX);
 }
 
 void fragment() {

@@ -97,6 +97,18 @@ func _ready() -> void:
 			await get_tree().create_timer(0.8).timeout
 		elif step.begins_with("work"): # work, or work:40 strokes
 			await _work(_game.stage.activity, int(step.trim_prefix("work:")) if ":" in step else 999)
+		elif step.begins_with("look:"): # look:2.4,-20,1.5,0,-2 closer this many times, turned, onto a point
+			var to := step.trim_prefix("look:").split_floats(",")
+			var explore: Explore = _game.stage.explore
+			explore.home()
+			explore._near = to[0]
+			explore._turn = to[1]
+			explore._off = Vector3(to[2], to[3], to[4]) - explore._resting()
+		elif step.begins_with("stroke:"): # stroke:1.5,0.9,-2.5,2,0,0 from one point in the room to another, as a mouse
+			var to := step.trim_prefix("stroke:").split_floats(",")
+			for i in 31:
+				_game.stage.hand = _game.stage.to_screen(Vector3(to[0], to[1], to[2]).lerp(Vector3(to[3], to[4], to[5]), i / 30.0))
+				await get_tree().process_frame
 		elif step == "list": # What's left to do, while decorating.
 			_game.stage.activity.open_list()
 		elif step.begins_with("bubble:"): # bubble:vase, what can be done with the first one

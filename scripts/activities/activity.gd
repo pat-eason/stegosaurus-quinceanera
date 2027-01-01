@@ -171,6 +171,26 @@ func release(_at: Vector2) -> void:
 	pass
 
 
+## The part of the room that can be looked at up close. Empty keeps the camera still.
+func explorable() -> AABB:
+	return AABB()
+
+
+## What's under a point on the screen, in the room.
+func point_at(at: Vector2) -> Vector3:
+	return stage().to_table(at)
+
+
+## Something is being carried or sewn right now, so the view should keep still.
+func busy() -> bool:
+	return false
+
+
+## Something else is happening with the hand, so nothing it began goes on.
+func let_go() -> void:
+	pass
+
+
 ## The mouse wheel or a trackpad. Down is positive.
 func wheel(_by: float) -> void:
 	pass

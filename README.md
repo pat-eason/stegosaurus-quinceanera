@@ -36,6 +36,8 @@ The prompts on screen follow whatever was used last. **Settings > Button prompts
 | | Mouse or touch | Keyboard | Xbox | PlayStation | Nintendo |
 |---|---|---|---|---|---|
 | Move | point, drag | arrows or WASD | left stick or D-pad | left stick or D-pad | left stick or D-pad |
+| Come closer, turn | wheel, right-drag; on touch pinch, twist | + and -, comma and period | right stick | right stick | right stick |
+| See the whole room | the button under the menu | 0 | right stick click | right stick click | right stick click |
 | Yes, pick up, sew | click or tap | Enter or Space | A | Cross | A |
 | Copy, put away, turn | hold, or right-click | hold Enter | hold A | hold Cross | hold A |
 | Back | tap elsewhere | Esc | B | Circle | B |
@@ -102,6 +104,7 @@ godot --headless --path . res://tests/play_placement.tscn -- --no-save --with=mo
 
 # Sweeps, decorates and throws the party in the hall. Takes the same devices.
 godot --headless --path . res://tests/play_hall.tscn -- --no-save --with=mouse
+godot --headless --path . res://tests/play_look.tscn -- --no-save --with=mouse
 
 # Checks the listed answers and disasters of all 16 placement puzzles.
 godot --headless --path . --script res://tests/test_placement.gd

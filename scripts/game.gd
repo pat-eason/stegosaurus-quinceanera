@@ -57,6 +57,9 @@ var _speed: Label
 var _modal: Control
 var _focus_before: Control
 var _main_words: Array = []
+var _whole := FeltButton.disc(Corners.new(), "See the whole room", 44.0)
+var _closer := HBoxContainer.new() # What the camera does, for pads and keys.
+var _camera_says := ""
 var _side_words: Array = []
 var _changing := false
 var _tray_room := Vector2.ZERO
@@ -67,7 +70,7 @@ func _ready() -> void:
 	theme = Theme.new()
 	_size_for_device()
 	stage.world.add_child(CraftTable.new())
-	for child: Control in [_quilt, stage, _tray, _wishes, _first, _side, _main, _back, _heading, _undo, _hint, _settings, _menu, _pills, _talk]:
+	for child: Control in [_quilt, stage, _tray, _wishes, _first, _side, _main, _back, _heading, _undo, _hint, _settings, _menu, _whole, _closer, _pills, _talk]:
 		add_child(child)
 	for button: FeltButton in [_back, _undo, _hint, _settings, _main, _side]:
 		button.z_index = 2 # Above the stage's felt frame.
@@ -76,6 +79,10 @@ func _ready() -> void:
 	_talk.pressed.connect(quiet)
 	_menu.custom_minimum_size = Vector2.ONE * (48.0 if Cloth.compact else 44.0)
 	_menu.pressed.connect(open_menu)
+	_whole.custom_minimum_size = _menu.custom_minimum_size
+	_whole.focus_mode = FOCUS_NONE # Pads and keys have a button for it.
+	_whole.visible = false
+	_whole.pressed.connect(stage.explore.home)
 	_wishes.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_back.pressed.connect(go_back)
 	_undo.pressed.connect(func() -> void: stage.activity.undo())
@@ -119,6 +126,7 @@ func _process(delta: float) -> void:
 			_talk_left -= delta
 			if _talk_left <= 0.0:
 				quiet()
+	_show_camera()
 	if stage.activity and get_window().has_focus():
 		PlayLog.spend(stage.activity.job(), delta)
 	if _speed.visible:
@@ -353,6 +361,27 @@ func _show_prompts() -> void:
 		for prompt: Array in list:
 			_pills.add_child(Pill.new(prompt[0] if prompt[0] is Array else [prompt[0]], prompt[1]))
 	_layout_buttons.call_deferred()
+
+
+## A way back to the whole room, only when there's somewhere to come back from.
+func _show_camera() -> void:
+	var can := stage.explore.allowed() and not _modal and not watching
+	var away := can and stage.explore.away()
+	_whole.visible = away and not Controls.steers()
+	_closer.visible = can and Controls.steers()
+	var says := "%s %d %s" % [away, Controls.family, Controls.classic]
+	if says != _camera_says:
+		_camera_says = says
+		for old in _closer.get_children():
+			_closer.remove_child(old)
+			old.queue_free()
+		_closer.add_child(Pill.new([&"center"], "Whole room") if away else Pill.new([&"camera"], "Look closer"))
+	var edge := _margins()
+	var top := _menu.position.y + _menu.size.y + 12.0 if _menu.visible else edge.y
+	_whole.size = _whole.custom_minimum_size
+	_whole.position = Vector2(_menu.position.x, top)
+	_closer.size = _closer.get_combined_minimum_size()
+	_closer.position = Vector2(size.x - edge.z - _closer.size.x, top)
 
 
 func _show_wishes() -> void:
@@ -601,6 +630,7 @@ func _acted(action: StringName) -> void:
 		&"tool":
 			if not stage.activity.tool() and part != &"title" and not watching:
 				ask_abuela()
+		&"center": stage.explore.home()
 		&"prev": stage.activity.turn(-1)
 		&"next": stage.activity.turn(1)
 		&"side":
@@ -886,6 +916,19 @@ func _ask_start_over() -> void:
 			close_modal()
 			go(&"title"))
 		row.add_child(fresh))
+
+
+## The four corners of a room, for seeing all of it.
+class Corners extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(16, 16) * (1.15 if Cloth.compact else 1.0)
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var by := custom_minimum_size.x / 16.0
+		for way: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var tip := Vector2(8, 8) + way * 6.0
+			draw_polyline(PackedVector2Array([(tip - Vector2(way.x * 4.5, 0)) * by, tip * by, (tip - Vector2(0, way.y * 4.5)) * by]), Cloth.color(&"words"), 2.4 * by, true)
 
 
 ## Three short lines, the picture everybody knows for a menu.

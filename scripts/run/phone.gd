@@ -307,9 +307,16 @@ static func _on_extinctagram(of: Dictionary, wide: float) -> Control:
 	top.add_child(Portraits.Face.new(of.by, 32.0 if Cloth.compact else 44.0, APP))
 	top.add_child(_names(APP, Apps.account(of.by)))
 	top.add_child(Apps.icon(APP, "more", 24, ink))
-	column.add_child(_inset(top))
-	if of.get("photo"): # Square, and all the way to the edges.
-		column.add_child(_photo(of.photo, wide))
+	if of.get("under_profile", false): # Her name is already right above, so there's room for her face.
+		top.free()
+		var lower := AtlasTexture.new()
+		lower.atlas = of.photo
+		lower.region = Rect2(Vector2(0, 0.27) * of.photo.get_size(), Vector2(1, 0.73) * of.photo.get_size())
+		column.add_child(_photo(lower, wide * 0.73))
+	else:
+		column.add_child(_inset(top))
+		if of.get("photo"): # Square, and all the way to the edges.
+			column.add_child(_photo(of.photo, wide))
 	var under := Cloth.column(7)
 	var count := Cloth.row(8)
 	count.add_child(Apps.icon(APP, "stomped", 28))

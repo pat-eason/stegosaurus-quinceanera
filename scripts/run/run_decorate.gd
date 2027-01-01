@@ -520,6 +520,17 @@ func release(at: Vector2) -> void:
 
 ## With a button held instead of a finger: let go and it's one patch, move and
 ## it's a line of them.
+func let_go() -> void:
+	_about_to = false
+	if _painting:
+		_stop_painting()
+	super()
+
+
+func busy() -> bool:
+	return super() or _painting
+
+
 func _sew_or_wait() -> void:
 	if not _steering or not (_about_to or _painting):
 		return

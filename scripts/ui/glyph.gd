@@ -14,7 +14,7 @@ const CLASSIC := {"south": "#86b0f7", "east": "#ff6d72", "west": "#f094cf", "nor
 const NINTENDO := {"south": "B", "east": "A", "west": "Y", "north": "X"}
 const KEYS := {
 	&"confirm": "Enter", &"back": "Esc", &"undo": "Z", &"hint": "H", &"prev": "Q", &"next": "E", &"tool": "T",
-	&"main": "R", &"side": "X", &"look": "Tab", &"menu": "Esc", &"move": "Arrows",
+	&"main": "R", &"side": "X", &"look": "Tab", &"menu": "Esc", &"move": "Arrows", &"camera": "+ –", &"center": "0",
 }
 const PLACES := {
 	&"confirm": "south", &"back": "east", &"undo": "west", &"tool": "north", &"hint": "north", &"prev": "lb", &"next": "rb",

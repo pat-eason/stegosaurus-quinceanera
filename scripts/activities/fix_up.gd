@@ -78,6 +78,8 @@ var _edge := Threads.new() # Around a rug, where a hoop would sink into the clot
 var _rug := -1
 var _leaving := false
 
+var _hauling := Vector2.INF # Where the cloth was grabbed, to slide the room along.
+
 const HOLD := 0.45
 const ABOUT := {&"copy": ["Copy", "copy"], &"away": ["Put away", "away"], &"turn": ["Turn", "turn"], &"color": ["Color", "colors"]}
 
@@ -469,6 +471,7 @@ func _process(delta: float) -> void:
 	_place_bubble()
 	_say_name(delta)
 	_edge_the_rug()
+	_feel_around()
 	if _steering and doing != Job.PARTY:
 		_steer(delta)
 
@@ -496,8 +499,70 @@ func _look_around(delta: float) -> void:
 		_stroke(hand)
 
 
+func explorable() -> AABB:
+	return AABB(Vector3(-Hall.HALF.x, 0, -Hall.HALF.y), Vector3(Hall.HALF.x * 2, Hall.TALL, Hall.HALF.y * 2)) if doing == Job.DECORATE and not _leaving else AABB()
+
+
+func let_go() -> void:
+	_let_go()
+	_waiting = -1.0
+	_hauling = Vector2.INF
+
+
+func busy() -> bool:
+	return _held >= 0
+
+
+func point_at(at: Vector2) -> Vector3:
+	var found: Vector3 = _touched(at)[0]
+	return found if found != Vector3.INF else super(at)
+
+
+## What a hand on the screen is touching: the point in the room, or INF, and
+## which thing it's on, or -1.
+func _touched(at: Vector2) -> Array:
+	var sight := stage().ray(at)
+	var from: Vector3 = sight[0]
+	var ahead: Vector3 = sight[1]
+	var id := _thing_under(at, true)
+	if id >= 0:
+		var inside: Transform3D = _nodes[id].global_transform.affine_inverse()
+		var hit: Variant = _bounds(_find(id)).grow(0.03).intersects_ray(inside * from, inside.basis * ahead)
+		if hit != null: # Just inside, because nothing fills its whole box.
+			return [_nodes[id].global_transform * (hit as Vector3) + ahead * 0.1, id]
+	var wall := from + ahead * ((Hall.WALL - from.z) / ahead.z) if ahead.z < -0.01 else Vector3.INF
+	if wall != Vector3.INF and absf(wall.x) < Hall.HALF.x and wall.y > 0.0 and wall.y < Hall.TALL:
+		return [wall, -1]
+	var ground := from - ahead * (from.y / ahead.y) if ahead.y < -0.01 else Vector3.INF
+	if ground != Vector3.INF and absf(ground.x) < Hall.HALF.x and absf(ground.z) < Hall.HALF.y:
+		return [ground, -1]
+	return [Vector3.INF, -1]
+
+
+## Cloth gives under the hand, and flowers nod. It changes nothing.
+func _feel_around() -> void:
+	var feel := stage().feel
+	var at := stage().hand
+	if doing != Job.DECORATE or at == Vector2.INF or _held >= 0 or _bubble.visible or _leaving or _reading():
+		feel.lift()
+		return
+	var found := _touched(at)
+	if found[0] == Vector3.INF:
+		feel.lift()
+	elif found[1] < 0:
+		feel.stroke(found[0], null)
+	else:
+		var thing: Dictionary = _find(found[1])
+		var room := _bounds(thing)
+		var node: Node3D = _nodes[found[1]]
+		var hangs: bool = Things.hangs(thing.family, thing.kind) or Things.on_wall(thing.family, thing.kind) or "table" in thing.kind # A cloth hangs from its table.
+		feel.stroke(found[0], node, thing.kind, node.global_position.y + (room.end.y if hangs else room.position.y), room.size.y)
+
+
 ## Sticks, arrows and the D-pad move the hand smoothly, instead of in steps.
 func _steer(delta: float) -> void:
+	if _cursor.x < 1.0: # The stage had no size yet when this began.
+		_cursor = stage().size / 2.0
 	var way := Controls.leaning()
 	_speed = _speed.lerp(way * stage().size.y * 0.95, 1.0 - exp(-10.0 * delta))
 	if _speed.length() < 4.0:
@@ -505,6 +570,7 @@ func _steer(delta: float) -> void:
 	var to := _cursor + _speed * delta
 	_hand = _cursor
 	_cursor = to.clamp(Vector2(20, 70), stage().size - Vector2(20, 30.0 + shelf))
+	stage().hand = _cursor
 	_pushing = _pushing + delta if way.y > 0.5 and to.y > _cursor.y else 0.0
 	if doing == Job.CLEAN:
 		if _speed != Vector2.ZERO and not _raised:
@@ -826,6 +892,8 @@ func press(at: Vector2) -> void:
 		else:
 			_waiting = 0.0
 			_pick_up(_thing_under(at), at)
+			if _held < 0 and stage().explore.closeness() > 1.05:
+				_hauling = at # Nothing there, so the room itself is slid along.
 
 
 func drag(at: Vector2) -> void:
@@ -839,6 +907,9 @@ func drag(at: Vector2) -> void:
 			chore().hover(at)
 	elif _follows:
 		_carry(at)
+	elif _hauling != Vector2.INF:
+		stage().explore.pan_by(at - _hauling)
+		_hauling = at
 	elif _held >= 0:
 		_moved = _moved or at.distance_to(_pressed) > 7.0
 		if _moved:
@@ -847,6 +918,7 @@ func drag(at: Vector2) -> void:
 
 
 func release(at: Vector2) -> void:
+	_hauling = Vector2.INF
 	if _steering:
 		return
 	if doing == Job.CLEAN:
@@ -868,12 +940,12 @@ func release(at: Vector2) -> void:
 
 
 ## The thing in front at a screen point, or -1. Windows and doors stay put.
-func _thing_under(at: Vector2) -> int:
+func _thing_under(at: Vector2, all := false) -> int:
 	var sight := stage().ray(at)
 	var best := -1
 	var least := INF
 	for thing in things:
-		if thing.kind in Hall.FIXED or thing.id == _held:
+		if (thing.kind in Hall.FIXED and not all) or thing.id == _held:
 			continue
 		var node: Node3D = _nodes[thing.id]
 		var inside := node.global_transform.affine_inverse()

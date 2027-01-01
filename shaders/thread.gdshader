@@ -1,11 +1,13 @@
 shader_type spatial;
 // The thread has no UVs. Its baked color darkens where a stitch dives in.
 render_mode diffuse_burley, specular_disabled;
+#include "res://shaders/touch.gdshaderinc"
 
 varying float twist;
 
 void vertex() {
 	twist = COLOR.r * 7.0 + dot(NORMAL, vec3(0.45, 0.35, -0.55));
+	VERTEX = touched(VERTEX, NORMAL, MODEL_MATRIX);
 }
 
 void fragment() {
