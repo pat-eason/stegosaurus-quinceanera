@@ -56,7 +56,7 @@ You need Xcode, a cable and an Apple ID signed in to Xcode. The iOS Simulator ca
 
 Export from the Godot window, not with `--headless`. Godot can only prepare the iOS shaders in advance when it has a window, and without that the game may freeze when it first draws.
 
-On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt-shift blur** on and off. Turn on **Frame rate** in Settings to see it. The target is a steady 60.
+On the phone, compare the frame rate with each **Fuzz** setting, and with **Tilt-shift blur** on and off. Turn on **Frame rate** in Settings to see it. The target is a steady 60. Computers use Godot's Forward+ renderer and phones use Mobile. If a picture takes too long, `scripts/ui/steady.gd` lowers the sharpness first, then the softest shadows and bounced light.
 
 ## Where things are
 

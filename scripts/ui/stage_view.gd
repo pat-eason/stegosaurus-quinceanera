@@ -66,6 +66,7 @@ func _init() -> void:
 	film = Film.new(camera, _tilt)
 	film.light = light
 	world.add_child(film)
+	add_child(Steady.new(_port, light))
 	_frame.mouse_filter = MOUSE_FILTER_IGNORE
 	_frame.texture_repeat = TEXTURE_REPEAT_ENABLED
 	_frame.z_index = 1
