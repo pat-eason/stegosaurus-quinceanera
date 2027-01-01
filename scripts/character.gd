@@ -99,7 +99,7 @@ static func show_teeth(puppet: Relative, felt: Callable, drop := 0.0) -> void:
 	for row: String in ["teeth", "teeth_low"]:
 		var id := bones.find_bone(row)
 		bones.set_bone_pose_position(id, bones.get_bone_rest(id).origin + Vector3(0, (-drop if row == "teeth" else drop * 0.5) * show, 0))
-		bones.set_bone_pose_scale(id, Vector3(0.65, 0.5, 0.65).lerp(Vector3.ONE, show))
+		bones.set_bone_pose_scale(id, Vector3.ONE * lerpf(0.15, 1.0, show))
 
 
 ## Breathing, swaying and each mood's body. The walk, the springs and the face do the rest.

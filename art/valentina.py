@@ -12,7 +12,7 @@ w.bone("hips", "", (0, 0.555, 0.03)); w.bone("chest", "hips", (0, 0.61, -0.085))
 w.bone("neck1", "chest", (0, 0.74, -0.148)); w.bone("neck2", "neck1", (0, 0.88, -0.150)); w.bone("head", "neck2", (0, 1.01, -0.165))
 w.bone("tail1", "hips", (0, 0.59, 0.15)); w.bone("tail2", "tail1", (0, 0.604, 0.26)); w.bone("tail3", "tail2", (0, 0.622, 0.36)); w.bone("tail4", "tail3", (0, 0.647, 0.455)); w.bone("plume", "tail4", (0, 0.662, 0.515))
 CREST = [(np.radians(a), np.radians(d), long, wide, hue, lean) for a, d, long, wide, hue, lean in (  # Where each feather grows on her crown, which way it points, both from straight up, and how far it leans to a side.
-    (-12, 14, 0.165, 0.050, 0, -0.42), (-3, 40, 0.265, 0.066, 1, 0.16), (9, 58, 0.250, 0.060, 0, -0.34), (21, 68, 0.270, 0.060, 2, 0.34), (33, 80, 0.250, 0.060, 1, -0.16), (46, 94, 0.245, 0.060, 0, 0.34), (59, 110, 0.235, 0.058, 1, -0.32), (73, 130, 0.225, 0.058, 2, 0.20), (87, 150, 0.210, 0.056, 1, -0.10))]
+    (-24, -6, 0.150, 0.046, 0, -0.50), (-8, 22, 0.290, 0.070, 1, 0.20), (6, 42, 0.270, 0.066, 2, -0.30), (18, 52, 0.285, 0.066, 0, 0.34), (31, 64, 0.275, 0.066, 1, -0.16), (44, 76, 0.260, 0.062, 2, 0.34), (57, 92, 0.245, 0.060, 1, -0.30), (71, 110, 0.235, 0.058, 2, 0.22), (85, 128, 0.215, 0.056, 1, -0.10))]
 crown = lambda a, out=0.0: A(0, 1.079 + (0.098 + out) * np.cos(a), -0.165 + (0.104 + out) * np.sin(a))
 for i, c in enumerate(CREST): w.bone("crest%d" % i, "head", crown(c[0], -0.006))  # A bone each, so every feather can act.
 w.bone("ruff", "chest", (0, 0.76, -0.12))
@@ -41,7 +41,6 @@ s_ = np.linspace(0.12, L * 0.985, 200)
 w.seam(body, lay(sock, *sock.ray(s_, np.full(200, np.pi))), slant=0.0)
 w.patch(body, (0.03, 0.63, 0.05), (0.80, 0.62, 0.05), box(0.082, 0.074), CALICO, turn=0.25)
 w.patch(body, (-0.03, 0.66, -0.06), (-0.80, 0.62, 0.0), box(0.082, 0.092), CHECK, turn=-0.3)
-w.patch(body, (-0.01, 0.875, -0.205), (-0.88, 0.0, 0.47), box(0.055, 0.060), SPOT, turn=0.2)
 
 # ---------------------------------------------------------------- head
 SPLAY = 0.034
@@ -52,11 +51,11 @@ K_ = 0.0021; EYE = ((104, 459, 38.6), 24.0); AT = (0, 1.108, -0.262)  # Measured
 SKULL = head_of_balls([(-46, 14, 0, 52, 51, 57, 1), (4, 22, 0, 40, 20, 24, 16), (16, 40, 0, 46, 17, 46, 16), (54, 35, 0, 42, 14, 29, 14), (82, 44, 0, 19, 13, 23, 12), (40, 55, 0, 56, 12, 34, 9), (-30, 46, 30, 34, 26, 30, 16), (-54, 72, 0, 36, 48, 32, 20)], EYE, rim=4.0)
 SMILE = [(3, 516), (40, 511), (85, 503), (112, 496), (126, 490)]
 def jaw_cream(P):  # Her whole jaw, curling up round the ends of her smile.
-    x, y, s = P.T; line = np.interp(x, *zip(*SMILE)); return np.maximum(np.maximum(np.minimum(y - line, 135 - x), 11.5 - np.hypot(x - 127, y - 487)), np.minimum(y - 515, 30 - np.abs(s)))
-w.kin_face(AT, K_, SKULL, EYE, [(18, 433), (24, 427), (32, 424), (41, 424), (50, 427), (58, 434)], BROW, girth=(3.0, 4.0, 4.6, 4.6, 4.0, 2.8), lids=LIDS, stitches="snout", purse=(0.62, 0.0),
-           muzzle=dict(line=SMILE, nape=(162, 536), nostril=(13, 487, 11, 4.4), hinge=(131, 486), swing=0.50, tilt=0.05, cream_at=jaw_cream, brow=1.5, brow_back=7, oo=dict(heart=(26, 516), nose=508)))
+    x, y, s = P.T; line = np.interp(x, *zip(*SMILE)); return np.maximum(np.maximum(np.minimum(y - line, 132 - x), 7.5 - np.hypot(x - 125, y - 490)), np.minimum(y - 515, 30 - np.abs(s)))
+w.kin_face(AT, K_, SKULL, EYE, [(18, 435), (24, 429), (32, 426), (41, 425.5), (50, 428), (58, 435)], BROW, girth=(3.4, 4.8, 5.6, 5.6, 4.8, 3.4), lids=LIDS, stitches="snout", purse=(0.62, 0.0),
+           muzzle=dict(line=SMILE, nape=(162, 536), nostril=(13, 487, 11, 4.4), hinge=(131, 486), lift=8.0, swing=0.50, tilt=0.05, cream_at=jaw_cream, brow=1.44, brow_back=9, oo=dict(heart=(26, 516), nose=508)))
 FACE_ = next(p for p in w.parts if hasattr(p, "pattern")); IVORY = w.cloth(wool("f5e6c6"))
-small_teeth(w, FACE_, [(0.05 + 0.105 * i, 0.0165 - 0.0006 * i, 0.0195 - 0.0010 * i) for i in range(8)], [(0.06, 0.0115, 0.0105), (0.18, 0.0110, 0.0105), (0.31, 0.0105, 0.0100), (0.45, 0.0100, 0.0095), (0.60, 0.0095, 0.0085)], IVORY, taper=0.35)
+small_teeth(w, FACE_, [(0.045 + 0.100 * i, 0.0215 - 0.0008 * i, 0.0215 - 0.0010 * i) for i in range(8)], [(0.06, 0.0160, 0.0135), (0.18, 0.0155, 0.0135), (0.31, 0.0150, 0.0130), (0.45, 0.0140, 0.0120), (0.60, 0.0130, 0.0105)], IVORY, taper=0.24)
 if os.environ.get("HEAD"): w.finish(); sys.exit()
 
 # ---------------------------------------------------------------- limbs
@@ -113,7 +112,7 @@ for s in (-1, 1):
 
 # ---------------------------------------------------------------- crest and tail
 for i, (a, d, long, wide, hue, lean) in enumerate(CREST):
-    way = A(np.sin(lean) * 0.9, np.cos(d), np.sin(d)); w.feather("crest%d" % i, crown(a, -0.010) + A(0.010 * np.sign(lean), 0, 0), way, (0.80 * np.sign(lean) * (1 if abs(lean) > 0.14 else -1), 0.25, -0.55), long, wide, (MAGENTA, MANGO, CORAL)[hue], (CORAL, AMBER, CORAL)[hue], bend=0.10, notches=2, sweep=A(0, -0.20 * np.sin(d) - 0.06, 0.10 * np.cos(d)) * long)
+    way = A(np.sin(lean) * 0.9, np.cos(d), np.sin(d)); w.feather("crest%d" % i, crown(a, -0.010) + A(0.010 * np.sign(lean), 0, 0), way, (np.sign(lean), 0.15, -0.20), long * 1.08, wide * 1.35, (MAGENTA, MANGO, CORAL)[hue], (CORAL, AMBER, CORAL)[hue], bend=0.10, notches=2, sweep=A(0, -0.16 * np.sin(d) - 0.04, 0.16 * np.cos(d)) * long)
 for row, (many, hues, long, wide, back) in enumerate(((8, (MAGENTA, CORAL, MANGO, PEACH, MAGENTA, PEACH, CORAL, MAGENTA), 0.270, 0.074, 0.505), (7, (MANGO, MAGENTA, MANGO, PEACH, MANGO, CORAL, MANGO), 0.205, 0.066, 0.475), (6, (LEAF,) * 6, 0.110, 0.046, 0.435))):
     for i in range(many):
         k = (i / (many - 1) * 2 - 1); a = k * 1.85

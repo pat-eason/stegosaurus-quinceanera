@@ -39,6 +39,7 @@ def clay(d, hold={}, pupil=0.42, gaze=None, hide=()):
     for k, much in hold.items():
         for key in ([k] if "m:" + k in d else [k + "_l", k + "_r"]):
             if "m:" + key in d: v += much * d["m:" + key]
+    if "shy" in d: s = d["shy"][t[:, 0]]; t = t[~((s == 1) | ((s == 2) & (hold.get("jaw", 0) + hold.get("lip_up", 0) < 0.1)))]
     if hold.get("jaw"):
         a = float(d.get("swing", JAW)) * hold["jaw"] * d["k"]; p = v - d["pivot"]; co, si = np.cos(a), np.sin(a); v = np.stack([p[:, 0], p[:, 1] * co + p[:, 2] * si, p[:, 2] * co - p[:, 1] * si], 1) + d["pivot"]
     if hold:

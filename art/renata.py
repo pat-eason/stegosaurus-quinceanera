@@ -51,14 +51,14 @@ w.patch(body, q(455, 545, -10), (-0.98, 0.10, 0.16), box(0.082, 0.078), CHECK, t
 K_ = 0.0034; EYE = ((104, 459, 19.7), 15.9); AT = q(180, 235)  # Measured on her sheet and her turnaround with tools/likeness.py.
 SKULL = head_of_balls([(-32, 10, 0, 38, 43, 50, 1), (-20, 46, 0, 52, 50, 63, 26), (52, 41, 0, 51, 37, 55, 18), (32, 62, 0, 60, 37, 58, 14)], EYE, rim=3.0)
 SMILE = [(0, 533), (30, 532), (55, 527), (72, 518)]
-w.kin_face(AT, K_, SKULL, EYE, [(10, 431), (15, 430), (20, 430.5), (25, 432.5), (30, 435.5), (34, 439)], BROW, girth=(3.8, 4.6, 5.0, 5.0, 4.6, 3.8), lids=LIDS, stitches=False, purse=(0.8, 0.0),
-           muzzle=dict(line=SMILE, nape=(184, 516), hub=(136, 503), nostril=(10, 492, 29, 4.6), droop=9.0, hinge=(80, 514), swing=0.58, oo=dict(heart=(36, 530), nose=510), brow=1.75, brow_back=7))
+w.kin_face(AT, K_, SKULL, EYE, [(11, 432.5), (15, 431), (19, 431), (23, 432.5), (27, 435), (31, 438.5)], BROW, girth=(3.8, 4.6, 5.0, 5.0, 4.6, 3.8), lids=LIDS, stitches=False, purse=(0.8, 0.0),
+           muzzle=dict(line=SMILE, nape=(184, 516), hub=(136, 503), nostril=(10, 492, 29, 4.6), droop=9.0, lift=15.0, hinge=(80, 514), swing=0.58, oo=dict(heart=(36, 530), nose=510), brow=1.55, brow_back=10))
 FACE_ = next(p for p in w.parts if hasattr(p, "pattern")); IVORY = w.cloth(wool("f5e6c6"))
 small_teeth(w, FACE_, [(0.10 + 0.185 * i, 0.054 - 0.003 * i, 0.044 - 0.003 * i) for i in range(5)], [(0.07 + 0.145 * i, 0.041 - 0.0015 * i, 0.038 - 0.002 * i) for i in range(6)], IVORY, taper=0.12, in_=6.5, low_in=6.5)
 if os.environ.get("HEAD"): w.finish(); sys.exit()
 for s in (-1, 1):  # Round pink cheeks, and a place for her tears.
     on = lambda P: estela_face.head_form(np.stack([(P[:, 2] - AT[2]) / K_ + EYE[0][0], EYE[0][1] - (P[:, 1] - AT[1]) / (K_ * 1.14), P[:, 0] / K_], 1)) * K_ * 0.8
-    c = lay(on, A(q(206, 300, 30 * s)), unit(A([0.90 * s, 0.02, -0.46])), far=0.3, many=90)[0]; n = unit(gradient(on, c[None]))[0]; x, y, _ = (v[0] for v in frame(n[None]))
+    c = lay(on, A(q(216, 301, 30 * s)), unit(A([0.95 * s, 0.02, -0.30])), far=0.3, many=90)[0]; n = unit(gradient(on, c[None]))[0]; x, y, _ = (v[0] for v in frame(n[None]))
     w.lump("head", c, (0.052, 0.052, 0.011), PINK, 420, basis=np.stack([x, y, n], 1), voxel=0.0036, lumps=0.0008)
     drop = Chain(rows((162, 246, 47, 0.8), (158, 262, 50, 5.0), (154, 280, 54, 10.6), (152, 291, 56, 12.0)), many=24)
     w.part((lambda P, d=drop, s=s: d(P * A(s, 1, 1))), q(135, 305, 25 * s), q(185, 240, 75 * s), 320, [(w.id("tear%d_1" % s), A(0, 0, 0), A(0, 0, 1))], TEAR, voxel=0.0026, lumps=0.0)

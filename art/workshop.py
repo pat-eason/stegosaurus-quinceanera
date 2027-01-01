@@ -277,6 +277,11 @@ class Workshop:
         if p.jaw is None: return j, w
         k = p.jaw(P); w[:, 3] = 0; w *= ((1 - k) / np.maximum(w.sum(1), 1e-9))[:, None]; j[:, 3], w[:, 3] = self.id("jaw"), k; return j, w
 
+    def shy(self, many):
+        """What an awake face with its mouth shut keeps out of sight: 1 lids and tears, 2 teeth."""
+        o = [np.full(len(p.v), {"lid": 1, "und": 1, "tea": 1}.get(k[:3], 0) if k[:5] != "teeth" else 2) for p in self.parts for k in [self.bones[int(np.bincount(np.ravel(p.j), np.ravel(p.w)).argmax())][0]]]
+        return np.concatenate(o + [np.zeros(many - sum(map(len, o)), int)])
+
     def clay(self, at, many):
         """Every feeling her face can pull, for tools/likeness.py."""
         out = {}
@@ -303,7 +308,7 @@ class Workshop:
             at = np.cumsum([0] + [len(p.v) for p in parts]); TV, TN, TT, TC, TK = thread.mesh(); v = np.concatenate([p.v for p in parts] + [TV])
             F_ = self.plumes; extra = len(F_["v"]) > 0; FV, FN, FT, FC = (np.concatenate(F_[k]) for k in "vntc") if extra else (np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3), int), np.zeros((0, 4)))
             jaws = np.concatenate([p.jaw(p.v) if p.jaw else np.where((p.j == self.id("jaw")) | (p.j == (self.id("teeth_low") if any(b[0] == "teeth_low" for b in self.bones) else -1)), p.w, 0).sum(1) for p in parts] + [np.zeros(len(TV) + len(FV))]) if any(b[0] == "jaw" for b in self.bones) else np.zeros(len(v) + len(FV))
-            np.savez(os.environ["SKETCH"], v=np.concatenate([v, FV]), n=np.concatenate([p.n for p in parts] + [TN, FN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1], FT + len(v)]), c=np.concatenate([tint(p) for p in parts] + [TC, FC[:, :3]]), k=jaws, n0=len(parts[0].v), **self.clay(at, len(v) + len(FV)),
+            np.savez(os.environ["SKETCH"], v=np.concatenate([v, FV]), n=np.concatenate([p.n for p in parts] + [TN, FN]), t=np.concatenate([p.t + o for p, o in zip(parts, at)] + [TT + at[-1], FT + len(v)]), c=np.concatenate([tint(p) for p in parts] + [TC, FC[:, :3]]), k=jaws, n0=len(parts[0].v), shy=self.shy(len(v) + len(FV)), **self.clay(at, len(v) + len(FV)),
                      **(dict(eye=np.mean(self.eyes, 0), head=230 * self.K, eyes=np.array(self.eyes), eye_size=self.eye_size, pivot=self.at("jaw"), swing=getattr(self, "swing", 0.18)) if hasattr(self, "K") else {}))
             say({i: len(p.t) for i, p in enumerate(parts)}); return
         # Bake an optional second pose into the same atlas. Its triangles

@@ -58,11 +58,12 @@ def muzzle_face(w, form, K, q, px, eye, line, wool, cream, mouth, pink, nape, no
     turn = smooth(p, 0.86, 1.0) * np.pi / 2; away = up * (np.cos(turn) * np.where(top, 1, -1))[:, None] + along * np.sin(turn)[:, None]
     # ------------------------------------------------ rings: lining, lips, then out over her head to the nape
     R, T = r.shape; P = np.zeros((R, T, 3)); edge = 8.4; table = A(*[0, 2, 3.0, 4.2, 5.2, 5.8, 6.6, 7.5, edge]); k_ = lip * size
-    fat = np.where(top, 1.0, 1.15) * (1 - 0.6 * smooth(p, 0.75, 1.0)); N_ = A(*nape, 0); back = np.minimum(end + 10, hinge[0]); throat = np.stack([S[0, 0] + 0.35 * (end - S[0, 0]) + 0.55 * (s0[:, 0] - S[0, 0]), s0[:, 1], 0.30 * s0[:, 2]], 1)
+    fat = np.where(top, 1.0, 1.15) * (1 - 0.6 * smooth(p, 0.75, 1.0)); N_ = A(*nape, 0); back = np.minimum(end + 10, hinge[0]); throat = np.stack([S[0, 0] + 0.86 * (end - S[0, 0]) + 0.10 * (s0[:, 0] - S[0, 0]), s0[:, 1], 0.30 * s0[:, 2]], 1)
     for i, ring in enumerate(row):
         if ring <= edge:
             a = np.interp(ring, table, A(0, 0.05, 0.1, 0.2, 0.35, 1.0, 2.8, 5.4, 8.6)) * size; deep = np.interp(ring, table, A(16, 15, 12, 7, 3.0, 0.4, -0.9, -0.5, 0)) * k_
-            outer = s0 + away * a[()] - n0 * (deep * np.where(ring > 5.2, fat, 1))[:, None]; inner = throat + (s0 - throat) * np.interp(ring, [0, 1.2, 3.6], [0.0, 0.55, 0.9]); inner[:, 2] *= np.interp(ring, [0, 1], [0, 1])
+            outer = s0 + away * a[()] - n0 * (deep * np.where(ring > 5.2, fat, 1))[:, None]; inner = throat + (s0 - throat) * np.interp(ring, [0, 1.2, 2.4, 3.6], [0.0, 0.45, 0.80, 0.95]); inner[:, 1] += np.where(top, -4, 6) * size * np.interp(ring, [0, 1.2, 2.6, 4.2], [0.2, 1.0, 0.9, 0.0]) * np.minimum(1, (1 - p) * 4)  # A hollow mouth, so her tongue has somewhere to lie.
+            inner[:, 2] *= np.interp(ring, [0, 1], [0, 1])
             P[i] = np.where(ring < 4.2, 1, 0) * (inner * (1 - smooth(ring, 3.0, 4.2)) + outer * smooth(ring, 3.0, 4.2)) + np.where(ring < 4.2, 0, 1) * outer
     hub = A(ex + 34, ey + 18, 0) if hub is None else A(*hub, 0); pole = (N_ - hub) / np.linalg.norm(N_ - hub); rise = np.cross(A(0, 0, 1.0), pole); rise *= -np.sign(rise[1]); i8 = np.searchsorted(row, edge, side="right"); lip_ = P[i8 - 1]
     first = (lip_ - hub) / np.linalg.norm(lip_ - hub, axis=1)[:, None]; girdle = rise * c[:, None] + A(0, 0, 1.0) * np.abs(u)[:, None]
@@ -124,7 +125,7 @@ def muzzle_face(w, form, K, q, px, eye, line, wool, cream, mouth, pink, nape, no
     zs, zt = es / 40, er / 24.5; across = np.abs(P[:, 2]) / zs; down_ = (P[:, 1] - ey) / zt; front_ = (r > 11) * smooth(P[:, 0], ex + 34, ex + 8)
     dome = np.exp(-((down_ + 12) / 15) ** 2 - (across / 26) ** 2) * front_; targets["furrow"] = out * (dome * (4 - 7 * np.exp(-((across - 8) / 4.8) ** 2)) * zt)[:, None]; targets["raise"] = Z(0, -4 * dome * zt); targets["scrunch"] = out * (5 * g * pad)[:, None] + Z(0, -9 * g * pad)
     # The jaw: everything under the seam turns round a hinge behind her corner.
-    low = smooth(r, 0.0, 3.2) * smooth(r, 17.0, 10.0) * np.where(up_, 0, smooth(-cc, -0.001, 0.06)); H = np.array(q(hinge[0], hinge[1]), float); w.bones[w.id("jaw")][2] = H
+    low = smooth(r, 0.0, 3.2) * smooth(r, 17.0, 10.0) * np.where(up_, 0, smooth(-cc, -0.001, 0.06)) * smooth(P[:, 0], hinge[0] + 8, hinge[0] - 10); H = np.array(q(hinge[0], hinge[1]), float); w.bones[w.id("jaw")][2] = H
     face.j[:, 1] = w.id("jaw"); face.w[:, 0], face.w[:, 1] = 1 - low, low; w.swing = swing
     targets["jaw"] = Z(0, 0) ; pry = smooth(r, 0.0, 4) * smooth(r, 15, 9) * up_ * smooth(pp, 1.0, 0.7); targets["jaw"] += Z(0, -tilt * np.maximum(hinge[0] - P[:, 0], 0) * pry)
     targets["jaw"] += Z(0, 0, -4 * g * ss * lips * corner * smooth(r, 9, 6))  # The corners fold in.
