@@ -111,6 +111,13 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     wrap = np.exp(-((r-8.7)/3.1)**2)*t**5
     x += 15*wrap
     y += 4*wrap
+    # Carry one shallow bow through both lips. Let the last third
+    # climb into the cheek instead of levelling off at the dimple.
+    span = np.minimum(np.abs(side)/64, 1.15)
+    turn = smooth(r,2,5)*smooth(r,12.5,9.6)
+    y += (1.8*np.sin(np.pi*span**1.5)**2 - 5*span**5)*turn
+    # Round the rim on the cheek side of the crease.
+    x -= 5*np.exp(-((r-9.1)/1.55)**2)*t**8
     # The bridge rises between the globes. The dome behind them stays broad.
     shelf = np.exp(-((r-12.7)/2.1)**2)*top*smooth(r,16,13)
     x += 26*shelf*np.sin(np.pi*t)**2
