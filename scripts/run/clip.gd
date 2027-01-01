@@ -121,7 +121,7 @@ func _set_up(who: StringName) -> void:
 	Felt.add(_spoon, Felt.ball(0.095), wood, Vector3(0, 0.06, 0), Vector3(0.85, 1.15, 0.45))
 	Felt.add(_spoon, Felt.ball(0.085), Felt.material(Color("7fae6d"), false), Vector3(0, -0.72, 0.02), Vector3(1.0, 1.1, 0.9)) # Tito's hand.
 	_studio.add_child(_spoon)
-	var high: float = {&"cousins": 0.38, &"tio": 0.62, &"estela": 0.98}.get(who, 0.72)
+	var high: float = {&"cousins": 0.38, &"tio": 0.50, &"estela": 0.98}.get(who, 0.72)
 	_camera.fov = 30.0
 	var lens := CameraAttributesPractical.new()
 	lens.dof_blur_far_enabled = true
@@ -144,6 +144,10 @@ func play(on: bool) -> void:
 	_time = 0.0
 	if not on:
 		_words.visible_characters = -1
+	elif _who is Guest:
+		_who.speak(_line)
+	elif _who is Estela:
+		_who.speak(_line)
 
 
 func _process(delta: float) -> void:
@@ -158,6 +162,4 @@ func _process(delta: float) -> void:
 	var shown := int(_time * 32.0)
 	if not Party.settings.calm:
 		_words.visible_characters = shown if shown < _line.length() else -1
-	if shown < _line.length() and int(_time * 7.0) != int((_time - delta) * 7.0) and _who is Guest:
-		_who.boing(1.6 if int(_time * 7.0) % 2 else -1.4) # Talking is mostly bouncing.
 	_spoon.position.y += sin(_time * 3.0) * delta * 0.03

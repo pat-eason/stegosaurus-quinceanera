@@ -22,6 +22,8 @@ const FEELINGS := {
 	&"papa": {"opener": &"startled", "walk": &"teary", "near:food": &"embarrassed"},
 	&"tia": {"opener": &"suspicious", "near:stripes": &"smug"},
 	&"primo": {"opener": &"embarrassed", "far:flowers": &"itching"},
+	&"madrina": {"opener": &"gracious", "near:cake": &"modest", "far:music": &"expectant"},
+	&"tio": {"opener": &"one_eye", "alone": &"bashful"},
 }
 const CARD := 4 # Abuela's question, off a card she put her coffee on.
 const CARD_SAYS := "Beside the cake:\n\n1. It’s sweet, but\n    it’s bread\n2. A shell on top\n3. "
@@ -186,8 +188,8 @@ func _look_closer(who: StringName) -> void:
 			return
 	else:
 		_wide_in = 0.0
-		middle = Vector3(0, 0.5 if small else 0.74 if who == &"abuela" else 0.88, 0)
-		reach = Vector2(1.5, 0.78) if small else Vector2(1.25, 0.78)
+		middle = Vector3(0, {&"cousins": 0.36, &"tio": 0.50, &"abuela": 0.74}.get(who, 0.88), 0)
+		reach = Vector2(1.15, 0.56) if small else Vector2(1.25, 0.78)
 		pitch = -5.0
 		turned = -8.0 if hash(who) % 2 else 8.0 # Nobody is filmed square on.
 	stage().frame(0.7)
