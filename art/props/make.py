@@ -2,17 +2,10 @@
 blender -b --python-exit-code 1 -P art/props/make.py -- armchair vacuum"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sewing import *
+from bits import *
 
-MILK, GOLD, ROSE, WINE, JADE, MINT, HONEY, DARK, LEAF, PEA = "fff2cd", "f2aa2c", "d63a5e", "89234b", "168780", "78d3ba", "d58040", "47243a", "4f8a5c", "93b968"
-OAK = "8a4a2e"
 PROPS = {}
 def prop(f): PROPS[f.__name__.strip("_")] = f; return f
-
-
-def leg(w, x, z, h, r, dye):
-    """A turned wooden foot with a bead and a taper."""
-    f = at(turned([(0, r * 0.62), (h * 0.08, r * 0.72), (h * 0.45, r * 0.98), (h * 0.55, r * 0.80), (h * 0.66, r * 1.22), (h * 0.78, r * 0.95), (h, r * 1.1)], 0.008), (x, 0, z)); w.part(f, (x - r * 1.5, -0.005, z - r * 1.5), (x + r * 1.5, h + 0.005, z + r * 1.5), dye, 260, 0.005, 0.0)
 
 
 @prop
@@ -195,5 +188,7 @@ def gift_big(w):
 
 
 if __name__ == "__main__":
+    import furniture
+    PROPS.update(furniture.PROPS)
     for name in sys.argv[sys.argv.index("--") + 1:] or PROPS:
         w = Prop(name, 1024); PROPS[name](w); w.finish()

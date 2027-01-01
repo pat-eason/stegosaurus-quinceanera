@@ -500,10 +500,4 @@ func _dress(big: bool) -> Node3D:
 
 
 func _speakers() -> Node3D:
-	var piece := Node3D.new()
-	var dark := Felt.material(Color("3a2b4d"), false)
-	for i in 2:
-		Felt.add(piece, Felt.box(Vector3(0.62, 0.6, 0.45)), dark, Vector3(0, 0.31 + i * 0.62, 0), Vector3.ONE, Vector3(0, 6 - i * 12, 0))
-		Felt.add(piece, Felt.ball(0.2), Felt.material(Color("7cded0"), false), Vector3(0, 0.31 + i * 0.62, 0.2), Vector3(1, 1, 0.35))
-		Felt.add(piece, Felt.ball(0.09), dark, Vector3(0, 0.31 + i * 0.62, 0.27), Vector3(1, 1, 0.4))
-	return piece
+	return Plush.make("speaker")
