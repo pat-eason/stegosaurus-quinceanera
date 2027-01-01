@@ -374,7 +374,9 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     dome = np.exp(-((y-449)/17)**2 - (side/30)**2)*smooth(x,125,90)
     face.targets["furrow"] = move(dome*(11*np.exp(-((np.abs(side)-8)/4.8)**2)-6), 4*dome)
     face.targets["raise"] = move(1.6*dome*np.cos(y*.36), -4*dome)
-    face.targets["scrunch"] = move(0,-5*np.exp(-((r-9)/2.2)**2)*top*h)
+    # Push the soft cheek pad up against the lower lid when she laughs.
+    lift = np.exp(-((x-92)/32)**2-((y-490)/22)**2-((np.abs(side)-59)/27)**2)
+    face.targets["scrunch"] = move(-7*lift, -5*np.exp(-((r-9)/2.2)**2)*top*h - 15*lift, 3*lift*u)
     def blush(P):
         along, down, across = px(P)
         rose = np.exp(-((along-96)/22)**2-((down-496)/20)**2-((np.abs(across)-76)/20)**2)
@@ -507,15 +509,16 @@ def eyelids(w, center, forward, radius, name, felt, dark):
     """
     up = np.array([0.,1.,0.])
     right = np.cross(forward, up)
-    for sign, bone, depth, start in [(1,"lid_",1.095,.095),(-1,"under_",1.075,.35)]:
+    for sign, bone, depth, start in [(1,"lid_",1.095,.23),(-1,"under_",1.075,.35)]:
         hinge = w.id(bone+name)
         def shell(profile, cloth):
             latitude = np.linspace(-1.56,1.56,33)
             a, _ = np.meshgrid(latitude, np.arange(len(profile)))
             beta, size = np.array(profile).T
+            beta = beta[:,None]
             along = np.sin(a)
-            vertical = np.cos(a)*np.cos(beta[:,None])*sign
-            ahead = np.cos(a)*np.sin(beta[:,None])
+            vertical = np.cos(a)*np.cos(beta)*sign
+            ahead = np.cos(a)*np.sin(beta)
             normal = (along[...,None]*right+vertical[...,None]*up+ahead[...,None]*forward)
             v = center+radius*(normal*size[:,None,None]).reshape(-1,3)
             n = len(latitude)
@@ -525,11 +528,19 @@ def eyelids(w, center, forward, radius, name, felt, dark):
             p = Solid(v,t if sign<0 else t[:,::-1],hinge,cloth)
             # Sweep the outer corners back around the sphere while open.
             # Bring them forward to meet across the full eye on a blink.
-            back = 1.35*smooth(np.abs(a),.43,1.55)
-            open_lid = normal - back[...,None]*forward
+            back = 1.35*smooth(np.abs(a),.86 if sign > 0 else .43,1.55)
+            # On closing, arch the seam high at centre and dip the ends.
+            # The lower shell rises by the same amount under the dark yarn.
+            bend = sign * (.44*along**2 - .10) * smooth(beta, start-.8, start-.05)
+            shut = (along[...,None]*right + (sign*np.cos(a)*np.cos(beta+bend))[...,None]*up
+                    + (np.cos(a)*np.sin(beta+bend))[...,None]*forward)
+            # Let the wool follow the ball into both corners at rest.
+            eased = beta + .32*along**2*smooth(beta, start-.7, start) * (sign > 0)
+            open_lid = (along[...,None]*right + (sign*np.cos(a)*np.cos(eased))[...,None]*up
+                        + (np.cos(a)*np.sin(eased)-back)[...,None]*forward)
             open_lid /= np.linalg.norm(open_lid,axis=2,keepdims=True)
-            offset = radius*((normal-open_lid)*size[:,None,None]).reshape(-1,3)
-            p.v -= offset
+            offset = radius*((shut-open_lid)*size[:,None,None]).reshape(-1,3)
+            p.v = center+radius*(open_lid*size[:,None,None]).reshape(-1,3)
             p.targets = {"blink_"+name: offset}
             p.n = mesh_normals(p.v,p.t)
             p.face = lambda P: np.ones(len(P),bool)
@@ -540,12 +551,17 @@ def eyelids(w, center, forward, radius, name, felt, dark):
         profile = [(angle,depth) for angle in np.linspace(-2.15,start-.34,14)]
         profile += [(start-.24,depth+.02),(start-.16,depth+.055),(start-.08,depth+.065),(start-.03,depth+.04),
                     (start,depth-.014),(start+.015,depth-.05),(start-.01,.97)]
+        if sign > 0:
+            # Plush welt set back slightly from the opening.
+            profile[-7:] = [(start-d, size) for d,size in (
+                (.29,1.16), (.22,1.24), (.13,1.28), (.05,1.23),
+                (0,1.13), (-.015,1.055), (.02,.97))]
         shell(profile,felt)
         if sign>0:
             # A line of dark yarn follows the arc of the upper lid. Tuck it
             # beneath the rim while the eyes are open.
             arc = np.linspace(0,2*np.pi,8)
-            cord = shell([(start-.015+.061*np.sin(a),depth+.046+.060*np.cos(a)) for a in arc], dark)
+            cord = shell([(start+.034+.071*np.sin(a),depth+.089+.066*np.cos(a)) for a in arc], dark)
             offset = cord.v+cord.targets["blink_"+name]-center
-            cord.targets["blink_"+name] += offset*.12
-            cord.v -= offset*.12
+            cord.targets["blink_"+name] += offset*.21
+            cord.v -= offset*.21

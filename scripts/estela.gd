@@ -50,6 +50,11 @@ func _ready() -> void:
 	for i in PLATES:
 		flop("plate%d" % i, "plate%d" % i, 0.2, 3.6, 0.26, 0.0, SkeletonModifier3D.BONE_DIRECTION_PLUS_Y)
 	merge_parts()
+	# Hold the padded upper rims over the eyes, and roll both lids
+	# together higher on the globe for the laughing expression.
+	face.moods[&"rest"] = FaceRig.MOODS.rest.merged({"lid": 0.235}, true)
+	face.moods[&"apologetic"] = FaceRig.MOODS.apologetic.merged({"lid": 0.37}, true)
+	face.moods[&"laughing"] = FaceRig.MOODS.laughing.merged({"lid": 0.65, "under": 1.37, "scrunch": 1.0}, true)
 	add_child(face)
 	face.setup(self, [Vector3(-0.10, 0, -0.995), Vector3(0.10, 0, -0.995)])
 	gown = gown
