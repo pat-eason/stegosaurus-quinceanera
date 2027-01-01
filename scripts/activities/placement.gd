@@ -343,13 +343,13 @@ func _tie(cell: Vector2i, toward: Vector3) -> void:
 		if plan[piece] == cell and piece != _held:
 			thing = _nodes[piece]
 	if thing and not thing is Guest and toward.length() > 0.1 and not _tugged.any(func(one: Array) -> bool: return one[0] == thing):
-		_tugged.append([thing, thing.transform, toward.normalized()])
+		_tugged.append([thing, thing.basis, toward.normalized()])
 
 
 func _untie() -> void:
 	for one: Array in _tugged:
 		if is_instance_valid(one[0]):
-			one[0].transform = one[1]
+			one[0].basis = one[1]
 	_tugged.clear()
 
 
@@ -360,11 +360,11 @@ func _tug(delta: float) -> void:
 	for one: Array in _tugged:
 		if is_instance_valid(one[0]):
 			var thing: Node3D = one[0]
-			var stood: Transform3D = one[1]
+			var stood: Basis = one[1]
 			var way: Vector3 = one[2]
 			var turned := Basis(Vector3.UP.cross(way).normalized(), pull)
 			var over := (thing.get_parent() as Node3D).global_basis.orthonormalized()
-			thing.transform = Transform3D(over.inverse() * turned * over * stood.basis, stood.origin)
+			thing.basis = over.inverse() * turned * over * stood # Only its lean: somebody may be moving it.
 
 
 func _blanket(at: Vector3) -> void:
