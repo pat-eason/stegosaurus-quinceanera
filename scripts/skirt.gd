@@ -18,10 +18,44 @@ var _hem_at: PackedVector3Array = []
 var _hem_speed: PackedVector3Array = []
 
 
-func setup(owner: Puppet) -> void:
+var _bounds: Array[AABB] = []
+var _skirt: Mesh
+
+
+func setup(owner: Puppet, skirt: MeshInstance3D) -> void:
 	_owner = owner
-	if not _bones.is_empty():
+	if _skirt == skirt.mesh:
 		return
+	_skirt = skirt.mesh
+	if _bones.is_empty():
+		_columns(owner)
+	# Measure the hem once per fitting. The net extends well beyond
+	# the last spring, and different gowns use the same skeleton.
+	_bounds.clear()
+	_bounds.resize(_middle.size())
+	var column := PackedInt32Array()
+	for i in skirt.skin.get_bind_count():
+		var name := String(skirt.skin.get_bind_name(i))
+		column.append(name.trim_prefix("skirt_b").to_int() if name.begins_with("skirt_b") else -1)
+	for surface in _skirt.get_surface_count():
+		if _skirt.surface_get_material(surface).resource_name != "net":
+			continue
+		var arrays := _skirt.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		for i in points.size():
+			if points[i].y > 0.19:
+				continue
+			for k in 4:
+				var slot := 4 * i + k
+				var which := column[joints[slot]]
+				if which >= 0 and weights[slot] > 0.03:
+					var box := _bounds[which]
+					_bounds[which] = AABB(points[i], Vector3.ZERO) if box == AABB() else box.expand(points[i])
+
+
+func _columns(owner: Puppet) -> void:
 	while true:
 		var at := _bones.size() / 2
 		var upper := owner.skeleton.find_bone("skirt_a%d" % at)
@@ -79,7 +113,17 @@ func act(delta: float) -> void:
 		body.set_bone_pose_rotation(bone, upper)
 		var rest := (_tip[i]).normalized()
 		var hangs := (upper.inverse() * (hem - upper * _middle[i])).normalized()
-		body.set_bone_pose_rotation(_bones[i * 2 + 1], Quaternion(rest, hangs))
+		var lower := _bones[i * 2 + 1]
+		body.set_bone_pose_rotation(lower, Quaternion(rest, hangs))
+		# Let the stiff net compress instead of passing through the stage.
+		# Work relative to the soles so a hop still carries the entire gown.
+		body.set_bone_pose_position(lower, _middle[i])
+		if _bounds[i] != AABB():
+			var skin := body.get_bone_global_pose(lower) * body.get_bone_global_rest(lower).affine_inverse()
+			var low := (skin * _bounds[i]).position.y
+			if low < 0.012:
+				var up := body.get_bone_global_pose(bone).basis.inverse() * Vector3.UP
+				body.set_bone_pose_position(lower, _middle[i] + up * (0.012 - low))
 
 
 # Where a weight is, in its column's own space, blended with the columns beside it.

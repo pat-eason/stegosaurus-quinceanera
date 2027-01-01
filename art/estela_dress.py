@@ -4,6 +4,7 @@ with felt flowers, sequins, a big satin bow at her tail, small bows on her
 plates, a beaded crown and a lined slipper that can also sit empty on stage.
 Run after art/estela.py: python art/estela_dress.py [pieces]"""
 from couture import *
+import couture
 import estela as girl
 from scipy.interpolate import PchipInterpolator, CubicSpline
 
@@ -18,7 +19,7 @@ def waist(t):
     def curve(*v):
         return PchipInterpolator(stations, v)(a)
     along = curve(636, 625, 564, 465, 393, 330, 292, 276)
-    down = curve(642, 588, 552, 519, 531, 552, 578, 593)
+    down = curve(642, 585, 534, 497, 510, 540, 573, 590)
     # The band clears the hip patches and the top of each leg arch.
     side = curve(0, 81, 129, 135, 129, 121, 121, 117)
     return np.column_stack(q(along, down, side*np.sign(t)))
@@ -28,123 +29,145 @@ def hem(size):
     # A horseshoe seen from above. Each leading edge curls back towards
     # the elbow, so even from the front we see the underside of the train.
     keys = (0, .20, .42, .62, .76, .85, .90, .95, 1)
-    side = PchipInterpolator(keys, (0, 201, 331, 350, 321, 292, 247, 194, 169))
-    along = PchipInterpolator(keys, (995, 923, 674, 398, 181, 94, 161, 278, 420))
+    side = PchipInterpolator(keys, (0, 193, 316, 331, 311, 298, 271, 244, 225))
+    along = PchipInterpolator(keys, (942, 876, 674, 398, 181, 108, 152, 272, 417))
     def f(t):
         a = np.abs(t)
         free = smooth(a, .78, 1)
         scale = size + free*(1-size)
-        return np.stack([np.sign(t)*side(a)*scale*K, 0.013+.005*np.sin(t*27)+.004*np.sin(t*51+.7),
+        return np.stack([np.sign(t)*side(a)*scale*K, .039+.033*smooth(a,.65,.92)+.006*np.sin(t*27)+.006*np.sin(t*51+.7),
                          (48+(along(a)-440)*size)*K], 1)
     return f
 
 
-def start(size=1.0): return Atelier(w_, girl.body, waist, hem(size), parent=lambda t: "chest" if abs(t) > 0.75 else "hips")
-def on(bone): return dict(j=np.array([w_.id(bone), 0, 0, 0], np.uint16), w=np.array([1, 0, 0, 0], np.float32))
+def bell_profile(waistline, edge, t, v):
+    """A rounded hoop, widest below the hip. The two returns stay clear of the feet."""
+    a = abs(t)
+    bow = np.sin(np.pi*v)
+    across = v + .189*bow + .014*np.sin(2*np.pi*v)
+    back = v + .058*bow
+    points = waistline + (edge-waistline)*np.stack([across, v, back],-1)
+    front = smooth(a,.68,.89)
+    points[...,2] += .089*front*bow
+    points[...,0] += np.sign(t)*(.028*front+.018)*bow
+    return points
+
+
+def room(points, t, v):
+    """Follow the outside of the planted feet, including the inward curl of each return."""
+    x,y,z = np.moveaxis(points,-1,0)
+    # Hold the armhole close at the shoulder. Lower folds turn around
+    # the full stride, even where a fluttering hem is moving inwards.
+    lower = smooth(y,.52,.18)
+    flank = (.257 + .113*lower)*smooth(abs(t),.12,.32)
+    flank *= smooth(v,.0,.12)
+    x[:] = np.sign(t)*np.maximum(abs(x),flank)
+    y[:] = np.maximum(y,.019+.043*smooth(abs(t),.65,.92))
+
+
+def start(size=1.0):
+    return Atelier(w_, girl.body, waist, hem(size), profile=bell_profile,
+                   parent=lambda t: "chest" if abs(t) > .75 else "hips")
+
+
+def on(bone):
+    return dict(j=np.array([w_.id(bone), 0, 0, 0], np.uint16), w=np.array([1, 0, 0, 0], np.float32))
 
 
 def skirt(piece, size):
-    g = start(size); wool = lambda P, s=9, k=0: 0.5 + 0.5 * fbm(P.reshape(-1, 3), s, 60 + k, 3).reshape(P.shape[:-1])
-    full = lambda n: max(6, int(round(n * (0.35 + 0.65 * size))))
-    # Bottom up: each layer hangs over the tucked-in top of the one below.
-    # Lengths are measured down the hoop. Each seam hides inside the
-    # previous tier. Start the net lower than the waist to leave room
-    # for both the gathered flounce and its separate gold underskirt.
+    g = start(size)
+    wool = lambda P, s=9, k=0: 0.5 + 0.5 * fbm(P.reshape(-1, 3), s, 60 + k, 3).reshape(P.shape[:-1])
+    full = lambda n: int(round(n * (.35 + .65 * size)))
     plan = {}
+    # Packed foundation, stiff tulle, then a softer veil on the outside.
     for name, start_v, end_v, fullness, folds, stand, seed in (
-            ("net2",  .69, .938, 2.45, 40, .000, 2),
-            ("net2b", .70, .995, 2.35, 37, .013, 5),
-            ("net2c", .71, 1.00, 2.45, 34, .028, 15),
-            ("net1",  .31, .554, 2.50, 36, .029, 7),
-            ("net1b", .33, .576, 2.30, 33, .046, 8),
-            ("net1c", .34, .596, 2.28, 30, .061, 18)):
-        plan[name] = g.ruffle(name, start_v, end_v, fullness, full(folds), stand,
-                              rows=11, per=16, jitter=.46, seed=seed)
-    plan["gold2"] = g.ruffle("gold2", .47, .84, 1.92, full(19), .062, 15, 24, jitter=.16,
-                             seed=3, scallops=(full(19),.098))
-    plan["gold1"] = g.ruffle("gold1", .105, .418, 1.90, full(16), .080, 13, 24, jitter=.17,
-                             seed=4, scallops=(full(16),.092))
-    plan["top"] = g.ruffle("top", .005, .25, 1.72, full(15), .084, 11, 24, jitter=.18,
-                           seed=9, scallops=(full(15),.084))
-    cloth = {"net": (0.0075, 0.9), "gold": (0.016, 0.9), "top": (0.016, 0.9)}
-    hung = hang({n: dict(G=p["G"], H=p["H"], mass=cloth[n.rstrip("12bc")][0], bend=cloth[n.rstrip("12bc")][1], frames=24) for n, p in plan.items()})
-    tri = np.linspace(-1, 1, 120); G = np.stack([g.D(tri, v, -0.012) for v in np.linspace(0.02, 0.78, 16)]); G[..., 1] = np.maximum(G[..., 1], 0.02); V = np.repeat(np.linspace(0.02, 0.78, 16), 120); j, w = g.weigh(G, np.tile(tri, 16), V)
-    g.sheet("gauze", G, NET_DEEP * 1.15, w_.at("hips"), k=V, j=j, w=w)  # A plain petticoat closes it.
-    # Turn the lining behind the forelegs and enclose the back feet.
-    # Follow the inner wall of the hoop all the way around the seat.
-    angle = np.linspace(-1, 1, 151)
-    bottom = np.column_stack(q(802-426*angle**6, 849+7*np.cos(34*angle), 185*np.sin(angle*2)))
-    top = np.column_stack(q(668-384*angle**6, 627-16*angle**4, 159*np.sin(angle*2)))
-    V = np.linspace(0, 1, 14)[:,None,None]
-    lining = top*(1-V)+bottom*V
-    lining[...,2] += .016*np.sin(67*angle)*V[...,0]
-    lining[...,0] *= 1+.05*np.sin(angle*84)
-    j,w = w_.weigh(girl.body, lining.reshape(-1,3))
-    g.sheet("gauze", lining, NET_DEEP, w_.at("hips"), j=j, w=w)
-    # Continue the gathers on the inside of both returns. They show
-    # between her legs when she lifts a foot or turns a shoulder.
-    for sign in (-1,1):
-        u = np.linspace(0,1,126)
-        for top_v, hem_v, cloth, tint in ((.48,.99,"gauze",NET),(.32,.83,"sheer",GOLD),(.06,.65,"gauze",NET)):
-            k = np.linspace(0,1,10)[:,None]
-            depth = top_v + (hem_v-top_v)*k
-            phase = 52*u + 1.25*np.sin(19*u) + k*.8
-            edge = 6*np.sin(23*u)+3*np.cos(47*u)
-            x = 276+360*u + depth*(15+103*u) + 12*np.sin(phase)
-            y = 604 + (245+edge)*depth + 8*np.cos(phase)
-            side = 151 + depth*(19+9*np.cos(phase)) + 6*np.sin(3*u)
-            panel = np.stack(q(x,y,sign*side),-1)
-            j,w = w_.weigh(girl.body,panel.reshape(-1,3))
-            g.sheet(cloth,panel,tint*.88,A(sign*1,0,0),k=np.repeat(k,len(u)),j=j,w=w)
+            ("net2",  .65, .938, 2.55, 42, .000, 2),
+            ("net2b", .67, .992, 2.65, 38, .020, 5),
+            ("net2c", .66, 1.00, 2.48, 36, .065, 15),
+            ("net1",  .27, .545, 2.62, 37, .002, 7),
+            ("net1b", .27, .595, 2.52, 34, .033, 8),
+            ("net1c", .29, .614, 2.45, 32, .063, 18)):
+        plan[name] = ruffle(g, start_v, end_v, fullness, full(folds), stand,
+                            rows=12, per=16, jitter=.33, seed=seed, relief=.80,
+                            lift=.18, sway=.011, emerge=.16)
+    for name, start_v, end_v, count, stand, cut, seed in (
+            ("gold2", .435, .836, 22, .059, .091, 3),
+            ("gold1", .09, .414, 19, .073, .080, 4),
+            ("top",   .005, .231, 18, .071, .074, 9)):
+        plan[name] = ruffle(g, start_v, end_v, 2.48, full(count), stand, rows=15,
+                            per=24, jitter=.26, seed=seed, scallop_depth=cut,
+                            relief=.76, lift=.27, emerge=0. if name=="top" else .25)
+    for p in plan.values():
+        # The forward rolls and the ones under the bow are shorter.
+        a = abs(p["t"])
+        hoop = g.D(p["t"],p["v"])
+        spread = (.68+.32*smooth(a,.17,.48))*(1-.70*smooth(a,.68,.86))
+        p["G"] = hoop + (p["G"]-hoop)*spread[...,None]
+    hung = hang({name:dict(G=p["G"], H=p["H"], mass=.0075 if name.startswith("net") else .016,
+                           bend=1.8, frames=18) for name,p in plan.items()})
+    # Line the hoop itself. This replaces the narrow inner cylinder and
+    # loose side panels which used to travel with the trunk through a turn.
+    t,v = np.meshgrid(np.linspace(-1,1,151), np.linspace(.018,.785,18))
+    lining = g.D(t,v,-.009)
+    room(lining,t,v)
+    j,w = g.weigh(lining,t,v)
+    g.sheet("gauze", lining, NET_DEEP*1.13, w_.at("hips"), k=v.ravel(), j=j, w=w)
     for n, p in plan.items():
-        P = hung[n]
-        # Keep the net off the boards and hold the depth of each tier
-        # despite the outward lift of the folds on the sloping support.
-        v = p["v"]
-        level = g.D(p["t"],v)[...,1]
-        P[...,1] = level + (.23 if n.startswith("net") else .36)*(P[...,1]-level) + .009*np.sin(23*p["t"] + v*6)
-        r, m = P.shape[:2]
-        if n.startswith("net"):
-            tip = np.linspace(0,1,r)[:,None]**1.6
-            phase = p["S"]*10 + p["t"]*23
-            P[...,1] += tip*(.012*np.cos(phase)+.008*np.sin(phase*1.67))
-        P[...,1] = np.maximum(P[...,1],.006)
-        # Keep a clear channel for the rear foot at full forward stride.
-        # A return fold can double back much further than the hoop.
-        safe = K*(115+74*smooth(v,.02,.72))*smooth(abs(p["t"]),.82,.94)
-        P[...,0] = np.sign(P[...,0])*np.maximum(abs(P[...,0]),safe)
-        j,w = g.weigh(P, p["t"], v)
-        k = np.repeat(np.linspace(0,1,r),m)
-        # Lay warp and weft out in cloth space before the final gathers.
-        run = np.r_[0,np.cumsum(np.linalg.norm(np.diff(P[-3],axis=0),axis=1))]
-        fall = np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=2).mean(1))]
-        uv = np.stack(np.meshgrid(run,fall),-1).reshape(-1,2)
+        # Limit settling at the supported roots so a full flounce can't
+        # collapse against the petticoat under the weight of its trim.
+        delta = hung[n]-p["G"]
+        sag = np.linalg.norm(delta,axis=2,keepdims=True)
+        P = p["G"] + delta*(.62/np.sqrt(1+(sag/.032)**2))
+        r,m = P.shape[:2]
+        t,v = p["t"],p["v"]
+        # Draw each rolled edge down at the fold, leaving more vertical
+        # distance between tiers and less of the underskirt exposed.
+        if n.startswith("gold") or n=="top":
+            tip = np.linspace(0,1,r)[:,None]
+            P[...,1] -= .015*tip**2
+            # A hanging scallop has a round shoulder below its heading.
+            # It drops down over the support, instead of flying out flat.
+            turn = np.sin(np.pi*tip)**2
+            P += g.N(t,v)*(.015*turn)[...,None]
+            # Round the scallop across its width, drawing the troughs
+            # out from under the overlapping crests.
+            a = abs(t)
+            envelope = (.72+.28*smooth(a,.17,.48))*(1-.70*smooth(a,.68,.86))
+            rolled = (1-smooth(p["out"],0,p["out"].max()*.70))
+            curl = g.N(t,v)*(.040*tip**2*rolled*envelope)[...,None]
+            curl[...,1] = -.008*tip**2*(1-rolled)
+            P += curl
+        else:
+            tip = np.linspace(0,1,r)[:,None]**2
+            P[...,1] -= tip*(.012+.009*np.sin(t*75))
+            # The net expands from inside the lip. The upper part sits
+            # well inside the hoop to keep the mesh out of the sequins.
+            P -= g.N(t,v)*(.032*(1-smooth(tip,.04,.81)))[...,None]
+            if n[-1] not in "bc":
+                P[...,1] -= .021*tip
+        room(P,t,v)
+        gather_seam(P,p["length"],3*p["folds"],g.N(t[0],v[0]))
+        j,w = g.weigh(P,t,v)
         if n.startswith("net"):
             outer = n[-1] in "bc"
-            deep = smooth(p["out"]/p["out"].max(), .02, .65)
-            pale = (.30+.70*deep[None,:])*(.62+.38*k.reshape(r,m))
-            tone = NET_DEEP + (NET*(1.13 if outer else .97)-NET_DEEP)*pale[...,None]
-            g.sheet("net" if outer else "gauze", P, tone, w_.at("hips"), uv, k, j, w)
+            net(g, P, p["out"], NET_DEEP, NET*(1.13 if outer else .97),
+                w_.at("hips"), j, w, sheer=outer)
             continue
-        thin = smooth(wool(P, 11), 0.36, 0.66) * (0.22 if n != "top" else 1.0); tone = GOLD + (SHEER - GOLD) * thin[..., None] if n != "top" else hexa("fc9e9a") + (GOLD - hexa("fc9e9a")) * (0.18 * (1 - thin))[..., None]
-        N = g.sheet("sheer", P, tone, w_.at("hips"), uv, k, j, w); g.hem(P, N, j, w, LIP, METAL, small=n=="top"); J, W = j.reshape(r, m, 4), w.reshape(r, m, 4); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[-1], axis=0), axis=1))])
+        uv = cloth_uv(P)
+        k = np.repeat(np.linspace(0,1,r),m)
+        thin = smooth(wool(P,11),.36,.66)
+        if n == "top":
+            tone = hexa("fc9e9a") + (GOLD-hexa("fc9e9a"))*(.18*(1-thin))[...,None]
+        else:
+            tone = GOLD+(SHEER-GOLD)*(.22*thin)[...,None]
+        N = g.sheet("sheer",P,tone,w_.at("hips"),uv,k,j,w)
+        couture.hem(g,P,N,j,w,LIP,METAL,small=n=="top")
+        J,W = j.reshape(r,m,4),w.reshape(r,m,4)
         if n != "top":
-            previous = None
-            for d in np.arange(.095,far[-1]-.03,.275):
-                i = int(np.searchsorted(far,d+g.luck.uniform(-.03,.03)))
-                i = max(range(max(i-8,0),min(i+9,m)),key=lambda c:p["out"][c])
-                row = int(r*g.luck.uniform(.64,.79))
-                center = P[row,i] + N[row,i]*.005
-                if previous is not None and np.linalg.norm(center-previous)<.115:
-                    continue
-                previous = center
-                g.flower(center,N[row,i],.033*g.luck.uniform(.89,1.09),
-                         ROSE if g.luck.random()<.91 else PEACH,METAL,J[row,i],W[row,i])
-        for _ in range(int(far[-1] * (34 if n != "top" else 24))):  # Loose gold, thinning toward her waist.
-            i, row = g.luck.integers(2, m - 2), int((r - 2) * g.luck.power(2.2)); at = P[row, i] + N[row, i] * 0.004
-            if g.luck.random() < 0.34: g.sequin(at, N[row, i], 0.0078 * g.luck.uniform(0.8, 1.1), METAL, J[row, i], W[row, i], 8)
-            else: g.bead(at, 0.0030 * g.luck.uniform(0.8, 1.4), METAL, J[row, i], W[row, i])
-    sash(g); return g
+            blossoms(g,P,N,J,W,p["out"],(ROSE,PEACH),METAL,.033,.275)
+        scatter(g,P,N,J,W,METAL,24 if n=="top" else 34,.0078,.003)
+    sash(g)
+    return g
 
 
 def sash(g):
@@ -261,7 +284,7 @@ def small_bows(g):
         for sign in ((-1,1) if i==4 else (np.sign(up[0]),)):
             n = sign*normal
             seat = lay(plate, center[None], n[None], far=.06, many=12)[0]
-            g.bow(seat+n*.001, n, up, size, hexa("ffacb9"),
+            couture.bow(g, seat+n*.001, n, up, size, hexa("ffacb9"),
                   **on("plate%d" % i), tails=1.10, rows=7)
 
 
@@ -283,7 +306,7 @@ def bow(piece, kind):
                 (-.354,.417,.534), (-.399,.371,.584), (-.416,.325,.626),
                 (-.420,.264,.686), (-.465,.219,.729)])
             return CubicSpline([0,.17,.37,.56,.81,1], [line[0],*guides])(v)
-        g.bow(at,n,A(0,1,0),size,hexa("f58f94"),j[0],w[0],tails=2.05,drape=drape,rows=13)
+        couture.bow(g, at,n,A(0,1,0),size,hexa("f58f94"),j[0],w[0],tails=2.05,drape=drape,rows=13)
         # The tails follow the lower spring columns while the knot stays
         # at the sash. The two ribbons splay onto neighbouring columns.
         for ribbon, spread in zip(g.out["ribbon"][1:4:2], (-.095, .055)):
