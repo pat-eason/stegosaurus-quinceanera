@@ -172,6 +172,7 @@ func stop() -> void:
 	_flying = null
 	_watched = Vector3.INF
 	_clear(_leftovers)
+	_estela.gesture = {}
 	for bit in _stuck:
 		bit.queue_free()
 	_stuck.clear()
@@ -239,15 +240,36 @@ func _entrance(take: int) -> bool:
 	return await _beat(1.35 if filmed else 0.8, take)
 
 
-## One turn on her mark. Her tail points along (sin, cos) of her angle.
+## One turn on her mark: she winds up the other way, whips round on her toes, goes a little
+## past it and sinks back. Her tail points along (sin, cos) of her angle.
 func _spin(from: float, to: float, seconds: float, take: int) -> bool:
 	_estela.cheering = false
+	_estela.feel(&"hopeful")
+	var windup := minf(0.46, seconds * 0.25)
+	var settle := minf(0.55, seconds * 0.25)
+	var way := signf(to - from)
+	_estela.gesture = {"hips_at": Vector3(0, -0.075, 0.03), "chest": Vector3(-0.06, 0, 0.05 * way), "neck1": Vector3(-0.10, -0.16 * way, 0), "head": Vector3(0.10, -0.20 * way, 0.10 * way)}
+	_estela.rotation.y = from
+	var ready := _tween(_estela).set_parallel()
+	ready.tween_property(_estela, "rotation:y", from - 0.42 * way, _secs(windup)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	ready.tween_property(_estela, "tail_swing", 0.24 * way, _secs(windup)).set_trans(Tween.TRANS_SINE)
+	if not await _beat(windup, take):
+		return false
 	_estela.feel(&"laughing")
 	Sounds.play(&"whoosh")
+	_estela.gesture = {"hips_at": Vector3(0, 0.055, 0), "neck1": Vector3(0.14, 0, 0), "head": Vector3(0.10, 0, 0)}
+	var round_ := seconds + 0.2 - windup - settle
 	var spin := _tween(_estela).set_parallel()
-	spin.tween_property(_estela, "rotation:y", to, _secs(seconds)).from(from).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	spin.tween_property(_estela, "tail_swing", 0.0, _secs(seconds)).from(-0.3)
-	return await _beat(seconds + 0.2, take)
+	spin.tween_property(_estela, "rotation:y", to + 0.20 * way, _secs(round_)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	spin.tween_property(_estela, "tail_swing", 0.0, _secs(round_ * 0.5))
+	if not await _beat(round_, take):
+		return false
+	_estela.gesture = {"hips_at": Vector3(0, -0.06, 0), "chest": Vector3(-0.05, 0, 0), "neck1": Vector3(-0.12, 0, 0)}
+	_tween(_estela).tween_property(_estela, "rotation:y", to, _secs(settle * 0.8)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not await _beat(settle * 0.45, take):
+		return false
+	_estela.gesture = {}
+	return await _beat(settle * 0.55, take)
 
 
 ## The angle she must reach for her tail to touch a cell.
@@ -277,7 +299,8 @@ func _twirl(victim: StringName, take: int) -> void:
 		_frame_on([_estela.position, struck.position, struck.position + Vector3(0, 0.9, 0)] as Array[Vector3], 0.75, 1.7, -46.0)
 	# Build-up: the tail is slow to stop. The victim follows it, left and right.
 	_flying = null
-	_estela.cheering = true
+	_estela.cheering = not filmed
+	_estela.gesture = {"hips_at": Vector3(0, -0.05, 0.02), "neck1": Vector3(0.08, 0.10, 0)}
 	var drift := _tween(_estela)
 	for way: float in [0.28, -0.38]:
 		drift.tween_property(_estela, "tail_swing", way, _secs(0.45)).set_trans(Tween.TRANS_SINE)
@@ -315,6 +338,7 @@ func _twirl(victim: StringName, take: int) -> void:
 		var eye := film.stand(between, 4.3, 0.42, side if side.z > 0.0 else -side, [_estela.position + FACE, struck.position + FACE, struck.position], _in_the_way([struck, _estela]))
 		film.shot(func(t: float) -> Vector3: return eye.lerp(between, 0.12 * t), func(_t: float) -> Vector3: return between, Vector2(33, 31), strike)
 	_estela.striking = true # A straight tail, so it plainly touches him.
+	_estela.gesture = {"hips_at": Vector3(0, 0.05, 0), "neck1": Vector3(0.10, 0.20, 0), "head": Vector3(0.05, 0.15, 0)}
 	_tween(_estela).tween_property(_estela, "tail_swing", 0.0, _secs(0.12)).set_delay(_secs(strike - 0.12))
 	_tween(_estela).tween_property(_estela, "rotation:y", contact, _secs(strike)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if not await _beat(strike, take):
@@ -331,6 +355,8 @@ func _twirl(victim: StringName, take: int) -> void:
 	Sounds.play(&"bonk")
 	Controls.buzz(1.0, 0.25)
 	film.hit()
+	_estela.gesture = {}
+	_estela.tread.shove(-toward * 1.4) # It knocks her back a little, too.
 	film.speed(0.35)
 	if struck is FlowerVase:
 		await _petals(struck, take)

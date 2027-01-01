@@ -81,7 +81,7 @@ func _init() -> void:
 	film = Film.new(camera, _tilt)
 	film.light = light
 	world.add_child(film)
-	add_child(Steady.new(_port, light))
+	add_child(Steady.new(_port))
 	add_child(explore)
 	feel.view = self
 	add_child(feel)

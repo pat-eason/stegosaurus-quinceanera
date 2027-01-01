@@ -9,6 +9,7 @@ const EAGERNESS := 13.0
 ## How each part follows a pose: swings a second, how soon it settles, and how far it first
 ## goes the other way. The hips lead and the hands are last, so nothing arrives together.
 const FOLLOW := {"hips": [4.2, 0.72, 0.0], "chest": [3.4, 0.58, -0.25], "neck": [2.8, 0.50, -0.35], "head": [2.5, 0.45, -0.45],
+	"neck1": [2.9, 0.50, -0.30], "neck2": [2.5, 0.45, -0.35], "tail1": [2.8, 0.50, -0.2], "tail2": [2.4, 0.46, 0.0], "tail3": [2.1, 0.44, 0.0], "tail4": [1.9, 0.42, 0.0],
 	"_1": [2.9, 0.50, -0.35], "_2": [2.4, 0.42, -0.2], "_3": [2.0, 0.38, 0.0]}
 const FOLLOW_ANY := [3.2, 0.6, 0.0]
 const FUZZ_SHELLS := 5

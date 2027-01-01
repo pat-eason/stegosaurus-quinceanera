@@ -88,7 +88,7 @@ func _sway(here: Transform3D, delta: float) -> void:
 
 
 func _home(here: Transform3D, side: int) -> Vector3:
-	var at: Vector3 = body._rest["foot%d" % side]
+	var at: Vector3 = body._rest.get("foot%d" % side, Vector3.ZERO) # On four feet, a side is a pair.
 	return here * at
 
 
@@ -186,6 +186,18 @@ func carry(arms: float) -> Dictionary:
 		out["arm%d_1" % side] = Vector3(swing * 0.62, 0, 0.05 * side) * stride * arms
 		out["arm%d_2" % side] = Vector3(0.18 + 0.22 * swing, 0, 0) * stride * arms
 	return out
+
+
+## Where a pair of feet stands, in the world, for somebody on four.
+func pair(side: int) -> Transform3D:
+	var put: Dictionary = _feet[side]
+	var turned := clampf(angle_difference(_facing(body.global_transform), put.yaw), -0.6, 0.6) + _facing(body.global_transform)
+	var off: Vector3 = (put.at - body.global_position).limit_length(0.34)
+	return Transform3D(Basis(Vector3.UP, turned), body.global_position + off)
+
+
+func raised(side: int) -> float:
+	return _feet[side].up
 
 
 ## Where a foot belongs, in the puppet's own space.

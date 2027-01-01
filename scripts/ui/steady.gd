@@ -2,27 +2,25 @@ class_name Steady
 extends Node
 ## Keeps the picture at 60 frames a second on whatever it's running on. It times
 ## the play set, and while that takes too long it gives up a little sharpness,
-## then the softest shadows, then the light bouncing between cloths. It never
-## climbs back by itself, so the picture doesn't pulse. A new size starts over.
+## then the softest shadows. It never climbs back by itself, so the picture
+## doesn't pulse. A new size starts over.
 
 const ENOUGH := 13.0 # Milliseconds, which leaves some of the 16.7 for the rest.
 const LOOK_FOR := 0.6
 
-## How much of the full size is drawn, soft shadows, bounced light.
-const STEPS := [[1.0, true, true], [0.85, true, true], [0.85, false, true], [0.72, false, true], [0.72, false, false], [0.6, false, false]]
+## How much of the full size is drawn, soft shadows.
+const STEPS := [[1.0, true], [0.85, true], [0.85, false], [0.72, false], [0.6, false]]
 
 var step := 0
 var _port: SubViewport
-var _light: StageLight
 var _size := Vector2i.ZERO
 var _spent := 0.0
 var _frames := 0
 var _time := -1.5 # The first moments are spent loading.
 
 
-func _init(port: SubViewport, light: StageLight) -> void:
+func _init(port: SubViewport) -> void:
 	_port = port
-	_light = light
 
 
 func _ready() -> void:
@@ -58,7 +56,6 @@ func _take() -> void:
 	_port.scaling_3d_scale = now[0]
 	RenderingServer.directional_soft_shadow_filter_set_quality(
 		RenderingServer.SHADOW_QUALITY_SOFT_HIGH if now[1] and StageLight.rich() else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
-	_light.air.ssil_enabled = now[2] and StageLight.rich()
 	_start_again(-0.4 if step else -1.5)
 
 

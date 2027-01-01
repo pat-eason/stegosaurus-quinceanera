@@ -453,7 +453,7 @@ func _entrance(take: int) -> bool:
 		return false
 	var walked := 0.0
 	var behind := false
-	const STROLL := 0.62
+	const STROLL := 0.80
 	for i in range(1, path.size()):
 		var way := path[i] - path[i - 1]
 		if not behind and walked >= 1.5:
