@@ -210,7 +210,7 @@ def shoulders(g):
 def slipper(g):
     """Ballet flat built on the forefoot. Roll the satin into the
     lining so the same last also makes an empty, open slipper."""
-    b = on("leg_fl")
+    b = on("knee_fl")
     def skin(n):
         return {k:np.tile(value,(n,1)) for k,value in b.items()}
     a = np.linspace(0, 2*np.pi, 73)

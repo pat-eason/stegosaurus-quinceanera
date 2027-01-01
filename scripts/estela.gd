@@ -64,6 +64,7 @@ func _ready() -> void:
 	face.moods[&"apologetic"] = FaceRig.MOODS.apologetic.merged({"lid": 0.37}, true)
 	face.moods[&"laughing"] = FaceRig.MOODS.laughing.merged({"lid": 0.65, "under": 1.37, "scrunch": 1.0}, true)
 	add_child(face)
+	face.gathers = true
 	face.setup(self, [Vector3(-0.10, 0, -0.995), Vector3(0.10, 0, -0.995)])
 	gown = gown
 
@@ -103,7 +104,7 @@ func loose_slipper() -> MeshInstance3D:
 			var joints: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 			var indices := PackedInt32Array()
 			for vertex: int in arrays[Mesh.ARRAY_INDEX]:
-				if piece.skin.get_bind_name(joints[vertex * 4]) == &"leg_fl":
+				if piece.skin.get_bind_name(joints[vertex * 4]) in [&"leg_fl", &"knee_fl"]:
 					indices.append(vertex)
 			if indices.is_empty():
 				continue

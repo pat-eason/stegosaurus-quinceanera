@@ -207,6 +207,8 @@ func _show() -> void:
 				mat.set_shader_parameter(&"furrow", value.call("furrow"))
 				mat.set_shader_parameter(&"pout", value.call("chin"))
 				var purse := clampf(value.call("round_o") + value.call("pucker"), 0.0, 1.0)
+				if gathers: # The gathered cloth takes over early, or the old lip shows through inside the mouth.
+					purse = smoothstep(0.08, 0.50, purse)
 				# The cloth and its loose wool shells share the second layout.
 				while mat:
 					mat.set_shader_parameter(&"purse", purse)
