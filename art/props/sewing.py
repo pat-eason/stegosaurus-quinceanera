@@ -203,7 +203,7 @@ class Prop:
 
     def drop(self, f, start, way, far=0.5):
         """Moves points along a direction until they land on a shape."""
-        P = np.array(start, F); way = np.broadcast_to(A(*way) if np.ndim(way) == 1 else way, P.shape)
+        P = np.atleast_2d(np.array(start, F)); way = np.broadcast_to(A(*way) if np.ndim(way) == 1 else way, P.shape)
         for _ in range(90): P = P + way * np.clip(f(P), -0.02, 0.04)[:, None] * 0.8
         return P
 

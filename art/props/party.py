@@ -9,7 +9,7 @@ def prop(f): PROPS[f.__name__.strip("_")] = f; return f
 
 @prop
 def dance_floor(w):
-    a_, b_, dark, pale, milk = (w.dye(c) for c in ("a", "b", "dark", "pale", MILK)); I = np.eye(3, dtype=F)
+    a_, b_, dark = (w.dye(c) for c in ("a", "b", "dark")); pale, milk = w.dye("pale", SHORT), w.dye("fff8e6", SHORT); I = np.eye(3, dtype=F)
     solid(w, block(2.90, 0.012, 2.90, 0.005), (0, 0.007, 0), (1.45, 0.006, 1.45), dark, 200, 0.014, 0.0)
     tile = lambda P: smax(np.maximum(np.abs(P[:, 0]), np.abs(P[:, 2])) - 0.2335, np.abs(P[:, 1]) - 0.0045 - 0.0075 * np.sqrt(np.clip((1 - (P[:, 0] / 0.235) ** 2) * (1 - (P[:, 2] / 0.235) ** 2), 0, 1)), 0.006); t = w.part(tile, (-0.24, -0.015, -0.24), (0.24, 0.015, 0.24), milk, 320, 0.006, 0.0008)
     t.copies = [(I, A((i % 6 - 2.5) * 0.47, 0.0155, (i // 6 - 2.5) * 0.47), pale if (i + i // 6) % 2 else milk, 1.0) for i in range(36)]

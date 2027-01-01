@@ -40,7 +40,7 @@ func _run() -> void:
 			item.rotation_degrees.y = set_to.turn + (180 if id == "vacuum" else 0)
 			camera.rotation_degrees = Vector3(set_to.tilt, 0, 0)
 			camera.fov = 22
-			if not old:
+			if not old or not seen.has_volume():
 				var first := true
 				var tris := 0
 				for node: MeshInstance3D in item.find_children("*", "MeshInstance3D", true, false):
