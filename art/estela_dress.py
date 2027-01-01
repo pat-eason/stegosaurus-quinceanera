@@ -112,7 +112,7 @@ def bow(piece, kind):
 
 def crown(piece, kind):
     """Gold felt points round a stone, edged with beads."""
-    g = start(); c = A(*q(144, 457)); r = 0.065; tip = 0.56; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
+    g = start(); c = A(*q(142, 431)); r = 0.065; tip = 0.70; R = np.array([[1, 0, 0], [0, np.cos(tip), -np.sin(tip)], [0, np.sin(tip), np.cos(tip)]])
     points = (((0, 0.088, 0.026), (0.66, 0.070, 0.020), (-0.66, 0.070, 0.020), (1.22, 0.056, 0.018), (-1.22, 0.056, 0.018), (1.66, 0.042, 0.013), (-1.66, 0.042, 0.013)), ((0, 0.058, 0.040), (0.95, 0.050, 0.030), (-0.95, 0.050, 0.030)), tuple((a, 0.052, 0.016) for a in np.linspace(-1.5, 1.5, 7)))[kind]
     def flat(s, y):  # Her crown, unrolled.
         d = np.maximum(np.abs(y - 0.010) - 0.010, np.abs(s) - 1.75 * r)
@@ -121,9 +121,18 @@ def crown(piece, kind):
             hole_ = np.hypot((s - a * r) / 0.55, (y - h * 0.47) / 1.0) - h * 0.15
             d = np.minimum(d, leaf if a == 0 and kind != 1 else np.maximum(leaf, -hole_))
         return d
-    def shape(P): Q = (P - c) @ R; s = np.arctan2(Q[:, 0], -Q[:, 2]) * r; d = flat(s, Q[:, 1]); h = np.abs(np.hypot(Q[:, 0], Q[:, 2]) - r - 0.10 * Q[:, 1]) - 0.0022; return smax(d, h, 0.004) - 0.0026
-    g.blob("fleece", shape, c - A(0.10, 0.02, 0.10), c + A(0.10, 0.115, 0.10), 0.0024, lambda v, n: FELT_GOLD * (0.94 + 0.10 * noise(v, 180, 3))[:, None], **on("head"))
-    place = lambda s, y, out=0.0055: c + R @ A(np.sin(s / r) * (r + 0.10 * y + out), y, -np.cos(s / r) * (r + 0.10 * y + out))
+    # Drop the band and its beads together where the dome falls
+    # away behind the brow. The centre stays clear of the arches.
+    def drop(s):
+        return K * 12 * np.maximum(0, np.abs(s/r)-.85)**2
+    def shape(P):
+        Q = (P - c) @ R
+        s = np.arctan2(Q[:, 0], -Q[:, 2]) * r
+        y = Q[:, 1] + drop(s)
+        h = np.abs(np.hypot(Q[:, 0], Q[:, 2]) - r - 0.10*y) - 0.0022
+        return smax(flat(s, y), h, 0.004) - 0.0026
+    g.blob("fleece", shape, c - A(0.10, 0.04, 0.10), c + A(0.10, 0.115, 0.10), 0.0024, lambda v, n: FELT_GOLD * (0.94 + 0.10 * noise(v, 180, 3))[:, None], **on("head"))
+    place = lambda s, y, out=0.0055: c + R @ A(np.sin(s / r) * (r + 0.10 * y + out), y-drop(s), -np.cos(s / r) * (r + 0.10 * y + out))
     for s in np.arange(-1.70 * r, 1.70 * r, 0.0098): g.bead(place(s, 0.0055), 0.0027, METAL, **on("head")); g.bead(place(s + 0.005, 0.0165), 0.0020, METAL * 1.05, **on("head"))
     for a, h, wd in points:
         for k in np.linspace(0.16, 0.97, 9):

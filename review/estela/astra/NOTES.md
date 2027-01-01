@@ -4,7 +4,21 @@
 
 [Rest](rest-art-vs-model.jpg) · [Muzzle and vowels](muzzle-art-vs-model.jpg) · [Talking comparison](face-art-vs-model.jpg) · [All moods and sounds](faces.jpg)
 
-## What changed
+## Newest: brows, smile, snout, cheeks and vowels
+
+Astra's usage ran out after the last of these changes. Claude ran the full build, refitted the crowns, checked the closed smile (no escaped rays in bind, rest, happy and MM) and made the pictures. PROPORTIONS.md and neutral.png still show the build before this one (7b33c8f). In the face sheets the second column is now turned 50 degrees, closer to the drawn head than the old 24.
+
+Better: the brows sit on a domed forehead, clear of the eyes, so she looks happy at rest. The cheeks are wider and round. The nostrils are two soft dimples. The snout stays thick as the jaw opens. O and OO sit higher, have a clean edge at an angle, and the wool no longer streaks.
+
+Still different from the art, worst first:
+
+1. From the side the forehead stands upright behind the eyes again, so the head is no longer one wedge, and the snout is a blunt block with a dip between it and the eyes.
+2. The resting smile still dips in the middle and flattens before the corners. The art's is one even curve.
+3. Turned 50 degrees, the lower jaw is a separate flat step under the snout. In the art the lips meet in one soft roll and the corner tucks under the cheek.
+4. The eyes look a little small in the wider face.
+5. In OO the tongue fills the opening. In the art it is dark red.
+
+## What changed in the pass before
 
 The snout slopes down from the eyes and the back of the skull flows into the neck. The brows sit on a lower shelf. The eyeballs stayed at their existing centres. The underside of the tail now ends in a shallow cream arc.
 
