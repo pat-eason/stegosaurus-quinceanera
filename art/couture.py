@@ -11,6 +11,7 @@
     blossoms(gown, points, ...) — space flowers on the crests
     hem(gown, points, ...) — cord and overlapping sequins
     bow(gown, at, ...) — a satin knot, two loops and two tails
+    split_creases(piece) — keep sharp folds from showing as dark dots
 
 Atelier owns the mesh and skin. Supply waist and hem curves from one
 front edge (-1), around the back (0), to the other front edge (1).
@@ -146,6 +147,18 @@ np.save(sys.argv[2], a.reshape(rows, cols, 3)[..., [0, 2, 1]] / Z)
 '''
 
 
+def split_creases(s):
+    """Give a corner its own normal where the shared one faces away from its triangle."""
+    a, b, c = (s["v"][s["t"][:, i]] for i in range(3))
+    face = np.cross(b - a, c - a); size = np.linalg.norm(face, axis=1)
+    face /= np.maximum(size, 1e-12)[:, None]
+    away = ((s["n"][s["t"]] * face[:, None]).sum(2) < .15) & (size > 1e-10)[:, None]
+    row, corner = np.nonzero(away); old = s["t"][row, corner]; first = len(s["v"])
+    for k in ("v", "n", "uv", "uv2", "c", "j", "w"): s[k] = np.concatenate([s[k], s[k][old]])
+    s["n"][first:] = face[row]
+    s["t"] = s["t"].copy(); s["t"][row, corner] = np.arange(len(row)) + first
+
+
 def hang(jobs, at_once=1):
     """Simulates many ruffles side by side. jobs: name to dict(G, H, mass, bend, frames)."""
     folder = tempfile.mkdtemp(); code = os.path.join(folder, "hang.py"); open(code, "w").write(HANG); out, left, live = {}, list(jobs), {}
@@ -246,6 +259,7 @@ class Atelier:
         for kind, pieces in self.out.items():
             if not pieces: continue
             at = np.cumsum([0] + [len(p["v"]) for p in pieces]); join[kind] = {k: np.concatenate([p[k] for p in pieces]) for k in ("v", "n", "uv", "uv2", "c", "j", "w")}; join[kind]["t"] = np.concatenate([p["t"] + o for p, o in zip(pieces, at)])
+        for s in join.values(): split_creases(s)
         solid = [(s["v"], s["t"]) for k, s in join.items() if k != "net"] + ([extra] if extra else []); at = np.cumsum([0] + [len(v) for v, _ in solid]); V, T = np.concatenate([v for v, _ in solid]), np.concatenate([t + o for (_, t), o in zip(solid, at)])
         for kind, s in join.items(): s["uv2"][:, 1], s["c"][:, 3] = (shade(s["v"] + n * 0.0015, n, V, T, rays=36, far=0.11) for n in (s["n"], -s["n"])); s["name"], s["both"] = kind, True
         write_glb(os.path.join(self.girl.out, name + ".glb"), self.bones, list(join.values()), self.girl.grow); np.savez(os.path.join(tempfile.gettempdir(), "gown_%s.npz" % name), **{k + "_" + q: s[q] for k, s in join.items() for q in ("v", "n", "t", "c", "uv", "uv2")})
