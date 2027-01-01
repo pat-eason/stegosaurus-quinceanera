@@ -68,8 +68,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # the same pad to make the chin.
     bulb = np.exp(-((r-9.4)/2.54)**2)*top
     valley = np.exp(-((t-.79)/.17)**2)
-    x += 24*valley*bulb*h
-    y += 20*t**3*bulb*h
+    x += 17*valley*bulb*h
+    y += 10*t**3*bulb*h
     y -= 13*np.exp(-((r-10)/2.15)**2)*t**10*h*top
     x -= 7*np.exp(-((r-10)/2.4)**2)*h*t**4*~top
     y += 6*np.exp(-((r-10)/2.4)**2)*t**4*h*~top
@@ -83,7 +83,7 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # The centre of the snout projects past the cheeks. Bring its sides
     # in under the nostrils, then sweep the crease round the smile.
     furrow = np.exp(-((t-.80)/.125)**2-((r-9.6)/2.5)**2)*top*h
-    side -= 11*furrow*u
+    side -= 8*furrow*u
     y -= 10*furrow
     x -= 12*bulb*np.sin(np.pi*t)**2
     x += 15*np.exp(-((r-8.1)/4.8)**2)*t**4
@@ -127,6 +127,11 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     arch = smooth(r,13,15.8)*smooth(r,20,17)*top*h
     y -= 32*arch*t**2
     x -= 24*arch*t**2
+    # Carry the round of the nose down to the lip. Build the volume
+    # above the closed seam so that opening the jaw leaves it intact.
+    cushion = np.exp(-((r-9.8)/1.9)**2)*h*top
+    y -= 6*cushion
+    x -= 3*cushion*smooth(r,8,10)
     # A raised rim fading into the same green around each nostril.
     pit = np.hypot((np.abs(side)-22)/9.5, (y-491)/9)
     mask = smooth(x,72,49)*top
@@ -197,10 +202,10 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     # The centre of the upper lip stays low in profile. As the chin
     # turns back, the lining rolls up along either side of the tongue.
     opened = move(9*jaw*h*~top + 9*wrap - 6*drop*smooth(r,6,9),
-                  -5*upper*h**2 - 6*wrap + (36-8*smooth(r,6,10))*drop*(1-.66*t**2),
+                  -upper*h**2 - 4*wrap + (39-10*smooth(r,6,10))*drop*(1-.66*t**2),
                   -4*influence*u)
     face.targets = {"jaw":opened,
-                    "lip_up":move(-upper, -6*upper), "lip_down":move(0, 5*lower),
+                    "lip_up":move(-upper, -5*upper), "lip_down":move(0, 5*lower),
                     "press":move(3*lip, -10*lip + 2*upper-2*lower + 8*fold),
                     "bite":move(14*lower, 2*lower-5*fold),
                     "wide":move(2*fold, -3*fold, 7*influence*u),
@@ -233,8 +238,8 @@ def make_face(w, K, q, px, green, cream, mouth, pink, thread=None):
     tx, ty, tz = np.sin(a), np.cos(a)*np.cos(b), np.cos(a)*np.sin(b)
     def tongue(opening):
         sx = 27*tx
-        along = 72+20*tz - opening*6 + 3*np.exp(-(sx/3.3)**2)
-        level = 536 + opening*(9-6*tz) - (4+opening*12)*ty
+        along = 72+20*tz + opening*2 + 3*np.exp(-(sx/3.3)**2)
+        level = 536 + opening*(14-5*tz) - (4+opening*12)*ty
         level += 4*np.exp(-(sx/3.6)**2)*(1-tx**2)
         return xyz(along,level,sx)
     tip = Solid(tongue(0),rings(24,48),w.id("head"),pink)
