@@ -40,6 +40,7 @@ var _sorry_pose := 0
 
 
 func _ready() -> void:
+	looped = true
 	wear("estela")
 	finish_bones()
 	var head := holder_at_origin("head")

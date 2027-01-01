@@ -8,6 +8,8 @@ const CREAM := Color("f3e3c4")
 const EAGERNESS := 13.0
 const FUZZ_SHELLS := 5
 
+## Her wool is painted in loops, so they stand up instead of short hairs.
+var looped := false
 var clock := 0.0
 
 var _aims := {}
@@ -142,6 +144,7 @@ func _grow_fuzz(mat: ShaderMaterial, folder: String) -> void:
 		shell.shader = preload("res://shaders/fuzz.gdshader")
 		shell.set_shader_parameter(&"color_map", load(folder + "_color.png"))
 		shell.set_shader_parameter(&"orm_map", load(folder + "_orm.png"))
+		shell.set_shader_parameter(&"loops", 1.0 if looped else 0.0)
 		shell.set_shader_parameter(&"layer", (i + 1.0) / FUZZ_SHELLS)
 		under.next_pass = shell
 		under = shell

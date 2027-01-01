@@ -87,7 +87,7 @@ def slipper(g):
 def small_bows(g):
     for i, (base, up, face, tall) in enumerate(girl.PLATES):
         if tall < 0.11: continue
-        for s in (-1, 1): n = unit(A(*face)) * s; n = unit(n - up * (n @ up)); g.bow(base + up * tall * 0.66 + n * 0.022, n, up, interp(tall, (0.11, 0.22), (0.036, 0.050)), SATIN * 1.03, **on("plate%d" % i), tails=1.15, rows=5)
+        for s in (-1, 1): n = unit(A(*face)) * s; n = unit(n - up * (n @ up)); g.bow(base + up * tall * 0.66 + n * 0.026, n, up, interp(tall, (0.11, 0.22), (0.036, 0.050)), SATIN * 1.03, **on("plate%d" % i), tails=1.15, rows=5)
 
 
 def bow(piece, kind):

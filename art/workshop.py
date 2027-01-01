@@ -322,7 +322,7 @@ class Workshop:
             else:
                 kind[w] = p.fabrics(P[w], Nm[w])
         say("texels", len(P))
-        color, rough, fuzz, lift = np.zeros((len(P), 3)), np.full(len(P), 0.95), np.ones(len(P)), np.zeros(len(P))
+        color, rough, fuzz, lift = np.zeros((len(P), 3)), np.full(len(P), 0.95), np.ones(len(P)), np.zeros(len(P)); stand = np.zeros(len(P))
         tx, ty, _ = frame(Ns); e = 0.0004
         ends = cKDTree(np.concatenate(thread.ends)) if thread.ends else None
         slope = np.zeros((len(P), 2))
@@ -332,7 +332,7 @@ class Workshop:
             print_ = Print(cloth, P[w], Nm[w], 5 + k)
             for part in np.array_split(np.arange(len(w)), len(w) // 300000 + 1):
                 i = w[part]
-                color[i], h0 = print_(P[i], Nm[i], flat[i])
+                color[i], h0 = print_(P[i], Nm[i], flat[i]); stand[i] = getattr(print_, "curl", 0)
                 pinch = lambda Q: 0 if ends is None or cloth["kind"] == "wood" else -0.0011 * np.exp(-(np.minimum(ends.query(Q, workers=-1, distance_upper_bound=0.012)[0], 0.012) / 0.0032) ** 2)
                 h0 = h0 + pinch(P[i])
                 for a, way in ((0, tx), (1, ty)):
@@ -340,6 +340,7 @@ class Workshop:
                     slope[i, a] = (print_(Q, Nm[i], flat[i], True) + pinch(Q) - h0) / e
             rough[w] = {"wood": 0.36, "floral": 0.88, "gingham": 0.88, "spotted": 0.88, "stripes": 0.88}.get(cloth["kind"], 0.96)
             fuzz[w] = {"wood": 0.0, "floral": 0.3, "gingham": 0.3, "spotted": 0.3, "stripes": 0.3, "wool": 0.45}.get(cloth["kind"], 1.0)
+            if any("loops" in c for c in self.cloths): fuzz[w] = np.minimum(fuzz[w], 0.75) + 0.25 * stand[w]  # Above 0.75 a loop stands up. See fuzz.gdshader.
         for i, p in enumerate(parts):
             if hasattr(p, "tint"):
                 color[who == i] *= p.tint
@@ -431,6 +432,7 @@ class Print:
         self.spots = None
         self.curls = None
         self.laid = None if k != "scan" else cloth["swatch"].lay(P, N, cloth["gap"], seed)
+        self.loops = [self.lay_loops(P, N, *layer, seed + 60 + i) for i, layer in enumerate(cloth.get("loops", ()))]
         if k in ("felt", "plain", "wool"): self.lay_curls(P, N, {"felt": 260, "plain": 60, "wool": 90}[k])
         if k == "floral": self.scatter(P, N, 0.0185)
         elif k == "felt" and cloth["dot"] is not None: self.scatter(P, N, 0.040)
@@ -447,6 +449,32 @@ class Print:
             way = unit(way + np.cross(n, way) * turn[:, None]); way = unit(way - n * (way * n).sum(1, keepdims=True)); p = p + way * step
             if k % 4 == 3: q = P[pool[tree.query(p, workers=-1)[1]]]; p = p - n * ((p - q) * n).sum(1, keepdims=True)
         self.curls, self.tones = cKDTree(np.concatenate(pts)), np.concatenate(tones)
+
+    def lay_loops(self, P, N, dense, tight, thick, seed, long=0.042, step=0.0007):
+        """Springy hairs lying on top in loops and swirls. dense is meters of hair per square meter, tight the usual loop's radius."""
+        luck = np.random.default_rng(seed); pool = luck.choice(len(P), min(len(P), 250000), replace=False); tree = cKDTree(P[pool])
+        even = np.unique(np.floor(P[pool] / 0.005).astype(np.int64), axis=0, return_index=True)[1]; area = len(even) * 0.005 ** 2 * 0.67  # One point per small cube, so dense charts get no extra hair.
+        many, steps = max(int(area * dense / long), 8), int(long / step); i = pool[luck.choice(even, many)]; p, n = P[i], N[i]; x, y, _ = frame(n)
+        a = luck.uniform(0, 2 * np.pi, many); way = x * np.cos(a)[:, None] + y * np.sin(a)[:, None]
+        bend, sway, beat, start = luck.normal(0, 0.38, many) / tight, luck.uniform(0.6, 1.5, many) / tight, luck.uniform(0.8, 2.6, many), luck.uniform(0, 6.283, many)
+        tone = luck.beta(4.0, 2.0, many); end = luck.uniform(0.35, 1.0, many); pts, ways, tones = [], [], []
+        for k in range(steps):
+            t = k / (steps - 1); on = t < end; pts.append(p[on]); ways.append(way[on]); tones.append((tone * np.clip(8 * np.minimum(t, end - t) + 0.15, 0, 1))[on])
+            turn = (bend + sway * np.sin(t * 6.283 * beat + start)) * step; at = pool[tree.query(p, workers=-1)[1]]; n = N[at]
+            way = unit(way + np.cross(n, way) * turn[:, None]); way = unit(way - n * (way * n).sum(1, keepdims=True)); p = p + way * step
+            if k % 4 == 3: p = p - n * ((p - P[at]) * n).sum(1, keepdims=True)
+        return cKDTree(np.concatenate(pts)), np.concatenate(ways), np.concatenate(tones), thick
+
+    def looped(self, P):
+        """How much of a loop lies here, and how deep the shade beside it is, for each layer."""
+        out = []
+        for tree, ways, tones, thick in self.loops:
+            best, shade = np.zeros(len(P)), np.zeros(len(P)); ds, js = tree.query(P, k=3, workers=-1, distance_upper_bound=thick * 4)
+            for d, j in zip(ds.T, js.T):
+                ok = j < len(tones); v = P[ok] - tree.data[j[ok]]; w = ways[j[ok]]; off = np.sqrt(np.maximum((v * v).sum(1) - (v * w).sum(1) ** 2, 0)) / thick
+                best[ok] = np.maximum(best[ok], np.exp(-(off / 0.62) ** 2) * tones[j[ok]]); shade[ok] = np.maximum(shade[ok], np.exp(-((off - 1.5) / 0.9) ** 2) * tones[j[ok]])
+            out.append((best, shade * (1 - best)))
+        return out
 
     def scatter(self, P, N, gap):
         luck = np.random.default_rng(self.seed)
@@ -487,8 +515,14 @@ class Print:
         if k == "scan":
             w = c["swatch"]
             h = 0.0011 * w(P, N, self.laid, True)
+            loops = self.looped(P)
+            for (curl, dip), high in zip(loops, (0.00025, 0.00060)): h = h + high * curl - 0.25 * high * dip
             if only_height: return h
-            C = 1 + (w(P, N, self.laid) - 1) * c["mottle"]; return c["base"] * np.clip(C, 0.05, 3) * (1 + 0.10 * fbm(P, 7, 40, 3))[:, None], h
+            C = 1 + (w(P, N, self.laid) - 1) * c["mottle"]; C = c["base"] * np.clip(C, 0.05, 3) * (1 + 0.10 * fbm(P, 7, 40, 3))[:, None]
+            if "warm" in c: C = C * mix(np.ones((len(P), 1)) * c["cool"], c["warm"], np.clip(0.5 + 1.1 * fbm(P, 24, 44, 3), 0, 1))
+            self.curl = np.zeros(len(P))
+            for (curl, dip), much in zip(loops, (0.60, 0.88)): C = mix(C * (1 - 0.34 * dip)[:, None], c["strand"] * (0.90 + 0.25 * noise(P, 22, 45))[:, None], curl * much); self.curl = np.maximum(self.curl, curl * (much > 0.5))
+            return C, h
         cotton_ = k in ("floral", "gingham", "spotted", "stripes")
         h = (0.00020 * noise(P, 700, 70) + 0.00026 * noise(P, 330, 71) + 0.00032 * noise(P, 150, 72)) * (0.4 if cotton_ else 1.0)
         s = None

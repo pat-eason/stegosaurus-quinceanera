@@ -46,3 +46,9 @@ You are the lead artist on Estela, hands on, not a critic. Make the in-game mode
 ## How to work
 
 Build, render, put the picture beside the art, be harsh, fix the biggest difference, repeat. Commit after every real improvement so that nothing is lost if your usage runs out. Keep your latest side by side in `review/estela/astra/`, and end with a short `review/estela/astra/NOTES.md`: what you changed, what still differs, what you would do next.
+
+## Since your first pass
+
+- **Wool and plates are done, so build on them.** `looped(...)` in `art/estela.py` lays the curls: `fine` and `bold` are how many, and each layer gives loop size and thickness. The plates fan out in two rows, biggest beside her neck. The small bows on the plates are part of `bow0` to `bow2`.
+- **Bake the face at rest.** The cheeks are painted on the open mouth and then stretched shut, so the curls turn into streaks there. Make the closed smile the sculpted shape and the open mouths the face shapes, or paint the wool from the rest position.
+- The bold curls sit in the fuzz channel above 0.75, and `shaders/fuzz.gdshader` lifts them off the surface.

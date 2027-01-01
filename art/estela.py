@@ -10,8 +10,12 @@ def px(P): return (P[:, 2] / K + 392, 866 - P[:, 1] / K, P[:, 0] / K)  # And bac
 def rows(*r): return [(*q(x, y, side), radius * K) for x, y, side, radius in r]
 HERE = os.path.dirname(os.path.abspath(__file__)); WOOL = Swatch(HERE + "/swatches/felt.jpg", 0.60)
 def felted(tone, mottle=1.0): return w.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105))
-GREEN = felted("818367"); CREAM = felted("d9cb9c", 0.55); JAW = felted("cfc494", 0.55); SPOT = felted("4c644b", 0.8); BROW = felted("5f6d53", 0.6); NAIL = felted("f1e2c3", 0.30); HORN = felted("dcc9ad", 0.35)
-MANGO = felted("ec781e", 0.75); CORAL = felted("dd6549", 0.55); MOUTH = felted("531216", 0.45); TONGUE = felted("df767f", 0.30)
+def looped(tone, strand, mottle=0.65, warm=(1.06, 1.02, 0.90), cool=(0.93, 0.97, 1.02), fine=520, bold=360):
+    """Felt with springy hairs in loops on top. fine and bold are meters of hair per square meter."""
+    return w.cloth(dict(kind="scan", base=hexa(tone), swatch=WOOL, mottle=mottle, gap=0.105, strand=hexa(strand), warm=A(*warm), cool=A(*cool), loops=((fine, 0.0052, 0.00055), (bold, 0.0060, 0.00072))))
+GREEN = looped("6c7559", "bdb987", 0.70, (1.17, 1.05, 0.78), (0.85, 0.94, 1.04)); CREAM = looped("c0b083", "e6d8b0", 0.50); JAW = looped("bbad80", "e4d6ae", 0.50)
+SPOT = felted("4c644b", 0.8); BROW = felted("5f6d53", 0.6); NAIL = felted("f1e2c3", 0.30); HORN = felted("dcc9ad", 0.35)
+MANGO = looped("dd6a14", "f4b55f", 0.60); CORAL = felted("dd6549", 0.55); MOUTH = felted("531216", 0.45); TONGUE = felted("df767f", 0.30)
 STITCH = dict(gap=0.0285, length=0.0235, thick=0.0031, color=tuple(hexa("e6d3a6")), slant=0.10)
 
 # ---------------------------------------------------------------- bones
@@ -140,13 +144,14 @@ def spade(wd, h):
     side = spline([(0.33 * wd, -0.030), (0.42 * wd, 0.14 * h), (0.50 * wd, 0.42 * h), (0.40 * wd, 0.68 * h), (0.20 * wd, 0.88 * h), (0.0, h)], 16)
     return np.concatenate([side, side[:-1][::-1] * A(-1, 1)])
 PLATES = []
-# One line along her back, each a little to the other side of the seam.
-for i, (x0, slope, tall, wd) in enumerate(((208, -0.42, 52, 44), (252, -0.34, 88, 60), (314, -0.24, 104, 76), (380, -0.14, 112, 80), (458, 0.10, 142, 112), (538, 0.42, 112, 86), (592, 0.52, 96, 78), (640, 0.44, 60, 52))):
-    s = (-1 if i % 2 else 1) * (0 if i == 4 else 1); tall *= K; lean = 0.22 * s
-    deep = np.interp(x0, loaf.c[:, 2] / K + 392, 866 - loaf.c[:, 1] / K); base = lay(loaf, np.array([q(x0, deep)]), np.array([[s * 0.05 + 1e-6, 1, 0]]), far=0.5, many=160)[0] - A(0, 0.016, 0) + A(4 * K * s, 0, 0)
+# The biggest stands beside her neck and the rest step down toward her tail. They take turns on each side of the seam
+# and lean out, so that from the front they open around her head like a fan. side is how far each leans, tail first is up.
+for i, (x0, slope, tall, wd, side) in enumerate(((206, -0.26, 118, 72, -0.30), (258, -0.16, 156, 112, 0.03), (322, -0.06, 146, 108, 0.40), (388, 0.04, 138, 102, -0.42), (458, 0.16, 124, 94, 0.50), (524, 0.36, 102, 80, -0.46), (586, 0.48, 78, 66, 0.34), (640, 0.44, 50, 50, -0.24))):
+    s = np.sign(side); tall *= K; lean = side; turned = A(1, 0, 0.45 * (1 if side > 0 else -1))
+    deep = np.interp(x0, loaf.c[:, 2] / K + 392, 866 - loaf.c[:, 1] / K); base = lay(loaf, np.array([q(x0, deep)]), np.array([[side * 0.40, 1, 0]]), far=0.5, many=160)[0] - A(0, 0.016, 0)
     grow_ = unit(A(lean, 1, slope)); parent = "neck2" if x0 < 220 else "neck1" if x0 < 270 else "chest" if x0 < 420 else "hips" if x0 < 560 else "tail1" if x0 < 620 else "tail2"
     w.bone("plate%d" % i, parent, base); rim = interp(tall, (0.08, 0.22), (0.0085, 0.0125))
-    f, edge_, creases = slab(base, grow_, A(1, 0, 0.30 * s), spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024))); PLATES.append((base, grow_, A(1, 0, 0), tall))
+    f, edge_, creases = slab(base, grow_, turned, spade(wd * K, tall), rim, interp(tall, (0.08, 0.22), (0.014, 0.024))); PLATES.append((base, grow_, turned, tall))
     reach = tall / 2 + 0.05; mid = base + grow_ * tall / 2
     p = w.part(f, mid - reach, mid + reach, 4200 if tall > 0.13 else 2400, [(w.id("plate%d" % i), A(0, 0, 0), A(0, 0, 1))], (lambda P, N, edge_=edge_, rim=rim: np.where(edge_(P) > -2.05 * rim, CORAL, MANGO)), voxel=0.0038, lumps=0.0010)
     for line in creases: w.seam(p, line, closed=True, puff=0.0006, dent=0.0026, sew=False)
