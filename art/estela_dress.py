@@ -261,7 +261,7 @@ def small_bows(g):
         for sign in ((-1,1) if i==4 else (np.sign(up[0]),)):
             n = sign*normal
             seat = lay(plate, center[None], n[None], far=.06, many=12)[0]
-            g.bow(seat+n*.004, n, up, size, hexa("ffacb9"),
+            g.bow(seat+n*.001, n, up, size, hexa("ffacb9"),
                   **on("plate%d" % i), tails=1.10, rows=7)
 
 
@@ -278,7 +278,7 @@ def bow(piece, kind):
             if kind:
                 return line + np.outer(v**.82, A(-.15,.012,.055+.025*side))
             guides = ([
-                (-.417,.413,.456), (-.482,.356,.456), (-.524,.319,.47),
+                (-.427,.419,.482), (-.493,.363,.465), (-.524,.319,.47),
                 (-.591,.238,.481), (-.672,.19,.502)] if side<0 else [
                 (-.354,.417,.534), (-.399,.371,.584), (-.416,.325,.626),
                 (-.420,.264,.686), (-.465,.219,.729)])
@@ -293,7 +293,14 @@ def bow(piece, kind):
     else:
         g.flower(at + n * 0.03, n, 0.085, PEACH * 1.03, METAL, j[0], w[0], 8, 16)
         for a in (-1, 1): g.flower(at + A(0.02, -0.02, 0.10) * a + n * 0.03, n, 0.046, ROSE * 1.05, METAL, j[0], w[0], 6, 12)
-    small_bows(g); slipper(g); return g
+    # A padded tie runs down from the knot to the seam between the
+    # flounces. Its hidden end anchors even the alternate rosette.
+    x,y,z = (axis[0] for axis in frame(n[None]))
+    g.puff("ribbon",at-n*.032,(.022,.026,.060),SATIN,
+           np.stack([x,y,z],1),j[0],w[0],seg=12)
+    small_bows(g)
+    slipper(g)
+    return g
 
 
 def crown(piece, kind):

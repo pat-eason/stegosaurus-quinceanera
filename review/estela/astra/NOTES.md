@@ -1,46 +1,23 @@
-# Estela · Head review · 1 January 2027
+# Estela · Expressions and gown · 1 January 2027
 
-[Open profile](side-art-vs-model.jpg) · [Rest](rest-art-vs-model.jpg) · [Muzzle and vowels](muzzle-art-vs-model.jpg) · [Talking](face-art-vs-model.jpg) · [Moods and sounds](faces.jpg)
+[Gown beside the drawing](outfit-art-vs-model.jpg) · [Back and far side](outfit-back.jpg) · [Twirl, full and slim skirt](outfit-motion.jpg) · [Eight expressions beside the sheet](expressions-art-vs-model.jpg)
 
-[Turnaround](turnaround-art-vs-model.jpg) · [Model outline in blue](overlay.jpg) · [Neutral views](neutral.png) · [Measurements](PROPORTIONS.md)
+Her head, body, stitching and toenails are approved and unchanged. PROPORTIONS.md still measures an older head and gown.
 
-## Newest pass
+## New
 
-I lowered the dome and reshaped the bridge, nose and back of the skull into a wedge. The lids sweep back over the sides of the eyes when open. The brows still lift separately. The eye centres and size are unchanged. The nostril dimples follow the new slope.
+- Face: happy lid arcs when she laughs, a blush on both cheeks, a felt fold over the eyes, a gray reflection in the pupils, a small pout when sad.
+- Gown: one skirt held by a chest band, with a felt flower and ribbon at the shoulder. The sash sits low, so her back stays free. Sheer gold tiers with scallops and overlapping sequins, open square net, satin bows, beaded tiara, a pair of ballet flats (one on, one on the floor in the outfit pose).
 
-The closed smile turns up into the cheeks. The lower lip comes forward to meet the snout and the cheeks move back when she opens her mouth. O, OO and startled gather the lips into a roll, with a hollow on either side of the muzzle. The cream climbs round the lower lip. The tongue sits behind the dark red opening in OO.
+## What still differs, worst first
 
-I reseated the three crowns on the lower forehead. The body, plates, bows and gown keep their previous shapes.
-
-## What still differs
-
-- The turnaround shows a bare eye against the paper. Our brow and forehead break that silhouette. The side of the eye still tapers towards the back. The model shows more daylight above the tongue and less red lining along the jaw.
-- At 50° the lower lip meets the nose more closely. The seam is still straighter near the cheek and the chin looks heavier than the drawing. From the front the eyes look smaller against the cheeks.
-- The rounded openings are more circular and regular than the drawn ones. The lower roll is easier to see on O than OO.
-
-Next I would work on the lid contour in profile and the last third of the turned smile. The drawing has a little fold of felt over the corner.
-
-## Reading the sheets
-
-Art is above the game render. The open profile uses the turnaround camera and the delighted pose. The blue overlay shows the closed bind pose without perspective. The close-ups compare rest head-on, rest at −50°, small talk, A, O and OO. The mood sheet is at −24°.
-
-| First | Second | Third | Fourth |
-|---|---|---|---|
-| Rest | Happy | Apologetic | Embarrassed |
-| Hopeful | Delighted | Startled | Sad |
-| Laughing | Cross | MM | FV |
-| EE | A | O | OO |
+1. The sad mouth reads as smeared lipstick. The sheet has a small pink lip line in green wool, corners down, wrinkles on the chin.
+2. The gown lies flat. The drawing has deep, bouncy gathers and stands out from her body; ours slopes down like a cape, and the lower gold tier is one smooth sheet.
+3. The skirt's front edges hang as straight, diagonal cuts beside her forelegs. They should gather and curl back. A dark gap shows where the near foreleg meets the chest.
+4. The gold is bright metallic lace. The drawing is softer, warmer wool mesh with pink showing through.
+5. Plate bows are partly sunk into the plates, and look thin and see-through. The tail bow is flatter than the drawn one.
+6. The net squares are large; the drawing's are about half as big.
 
 ## Checks
 
-The full build used the 3072 px atlas. After checking the enlarged profile, I tucked the felt beneath the eyes and shifted the lining behind the tongue. I re-exported the face and blend shapes on the same triangles and UVs, keeping the full bake. The non-head cloth positions and skin weights agree with `ce82a97` within 0.00000006 game units and 0.00000003 weight respectively. Only stitches bound to the head moved.
-
-After Godot import, `tools/estela_smile.py` found **zero escapes out of 1,095,264 rays per closed pose** in bind, rest, happy and MM. Lifting the lips let 17,804 through. The separate tongue check found zero underside escapes in the poses and sampled speech transitions. I checked every mood and sound, the small consonant, the turned vowels and all three crowns. Godot still reports two leaked objects and one resource in use when the capture scripts exit.
-
-One coarse atlas flagged the outside of the lip as red. The two sampled points were on rings 5.67 and 6.17, outside the lining that ends at 3.6. Checking the lining and tongue vertices directly gave zero escapes out of 686,592 rays per closed pose.
-
-The plain model has 109,413 triangles, including 29,680 in the face mesh and 12,154 in the thread. This remains 49,413 above the handoff target.
-
-## Earlier passes
-
-The fan at `ce82a97` sets the plate angles. The preceding face pass added the brow arches, cheek pads, recessed nostrils and a second wool layout for rounded speech. The closed smile is the base mesh. The jaw joint and the opening shape share the movement.
+Four game tests pass. Lips are sealed at rest, happy, MM and bind. No leg crosses the cloth in 239 walk and twirl poses, with either skirt. Triangles: gown 287,246 (slim 243,606), bow 24,082, crown 28,308.

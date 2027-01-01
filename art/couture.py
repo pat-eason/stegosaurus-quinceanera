@@ -216,6 +216,9 @@ class Atelier:
             curl = (.21 + .27*np.cos(np.pi*u)*(.43+bulge)
                     + .09*(1-q*q)*bulge + .045*np.cos(q*6.5)*(1-bulge))
             G = at + size*(x*(side*reach)[...,None] + up*lift[...,None] + n*curl[...,None])
+            if rows > 9 and side < 0:
+                # Lift the forward loop over the higher flounce.
+                G += size*bulge[None,:,None]*(.16*up+.10*n)
             ribbon(G, u*size*2.2, .66)
             v = np.linspace(0,1,26)
             fall = tails*size*(1-.06*side)
