@@ -7,7 +7,7 @@ const CREAM := Color("f3e3c4")
 ## How fast a pose changes. A new mood reads within a third of a second.
 const EAGERNESS := 13.0
 const FUZZ_SHELLS := 5
-const FAR_SHELLS := 2
+const FAR_SHELLS := 1
 
 ## Her wool is painted in loops, so they stand up instead of short hairs.
 var looped := false

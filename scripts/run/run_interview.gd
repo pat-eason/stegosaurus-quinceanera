@@ -20,6 +20,8 @@ const FACES: Array[StringName] = [&"apologetic", &"happy", &"sad", &"embarrassed
 const FEELINGS := {
 	&"abuela": {"opener": &"sly", "seat": &"unimpressed", "see": &"sad", "ask": &"embarrassed", "right": &"proud"},
 	&"papa": {"opener": &"startled", "walk": &"teary", "near:food": &"embarrassed"},
+	&"tia": {"opener": &"suspicious", "near:stripes": &"smug"},
+	&"primo": {"opener": &"embarrassed", "far:flowers": &"itching"},
 }
 const CARD := 4 # Abuela's question, off a card she put her coffee on.
 const CARD_SAYS := "Beside the cake:\n\n1. It’s sweet, but\n    it’s bread\n2. A shell on top\n3. "
