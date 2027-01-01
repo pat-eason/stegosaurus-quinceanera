@@ -1046,6 +1046,8 @@ func _carry(at: Vector2) -> void:
 	if on < 0 and half.y < 0.03:
 		spot.y = 0.004 + 0.003 * (_held % 5)
 	_landing = {"on": on, "at": (_nodes[on].global_transform.affine_inverse() * spot) if on >= 0 else spot}
+	if half.y > 0.03:
+		Landing.lift(node, thing.kind, half.y * 2.0)
 	node.position = spot + Vector3(0, 0.12, 0)
 	_ring(_held)
 
@@ -1080,7 +1082,10 @@ func _put_down() -> void:
 	_held = -1
 	_new = false
 	_sync()
-	pop(_nodes[id], 0.16)
+	if Landing.of(_nodes[id]):
+		Landing.drop(_nodes[id])
+	else:
+		pop(_nodes[id], 0.16)
 	Sounds.play(&"pat" if thing.on < 0 else &"stitch", 0.95)
 	Controls.buzz(0.3)
 	_follows = false
@@ -1093,6 +1098,7 @@ func _put_down() -> void:
 func _let_go() -> void:
 	if _held < 0:
 		return
+	Landing.drop(_nodes[_held])
 	_held = -1
 	_follows = false
 	if _new:

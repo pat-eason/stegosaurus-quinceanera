@@ -213,7 +213,9 @@ func _arrange(moving := true) -> void:
 		if node.position.is_equal_approx(to):
 			continue
 		if moving:
-			hop(node, to, 0.22, 0.3).tween_callback(func() -> void: node.boing())
+			hop(node, to, 0.22, 0.3).tween_callback(func() -> void:
+				if not (node is Guest and node.up_in_the_air()): # They land in their own way.
+					node.boing())
 		else:
 			node.position = to
 	_react()
@@ -560,7 +562,7 @@ func _lift(piece: StringName) -> void:
 	Sounds.play(&"pop")
 	_nodes[piece].boing(2.5)
 	if _nodes[piece] is Guest:
-		_nodes[piece].carried = true
+		_nodes[piece].raise()
 
 
 func _let_go() -> StringName:
@@ -569,7 +571,7 @@ func _let_go() -> StringName:
 	_over = Vector2i(-1, -1)
 	_tile.visible = false
 	if piece != &"" and _nodes[piece] is Guest:
-		_nodes[piece].carried = false
+		_nodes[piece].put_down()
 	return piece
 
 

@@ -9,6 +9,7 @@ var _right := Pill.new([&"next"])
 
 
 func _init() -> void:
+	_tray.alive = false # Not a text box.
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_tray)
 	_tray.mouse_filter = MOUSE_FILTER_STOP

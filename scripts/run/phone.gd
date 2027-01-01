@@ -30,6 +30,7 @@ var _hoop := Panel.new()
 
 
 func _init() -> void:
+	_case.alive = false # Not a text box.
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_case)
 	_case.corner = 40.0

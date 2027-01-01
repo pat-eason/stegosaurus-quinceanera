@@ -15,6 +15,10 @@ var carried := false
 ## Lying down, so a squash flattens it front to back.
 var flat := false
 
+var _dangle: Dangle
+var _shape := Transform3D.IDENTITY
+var _mood := Puppet.Mood.WAITING
+var _cause := Vector3.INF
 var _body: Node3D
 var _held := Transform3D.IDENTITY
 var _parts: Array[Node3D] = []
@@ -68,6 +72,10 @@ func _ready() -> void:
 ## Sets how a guest feels, and where the thing that is wrong stands. The puppet
 ## acts it out.
 func feel(mood: Puppet.Mood, cause := Vector3.INF) -> void:
+	_mood = mood
+	_cause = cause
+	if mood == Puppet.Mood.LIMP and _dangle and _dangle.busy_hands(): # Too proud to go limp.
+		mood = Puppet.Mood.WAITING
 	for puppet in _puppets:
 		puppet.mood = mood
 		puppet.cause = cause
@@ -138,6 +146,12 @@ func pedal(hard: float) -> void:
 			puppet.pedal = hard
 
 
+func loosen(much: float) -> void:
+	for puppet in _puppets:
+		if puppet is Relative:
+			puppet.loose = much
+
+
 func hold_feet(off_the_ground: bool) -> void:
 	for puppet in _puppets:
 		if puppet is Relative:
@@ -153,6 +167,8 @@ func boing(amount := -3.0) -> void:
 
 
 func calm() -> void:
+	if _dangle:
+		_dangle.stop()
 	dancing = false
 	running = false
 	asleep = false
@@ -176,12 +192,48 @@ func get_eaten() -> void:
 	boing()
 
 
+## Picked up by the scruff, and put down again. See dangle.gd.
+func raise() -> void:
+	carried = true
+	if not _puppets.is_empty():
+		if not _dangle:
+			_dangle = Dangle.new(self)
+		_dangle.raise()
+		feel(_mood, _cause)
+
+
+func put_down() -> void:
+	carried = false
+	if _dangle:
+		_dangle.drop()
+
+
+## Still swinging, falling or getting over it.
+func up_in_the_air() -> bool:
+	return _dangle != null and _dangle.stage != Dangle.OVER
+
+
 func _process(delta: float) -> void:
 	if not _turns.is_empty():
 		_turn_left -= delta
 		if _turn_left <= 0.0:
 			var turn: Array = _turns.pop_front()
 			_turn_left = (_puppets[turn[0]] as Kin).say(turn[1]) + 0.12
+	if up_in_the_air():
+		if Pace.ticks(delta):
+			_dangle.act(_mood)
+			_move_body(Pace.delta)
+			_shape = _body.transform
+			_body.visible = true
+		if up_in_the_air():
+			_body.global_transform = _dangle.carry(delta) * _shape
+			_held = _body.global_transform
+			if not up_in_the_air(): # Only just landed after a tap.
+				feel(_mood, _cause)
+		else:
+			feel(_mood, _cause)
+			_held = _body.global_transform
+		return
 	if not Pace.ticks(delta):
 		if not carried:
 			_body.global_transform = _held

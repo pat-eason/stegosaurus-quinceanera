@@ -35,6 +35,8 @@ var tread := Gait.new(self)
 var arm_swing := 0.35
 ## Somebody else is looking after the feet.
 var feet_free := false
+## How much the arms, neck and head are thrown about by moving. 0 is a will of iron.
+var loose := 1.0
 ## How hard the legs run when there's no floor.
 var pedal := 0.0
 ## How long this one has been dancing, or less than zero.
@@ -403,4 +405,4 @@ func act(_delta: float) -> void:
 
 ## Where the weight up top is pulling.
 func _feel_motion(_delta: float) -> void:
-	_drag = (tread.lag * -8.0).limit_length(1.6)
+	_drag = (tread.lag * -8.0).limit_length(1.6) * loose

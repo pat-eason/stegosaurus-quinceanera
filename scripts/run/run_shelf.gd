@@ -25,6 +25,7 @@ var _size := SizeIcon.new()
 
 
 func _init() -> void:
+	_tabs.alive = false # Not a text box.
 	super()
 	add_child(_tabs)
 	move_child(_tabs, 0) # Behind the strip, like dividers in a box.
