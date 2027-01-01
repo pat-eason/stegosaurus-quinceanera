@@ -314,6 +314,7 @@ func _twirl(victim: StringName, take: int) -> void:
 			return
 		if Pace.ticks(get_process_delta_time()):
 			break
+	_caught(&"hit")
 	Sounds.play(&"bonk")
 	Controls.buzz(1.0, 0.25)
 	film.hit()

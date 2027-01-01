@@ -145,6 +145,10 @@ func _listen() -> void:
 		if step.has("ask"):
 			await _pause(3.4 if film else 0.3)
 			var wanted: String = RunInterview.ASKED[step.ask][2][1] # What her tail says.
+			if step.ask == RunInterview.CARD: # A wrong guess only makes the card easier to read.
+				await _choose(RunInterview.ASKED[step.ask][3][1], talk._answers)
+				_check(talk._at == i and talk._under.visible, "the card should be readable now")
+				await _pause(2.5 if film else 0.3)
 			await _choose(wanted, talk._answers)
 			await _pause(0.9 if film else 0.1)
 			if not film and i == 2: # Somebody always changes their mind.
@@ -161,7 +165,7 @@ func _listen() -> void:
 			else:
 				await _act(&"confirm")
 			await _pause(0.3 if film else 0.1)
-	for pair: Array in [["dress", "gown"], ["music", "records"], ["flowers", "marigolds"], ["tail", "ribbon"]]:
+	for pair: Array in [["dress", "gown"], ["music", "records"], ["flowers", "marigolds"], ["tail", "ribbon"], ["food", "pan_dulce"]]:
 		_check(Run.pick(pair[0]) == pair[1], "%s should be %s" % pair)
 
 
@@ -423,6 +427,7 @@ func _seat_everybody(activity: RunPlan, to: Dictionary) -> void:
 func _hold_party(activity: RunPlan) -> void:
 	await _press_main()
 	await _pause(1.0)
+	_check(activity.side_button()[0] == "", "nothing to rewind before it goes wrong")
 	if not film:
 		await _press_main() # Skip.
 	await _until(func() -> bool: return activity.state == Placement.State.PARTY, "the end of the party", 150.0)
@@ -449,6 +454,7 @@ func _first_try(activity: RunPlan) -> void:
 	var party: Dictionary = Run.made().party
 	_check(party.landing.get("primo", "") == "punch" or not film, "Primo should land in the punch, not %s" % [party.landing])
 	_check(party.upset.has("primo"), "Primo should be upset")
+	_check(Scrapbook.count() >= 2, "the disasters should be in the scrapbook, not %d" % Scrapbook.count())
 	await _press_main()
 	await _until(func() -> bool: return game.part == &"run_feed", "the posts")
 
@@ -477,6 +483,19 @@ func _mend_it() -> void:
 	var activity := game.stage.activity as RunPlan
 	await _pause(2.5 if film else 1.0)
 	_check(activity.plan.size() == 7, "everybody should still be where they were")
+	# The same plan again goes wrong again, and this time it can be rewound.
+	_check(Scrapbook.page(&"punch_primo") != null or Party.settings.calm, "Primo in the punch should be in the scrapbook: %s" % [Scrapbook.photos().keys()])
+	var before := activity.plan.duplicate()
+	var kept := JSON.stringify(Run.made().party)
+	await _press_main()
+	await _until(activity.can_rewind, "something to go wrong", 60.0)
+	await _press_side()
+	_check(activity._rewinding, "everything should be flying back")
+	await _until(func() -> bool: return activity.state == Placement.State.PLANNING, "the plan after rewinding", 20.0)
+	_check(activity.plan == before and not game.watching, "everybody should be back where they were")
+	_check(JSON.stringify(Run.made().party) == kept, "a party nobody finished shouldn't be posted about")
+	_check(activity._thinker == &"primo", "Primo should say what he wants, not %s" % activity._thinker)
+	await _pause(1.5 if film else 0.5)
 	await _seat_everybody(activity, activity._hall().answer(activity.plan)[0])
 	await _pause(1.2 if film else 0.1)
 	_mark("party2")

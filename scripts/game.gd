@@ -45,7 +45,7 @@ var _settings := FeltButton.small("settings", "Settings", &"menu")
 var _tray := FeltPatch.new(&"milk")
 var _choices: VBoxContainer
 var _wishes := Cloth.row(12)
-var _side := FeltButton.make("", &"sky")
+var _side := FeltButton.make("", &"sky", "", &"side")
 var _main := FeltButton.make("", &"marigold", "", &"main", &"big").set_lift(9.0)
 var _menu := FeltButton.disc(Bars.new(), "Menu", 44.0)
 var _first := FeltPatch.soft(&"milk", &"blob") # Under the two choices on the title.
@@ -511,7 +511,9 @@ func _layout_buttons() -> void:
 		if watching: # Down in the black bar, off the picture.
 			_main.position.y = size.y - _main.size.y - 7.0
 		_side.position = corner_for(_side)
-		if _main.visible:
+		if watching: # Beside the other one, off the picture too.
+			_side.position = Vector2(_main.position.x - _side.size.x - 12.0, _main.position.y)
+		elif _main.visible:
 			_side.position.y = _main.position.y - _side.size.y - 12.0
 	_place_floating()
 
@@ -805,6 +807,8 @@ func open_menu() -> void:
 		add.call("Ask Abuela", func() -> void:
 			close_modal()
 			ask_abuela())
+	if Scrapbook.count() > 0:
+		add.call("Scrapbook, %d of %d" % [Scrapbook.count(), Scrapbook.PAGES.size()], open_scrapbook)
 	if stage.activity.can_undo():
 		add.call(stage.activity.undo_words(), func() -> void:
 			close_modal()
@@ -831,6 +835,38 @@ func open_menu() -> void:
 
 func _sound_words() -> String:
 	return "Sound is on" if Party.settings.sound else "Sound is off"
+
+
+## Every disaster so far, a photo of each. The ones still to come are blank.
+func open_scrapbook() -> void:
+	open_modal("Disasters we survived", func(list: VBoxContainer) -> void:
+		var pages := Scrapbook.PAGES.duplicate()
+		for extra: StringName in Scrapbook.EXTRAS: # From the quick game, once they've happened.
+			if Scrapbook.page(extra):
+				pages[extra] = Scrapbook.EXTRAS[extra]
+		var across := ceili(pages.size() / 2.0)
+		var side := minf((size.x - 150.0) / across - 8.0, 86.0 if Cloth.compact else 136.0)
+		var grid := Cloth.grid(across, 8)
+		for named: StringName in pages:
+			var photo := Scrapbook.page(named)
+			var column := Cloth.column(2)
+			column.custom_minimum_size.x = side
+			var picture := Cloth.picture(photo if photo else load("res://assets/icons/mishap.svg"), Vector2(side, side if photo else side * 0.5))
+			var frame := CenterContainer.new()
+			frame.custom_minimum_size = Vector2(side, side)
+			frame.add_child(picture)
+			picture.modulate.a = 1.0 if photo else 0.2
+			column.add_child(frame)
+			var title := Cloth.words(pages[named] if photo else "", &"small")
+			title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			title.custom_minimum_size = Vector2(side, 40)
+			column.add_child(title)
+			grid.add_child(column)
+		list.add_child(grid)
+		var done := FeltButton.make("Close the book", &"marigold")
+		done.size_flags_horizontal = SIZE_SHRINK_CENTER
+		done.pressed.connect(close_modal)
+		list.add_child(done))
 
 
 ## The two shorter games from the comparison, as equals.

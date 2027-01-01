@@ -17,6 +17,9 @@ var _lens: Camera3D
 var _album: Array[String] = []
 var _stack: Control
 var _filming := false # The whole evening is one film, so nothing on the way ends it.
+var _oops := &"" # Who the disaster is happening to, from the moment it starts.
+var _trail: Array = [] # Where everybody was since then, to be played backwards.
+var _rewinding := false
 var _borrowed: Node3D # The flowers that were sneezed on, hidden for the vase.
 
 
@@ -117,6 +120,8 @@ func _places_of(wish: String) -> Array[Vector3]:
 
 
 func main_button() -> Array:
+	if _rewinding:
+		return ["", "", false]
 	match state:
 		State.PARTY, State.TROUBLE: return ["See the posts", "scrapbook", true]
 		State.PLANNING: return ["Start the party", "play", _full()]
@@ -130,12 +135,94 @@ func main() -> void:
 		super()
 
 
+## Once the whole film has been seen, nobody has to sit through it again.
+func can_rewind() -> bool:
+	return state == State.PLAYING and _oops != &"" and not _rewinding and Run.made().has("party") and stage().film.rolling
+
+
 func side_button() -> Array:
+	if can_rewind():
+		return ["Rewind and fix it", "undo", true]
 	return ["Change the plan", "undo", true] if state in [State.PARTY, State.TROUBLE] else ["", "", false]
 
 
 func side() -> void:
+	if can_rewind():
+		_rewind()
+	elif state != State.PLAYING:
+		stop()
+
+
+func back() -> bool:
+	if _rewinding:
+		return true
+	if can_rewind():
+		_rewind()
+		return true
+	return super()
+
+
+## Something has started to go wrong for somebody.
+func _goes_wrong(who: StringName) -> void:
+	if _oops == &"":
+		_oops = who
+		_trail.clear()
+		rebuild.emit()
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if can_rewind():
+		var now := {}
+		for node: Node3D in _nodes.values() + [_estela]:
+			now[node] = [node.transform, node.visible]
+		_trail.append(now)
+
+
+## Everything flies back to where it was before it went wrong, and then the
+## one it happened to is waiting to be moved.
+func _rewind() -> void:
+	var who := _oops
+	_rewinding = true
+	_keep_page(_filmed_page(), _filmed_photo())
+	_take += 1
+	var take := _take
+	for tween in _tweens:
+		if tween.is_valid():
+			tween.kill()
+	_tweens.clear()
+	_flying = null
+	_watched = Vector3.INF
+	var film := stage().film
+	film.hurrying = false
+	film.speed(1.0)
+	film.smear_along(Vector3.RIGHT)
+	film.shot(func(t: float) -> Vector3: return Vector3(lerpf(0.8, 0.0, t), lerpf(2.6, 3.4, t), lerpf(7.4, 8.4, t)), func(_t: float) -> Vector3: return Vector3(0, 0.5, -0.4),
+		Vector2(40, 42), 0.8, {"smear": 0.02})
+	rebuild.emit()
+	Sounds.play(&"whoosh", 1.5)
+	const LONG := 0.8
+	var left := LONG
+	while left > 0.0 and not _trail.is_empty():
+		await get_tree().process_frame
+		if take != _take or not is_inside_tree():
+			return
+		left -= get_process_delta_time()
+		var then: Dictionary = _trail[int(clampf(left / LONG, 0.0, 1.0) * (_trail.size() - 1))]
+		for node: Variant in then:
+			if is_instance_valid(node):
+				node.transform = then[node][0]
+				node.visible = then[node][1]
 	stop()
+	if Controls.steers() and plan.has(who):
+		_at = rules.spots.find(plan[who])
+		_point()
+	_think(who, 5.0)
+	if _found[0][0] == &"bonk" and _found[0][1] == who: # What he wishes for had nothing to do with it.
+		_tape_it()
+		say("Estela", "My tail goes all the way out to the tape. I measured. Could somebody stand a little farther? Sorry!", &"fix", 9.0)
+	else:
+		say(NAMES[who], _says(who), &"fix", 9.0)
 
 
 func hint() -> String:
@@ -144,6 +231,9 @@ func hint() -> String:
 
 
 func stop() -> void:
+	_oops = &""
+	_trail.clear()
+	_rewinding = false
 	_put_flowers_back()
 	_estela.visible = true
 	_filming = false
@@ -180,7 +270,8 @@ func _hall_node() -> Node3D:
 ## Takes a real photo of the party from anywhere, without moving the film's
 ## camera, and keeps it for the feed.
 func _shoot(photo_name: String, eye: Vector3, aim: Vector3, lens := 32.0) -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless": # Nothing is drawn, so a blank one.
+		Run.keep(photo_name, Image.create(8, 8, false, Image.FORMAT_RGB8))
 		_album.append(photo_name)
 		return
 	_studio.world_3d = get_world_3d()
@@ -203,6 +294,7 @@ func _portrait_eye(face: Vector3, far: float, wanted := Vector3(0.3, 0, 1)) -> V
 
 func _caught(moment: StringName) -> void:
 	match moment:
+		&"hit": _goes_wrong(_found[0][1])
 		&"flight":
 			var guest := _flying.global_transform * HIPS
 			_shoot("tail_hit", guest + Vector3(0.5, 0.3, 3.0), guest + Vector3(0, 0.1, 0), 34.0)
@@ -228,6 +320,8 @@ func _perform() -> void:
 	_found = rules.mishaps(plan)
 	_found.sort_custom(func(a: Array, b: Array) -> bool: return _rank(a[0]) < _rank(b[0]))
 	_album.clear()
+	_oops = &""
+	_trail.clear()
 	_point()
 	Sounds.party(true)
 	_thinking = 0.01
@@ -256,13 +350,16 @@ func _perform() -> void:
 	match first:
 		&"tripped":
 			_wrap()
+			_goes_wrong(&"papa")
 			await _trip(take)
 		&"sneeze":
 			_wrap()
+			_goes_wrong(_found[0][1])
 			_borrow_flowers(_found[0][2][0])
 			await _sneeze(_found[0][1], take)
 		&"cannot_see" when _who(_found[0][2][0], plan) != &"":
 			_wrap()
+			_goes_wrong(&"abuela")
 			await _climb(take)
 		_:
 			await _album_time(take)
@@ -499,6 +596,8 @@ func _album_time(take: int) -> void:
 		_spin(PI, PI + TAU, 2.0, take)
 	if not await _beat(1.5, take):
 		return
+	if _keep_page(_filmed_page(), _filmed_photo()):
+		_polaroid(Run.photo(_filmed_photo()), false, Scrapbook.PAGES[_filmed_page()])
 	if not down.has("papa") and _nodes[&"papa"].position.distance_to(room.center(plan[&"papa"])) < 0.1:
 		if not await _shoes(take):
 			return
@@ -511,6 +610,8 @@ func _album_time(take: int) -> void:
 			continue
 		var guest: Node3D = _nodes[piece]
 		var face := guest.position + Vector3(0, 0.45 if piece == &"cousins" else 0.72, 0)
+		if not why.is_empty():
+			_goes_wrong(piece)
 		if not await _snap(StringName(named), face, 2.5, take):
 			return
 	# And one of everyone, at the end.
@@ -579,12 +680,36 @@ func _snap(named: StringName, face: Vector3, far: float, take: int) -> bool:
 	await _shoot(String(named), eye, face, 34.0)
 	if take != _take or not is_inside_tree():
 		return false
-	_polaroid(Run.photo(String(named)))
+	_polaroid(Run.photo(String(named)), false, Scrapbook.PAGES[named] if _keep_page(named, String(named)) else "")
 	return await _beat(0.62, take)
 
 
-## A print lands on the pile in the corner.
-func _polaroid(texture: Texture2D, big := false) -> void:
+## The disaster that got the whole film, as a page in the scrapbook.
+func _filmed_page() -> StringName:
+	if _found.is_empty():
+		return &""
+	match _found[0][0]:
+		&"bonk": return StringName("punch_%s" % _found[0][1])
+		&"sneeze": return &"primo_sneeze"
+		&"tripped": return &"papa_trips"
+	return &"" # The others have their picture taken later, like everybody.
+
+
+func _filmed_photo() -> String:
+	return "landing_punch" if _found and _found[0][0] == &"bonk" else String(_filmed_page())
+
+
+## Puts a photo from tonight in the scrapbook. True if that page was empty.
+func _keep_page(page: StringName, photo_name: String) -> bool:
+	if not Scrapbook.PAGES.has(page) or photo_name not in _album or Scrapbook.page(page):
+		return false
+	var photo := Run.photo(photo_name)
+	return photo != null and Scrapbook.paste(page, photo.get_image())
+
+
+## A print lands on the pile in the corner. A new page for the scrapbook has
+## its name written underneath.
+func _polaroid(texture: Texture2D, big := false, title := "") -> void:
 	Sounds.play(&"snip", 0.6)
 	if not texture:
 		return
@@ -598,7 +723,7 @@ func _polaroid(texture: Texture2D, big := false) -> void:
 	card.shadow_color = Color(0.2, 0.05, 0.2, 0.3)
 	card.shadow_size = 10
 	print_.add_theme_stylebox_override("panel", card)
-	print_.size = Vector2(side, side * 1.14)
+	print_.size = Vector2(side, side * (1.14 if title == "" else 1.3))
 	print_.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var picture := TextureRect.new()
 	picture.texture = texture
@@ -607,6 +732,14 @@ func _polaroid(texture: Texture2D, big := false) -> void:
 	picture.size = Vector2.ONE * side * 0.9
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	print_.add_child(picture)
+	if title != "":
+		var words := Cloth.words(title, &"small", Cloth.color(&"words"))
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		words.add_theme_constant_override("line_spacing", -4)
+		words.position = Vector2(side * 0.04, side * 0.96)
+		words.size = Vector2(side * 0.92, side * 0.32)
+		print_.add_child(words)
 	_stack.add_child(print_)
 	print_.pivot_offset = print_.size / 2.0
 	var n := _stack.get_child_count()
@@ -623,6 +756,9 @@ func _polaroid(texture: Texture2D, big := false) -> void:
 func _finish_up(down: Dictionary) -> void:
 	game.watching = false
 	_watched = Vector3.INF
+	_oops = &""
+	_trail.clear()
+	_keep_page(_filmed_page(), _filmed_photo())
 	var her := {}
 	var moments := []
 	if Run.pick("dress") == "gown":

@@ -143,7 +143,8 @@ static func needs_of(list: Array, floors: Array, walls: Array) -> Array:
 		["party_chair", "Chairs beside the tables", chairs_by(list, "guest_table"), 4],
 		["feast_table", "A table for the food", feast.size(), 1],
 		["cake_tower", "The cake, on that table", on_feast.call(["cake_tower"]), 1],
-		["pan_dulce", "Something else to eat there", on_feast.call(["cupcakes", "pan_dulce", "punch_cups", "candy_jar", "teacups"]), 1],
+		["pan_dulce", "Pan dulce, from Abuela’s card", on_feast.call(["pan_dulce"]), 1] if Run.pick("food") == "pan_dulce"
+			else ["pan_dulce", "Something else to eat there", on_feast.call(["cupcakes", "pan_dulce", "punch_cups", "candy_jar", "teacups"]), 1],
 		["flower_column", "Flowers", count.call(["flower_column"]), 2],
 		["balloons", "Balloons for Tía", count.call(["balloons"]), 1],
 		["pinata_star", "A piñata", count.call(["pinata_star", "pinata_dino", "pinata_heart"]), 1],
